@@ -4,7 +4,7 @@ import adminAuth from "../middleware/adminAuth.js";
 import { reviewImages } from "../middleware/reviewUpload.js";
 import { createReviewLimiter } from "../middleware/rateLimiters.js";
 import {
-    listProductReviews, getMyReview, submitReview, updateMyReview,
+    listProductReviews, listRecentReviews, getMyReview, submitReview, updateMyReview,
     adminListReviews, adminGetReview, adminModerateReview, adminImportReview
 } from "../controllers/reviewController.js";
 
@@ -15,6 +15,7 @@ reviewRouter.post("/admin/import", adminAuth, adminImportReview);
 reviewRouter.get("/admin/:id", adminAuth, adminGetReview);
 reviewRouter.patch("/admin/:id/moderate", adminAuth, adminModerateReview);
 
+reviewRouter.get("/recent", listRecentReviews);
 reviewRouter.get("/mine/:productId", authUser, getMyReview);
 reviewRouter.get("/product/:productId", listProductReviews);
 reviewRouter.post("/product/:productId", authUser, createReviewLimiter(), reviewImages, submitReview);

@@ -4,45 +4,57 @@ import ProductPrice from './ProductPrice'
 import OptimizedImage from './OptimizedImage'
 import MerchandisingBadges from './MerchandisingBadges'
 import { RatingBadge } from './RatingBadge'
-import { getAvailableStock, getCardAttributes, getPriceSummary, getProductImage, showLowStockNote } from '../utils/productDisplay'
+import WishlistButton from './WishlistButton'
+import { getAvailableStock, getCardAttributes, getPriceSummary, getProductImage, imagesForVariant, showLowStockNote } from '../utils/productDisplay'
 
 const ProductItem = ({ product }) => {
   const image = getProductImage(product)
+  const hoverImage = imagesForVariant(product.images).find(item => item.url !== image?.url) || null
   const { price, from, mrp } = getPriceSummary(product)
   const availableStock = getAvailableStock(product)
   const attributes = getCardAttributes(product)
 
   return (
-    <Link
-      onClick={() => window.scrollTo(0, 0)}
-      className='product-card group min-w-0'
-      to={`/product/${product.slug || product._id}`}
-      aria-label={`View ${product.name}`}
-    >
-      <div className='product-card__image'>
-        {image && (
-          <OptimizedImage
-            className='h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.035]'
-            src={image.url}
-            alt={image.altText || product.name}
-            widths={[240, 360, 480, 720]}
-            sizes='(min-width: 1024px) 25vw, 50vw'
-          />
-        )}
-        {mrp && <span className='product-card__badge'>{Math.round((mrp - price) / mrp * 100)}% off</span>}
-        {!availableStock && <span className='product-card__sold-out'>Unavailable</span>}
-      </div>
-      <div className='product-card__details'>
-        <p className='line-clamp-2 min-h-10 text-sm font-medium leading-5 text-stone-900 sm:text-base'>
-          {product.name}
-        </p>
-        {attributes.length > 0 && <p className='product-card__attributes'>{attributes.join(' · ')}</p>}
-        <ProductPrice price={price} mrp={mrp} from={from} compact />
-        <RatingBadge summary={product.ratingSummary} />
-        <MerchandisingBadges product={product} className='merch-badges--card' hideLowStock />
-        {showLowStockNote(product) && <p className='product-card__low-stock'>Only a few left</p>}
-      </div>
-    </Link>
+    <div className='product-card-wrap'>
+      <Link
+        onClick={() => window.scrollTo(0, 0)}
+        className='product-card group min-w-0'
+        to={`/product/${product.slug || product._id}`}
+        aria-label={`View ${product.name}`}
+      >
+        <div className='product-card__image'>
+          {image && (
+            <OptimizedImage
+              className='product-card__photo'
+              src={image.url}
+              alt={image.altText || product.name}
+              widths={[240, 360, 480, 720]}
+              sizes='(min-width: 1024px) 22vw, 50vw'
+            />
+          )}
+          {hoverImage && (
+            <OptimizedImage
+              className='product-card__photo product-card__photo--hover'
+              src={hoverImage.url}
+              alt=''
+              widths={[240, 360, 480, 720]}
+              sizes='(min-width: 1024px) 22vw, 50vw'
+            />
+          )}
+          {mrp && <span className='product-card__badge'>{Math.round((mrp - price) / mrp * 100)}% off</span>}
+          {!availableStock && <span className='product-card__sold-out'>Unavailable</span>}
+        </div>
+        <div className='product-card__details'>
+          {attributes.length > 0 && <p className='product-card__attributes'>{attributes.join(' · ')}</p>}
+          <p className='product-card__name'>{product.name}</p>
+          <ProductPrice price={price} mrp={mrp} from={from} compact />
+          <RatingBadge summary={product.ratingSummary} />
+          <MerchandisingBadges product={product} className='merch-badges--card' hideLowStock />
+          {showLowStockNote(product) && <p className='product-card__low-stock'>Only a few left</p>}
+        </div>
+      </Link>
+      <WishlistButton productId={product._id} productName={product.name} className='product-card__wish' />
+    </div>
   )
 }
 

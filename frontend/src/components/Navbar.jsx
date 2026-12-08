@@ -1,24 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { assets } from '../assets/assets'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { campaigns } from '../config/campaigns'
 import { getWhatsAppSupportUrl } from '../config/support'
-import { useContext } from 'react'
 import { ShopContext } from '../context/ShopContext'
 import { catalogueState, storefrontNavigation } from '../config/productCategories'
+import { useWishlist } from '../utils/wishlist'
 import AnnouncementBar from './AnnouncementBar'
+import Icon from './Icons'
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const menuPanelRef = useRef(null)
-  const { setShowSearch, getCartCount, navigate, token, setToken, setCartItems, products, productsLoading, productsError, siteSettings, siteSettingsLoaded, siteSettingsError } = useContext(ShopContext)
+  const { setShowSearch, setSearch, getCartCount, navigate, token, setToken, setCartItems, products, productsLoading, productsError, siteSettings, siteSettingsLoaded, siteSettingsError } = useContext(ShopContext)
+  const { count: wishlistCount } = useWishlist()
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  const [query, setQuery] = useState(searchParams.get('search') || '')
   const brand = siteSettings.brand
   const whatsappUrl = getWhatsAppSupportUrl(siteSettings.support.whatsapp)
   const availableCategories = storefrontNavigation(products, catalogueState({ productsLoading, productsError }))
   const activeCampaigns = campaigns.filter(campaign =>
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
   )
+  const cartCount = getCartCount()
+
+  useEffect(() => { setQuery(searchParams.get('search') || '') }, [searchParams])
 
   const logout = () => {
     navigate('/login')
@@ -27,10 +34,17 @@ const Navbar = () => {
     setCartItems({})
   }
 
+  const submitSearch = event => {
+    event.preventDefault()
+    const cleaned = query.trim()
+    setSearch(cleaned)
+    navigate(cleaned ? `/collection?search=${encodeURIComponent(cleaned)}` : '/collection')
+  }
+
   useEffect(() => {
     if (!menuOpen) return undefined
     const opener = menuButtonRef.current
-    const focusable = () => [...(menuPanelRef.current?.querySelectorAll('a[href], button:not([disabled])') || [])]
+    const focusable = () => [...(menuPanelRef.current?.querySelectorAll('a[href], button:not([disabled]), input') || [])]
     focusable()[0]?.focus()
     const onKeyDown = event => {
       if (event.key === 'Escape') {
@@ -65,94 +79,118 @@ const Navbar = () => {
   }, [menuOpen])
 
   const closeMenu = () => setMenuOpen(false)
-  const navClass = ({ isActive }) =>
-    `nav-link whitespace-nowrap py-2 text-sm font-medium ${isActive ? 'nav-link--active' : ''}`
+  const navClass = ({ isActive }) => `nav-link ${isActive ? 'nav-link--active' : ''}`
+  const newArrivalsActive = pathname === '/collection' && searchParams.get('sort') === 'newest'
 
   return (
-    <header className='site-header relative z-40'>
+    <header className='site-header'>
       <AnnouncementBar announcement={siteSettings.announcement} pending={!siteSettingsLoaded && !siteSettingsError} />
       <div className='header-main'>
-        <Link to='/' onClick={closeMenu} aria-label={`${brand.publicName} home`} className='brand-lockup min-w-0'>
+        <button type='button' ref={menuButtonRef} onClick={() => setMenuOpen(true)} aria-label='Open menu'
+          aria-haspopup='dialog' aria-expanded={menuOpen} className='header-icon-button header-menu-button'>
+          <Icon name='menu' size={22} />
+        </button>
+
+        <Link to='/' onClick={closeMenu} className='brand-lockup min-w-0'>
           {brand.logoUrl
             ? <img src={brand.logoUrl} alt='' className='brand-lockup__image' />
             : <span className='brand-lockup__mark' aria-hidden='true'>PSH</span>}
           <span className='brand-lockup__text'>
             <span className='brand-lockup__name'>{brand.publicName}</span>
-            <span className='brand-lockup__place'>{brand.tagline}</span>
+            {brand.tagline && <span className='brand-lockup__place'>{brand.tagline}</span>}
           </span>
         </Link>
 
-        <nav aria-label='Main navigation' className='hidden items-center gap-5 lg:flex'>
-          <NavLink to='/collection' className={navClass}>Shop all</NavLink>
-          {availableCategories.slice(0, 6).map(category => category.status === 'upcoming' ? (
-            <span key={category.slug} className='nav-link nav-link--upcoming whitespace-nowrap py-2 text-sm font-medium'>
-              {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
-            </span>
-          ) : (
-            <NavLink key={category.slug} to={`/category/${category.slug}`} className={navClass}>{category.label}</NavLink>
-          ))}
-          {activeCampaigns.map(campaign => (
-            <NavLink key={campaign.slug} to={`/collections/${campaign.slug}`} className={navClass}>{campaign.name}</NavLink>
-          ))}
-          <NavLink to='/about' className={navClass}>About PSH</NavLink>
-        </nav>
+        <form className='header-search' role='search' onSubmit={submitSearch}>
+          <label htmlFor='header-search-input' className='sr-only'>Search products</label>
+          <Icon name='search' size={18} className='header-search__icon' />
+          <input id='header-search-input' type='search' value={query} onChange={event => setQuery(event.target.value)}
+            placeholder='Search sarees, fabrics and colours' autoComplete='off' />
+          <button type='submit' className='header-search__submit'>Search</button>
+        </form>
 
         <div className='header-actions'>
           {whatsappUrl && (
-            <a href={whatsappUrl} target='_blank' rel='noreferrer'
-              className='hidden text-xs font-semibold text-emerald-800 xl:inline'>WhatsApp support</a>
+            <a href={whatsappUrl} target='_blank' rel='noreferrer' className='header-whatsapp'>
+              <Icon name='whatsapp' size={18} /> <span>WhatsApp us</span>
+            </a>
           )}
           <button type='button' onClick={() => { setShowSearch(true); navigate('/collection') }}
-            aria-label='Search products' className='header-icon-button'>
-            <img src={assets.search_icon} className='h-5 w-5' alt='' />
+            aria-label='Search products' className='header-icon-button header-search-toggle'>
+            <Icon name='search' size={21} />
           </button>
+          <Link to='/wishlist' className='header-icon-button' aria-label={`Wishlist, ${wishlistCount} saved`}>
+            <Icon name='heart' size={21} />
+            {wishlistCount > 0 && <span className='header-count'>{wishlistCount}</span>}
+          </Link>
           <button type='button' onClick={() => token ? navigate('/orders') : navigate('/login')}
             aria-label={token ? 'My orders' : 'Sign in'} className='header-icon-button'>
-            <img src={assets.profile_icon} className='h-5 w-5' alt='' />
+            <Icon name='user' size={21} />
           </button>
-          {token && <button type='button' onClick={logout} className='hidden text-xs text-stone-600 xl:block'>Sign out</button>}
-          <Link to='/cart' className='header-icon-button relative' aria-label={`Cart, ${getCartCount()} items`}>
-            <img src={assets.cart_icon} className='h-5 w-5' alt='' />
-            <span className='cart-count'>
-              {getCartCount()}
-            </span>
+          {token && <button type='button' onClick={logout} className='header-signout'>Sign out</button>}
+          <Link to='/cart' className='header-icon-button' aria-label={`Shopping bag, ${cartCount} items`}>
+            <Icon name='bag' size={21} />
+            <span className='header-count cart-count'>{cartCount}</span>
           </Link>
-          <button type='button' ref={menuButtonRef} onClick={() => setMenuOpen(true)} aria-label='Open menu'
-            aria-haspopup='dialog' aria-expanded={menuOpen}
-            className='header-icon-button lg:hidden'>
-            <img src={assets.menu_icon} className='h-5 w-5' alt='' />
-          </button>
         </div>
       </div>
 
+      <nav aria-label='Main navigation' className='header-nav'>
+        <NavLink to='/collection?sort=newest' className={() => `nav-link nav-link--accent ${newArrivalsActive ? 'nav-link--active' : ''}`}>New Arrivals</NavLink>
+        <NavLink to='/collection' end className={({ isActive }) => `nav-link ${isActive && !newArrivalsActive ? 'nav-link--active' : ''}`}>Shop all</NavLink>
+        {availableCategories.slice(0, 6).map(category => category.status === 'upcoming' ? (
+          <span key={category.slug} className='nav-link nav-link--upcoming'>
+            {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
+          </span>
+        ) : (
+          <NavLink key={category.slug} to={`/category/${category.slug}`} className={navClass}>{category.label}</NavLink>
+        ))}
+        {activeCampaigns.map(campaign => (
+          <NavLink key={campaign.slug} to={`/collections/${campaign.slug}`} className={navClass}>{campaign.name}</NavLink>
+        ))}
+        <NavLink to='/about' className={navClass}>Our Story</NavLink>
+      </nav>
+
       {menuOpen && (
-        <div className='fixed inset-0 z-50 bg-black/40 lg:hidden' role='presentation' onClick={closeMenu}>
+        <div className='mobile-menu-backdrop' role='presentation' onClick={closeMenu}>
           <div ref={menuPanelRef} role='dialog' aria-modal='true' aria-label='Site menu'
-            className='mobile-menu ml-auto h-full w-[min(88vw,24rem)] overflow-y-auto shadow-xl'
-            onClick={event => event.stopPropagation()}>
-          <nav aria-label='Mobile navigation' className='flex min-h-full flex-col gap-1 p-5'>
-            <button type='button' onClick={closeMenu} className='mb-3 min-h-11 self-end px-3 text-sm text-stone-700'>Close menu</button>
-            <NavLink onClick={closeMenu} to='/collection' className='mobile-menu__link'>Shop all products</NavLink>
-            {availableCategories.map(category => category.status === 'upcoming' ? (
-              <span key={category.slug} className='mobile-menu__link mobile-menu__link--upcoming'>
-                {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
-              </span>
-            ) : (
-              <NavLink key={category.slug} onClick={closeMenu} to={`/category/${category.slug}`} className='mobile-menu__link'>
-                {category.label}
-              </NavLink>
-            ))}
-            {activeCampaigns.map(campaign => (
-              <NavLink key={campaign.slug} onClick={closeMenu} to={`/collections/${campaign.slug}`}
-                className='mobile-menu__link'>
-                {campaign.name} collection
-              </NavLink>
-            ))}
-            <NavLink onClick={closeMenu} to='/about' className='mobile-menu__link'>About PSH</NavLink>
-            <NavLink onClick={closeMenu} to='/contact' className='mobile-menu__link'>Contact</NavLink>
-            {token && <button type='button' onClick={() => { logout(); closeMenu() }} className='py-3 text-left text-rose-950'>Sign out</button>}
-            {whatsappUrl && <a href={whatsappUrl} target='_blank' rel='noreferrer' className='mt-4 bg-emerald-800 px-4 py-3 text-center text-sm font-semibold text-white'>WhatsApp support</a>}
-          </nav>
+            className='mobile-menu' onClick={event => event.stopPropagation()}>
+            <div className='mobile-menu__top'>
+              <span className='brand-lockup__name'>{brand.publicName}</span>
+              <button type='button' onClick={closeMenu} className='header-icon-button' aria-label='Close menu'>
+                <Icon name='close' size={22} />
+              </button>
+            </div>
+            <form className='mobile-menu__search' role='search' onSubmit={event => { submitSearch(event); closeMenu() }}>
+              <label htmlFor='mobile-search-input' className='sr-only'>Search products</label>
+              <input id='mobile-search-input' type='search' value={query} onChange={event => setQuery(event.target.value)}
+                placeholder='Search sarees, fabrics and colours' />
+              <button type='submit' aria-label='Search'><Icon name='search' size={18} /></button>
+            </form>
+            <nav aria-label='Mobile navigation' className='mobile-menu__nav'>
+              <NavLink onClick={closeMenu} to='/collection?sort=newest' className='mobile-menu__link'>New arrivals</NavLink>
+              <NavLink onClick={closeMenu} to='/collection' className='mobile-menu__link'>Shop all products</NavLink>
+              {availableCategories.map(category => category.status === 'upcoming' ? (
+                <span key={category.slug} className='mobile-menu__link mobile-menu__link--upcoming'>
+                  {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
+                </span>
+              ) : (
+                <NavLink key={category.slug} onClick={closeMenu} to={`/category/${category.slug}`} className='mobile-menu__link'>
+                  {category.label}
+                </NavLink>
+              ))}
+              {activeCampaigns.map(campaign => (
+                <NavLink key={campaign.slug} onClick={closeMenu} to={`/collections/${campaign.slug}`} className='mobile-menu__link'>
+                  {campaign.name} collection
+                </NavLink>
+              ))}
+              <NavLink onClick={closeMenu} to='/wishlist' className='mobile-menu__link'>Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ''}</NavLink>
+              <NavLink onClick={closeMenu} to={token ? '/orders' : '/login'} className='mobile-menu__link'>{token ? 'My orders' : 'Sign in / Create account'}</NavLink>
+              <NavLink onClick={closeMenu} to='/about' className='mobile-menu__link'>Our story</NavLink>
+              <NavLink onClick={closeMenu} to='/contact' className='mobile-menu__link'>Contact</NavLink>
+              {token && <button type='button' onClick={() => { logout(); closeMenu() }} className='mobile-menu__link mobile-menu__signout'>Sign out</button>}
+              {whatsappUrl && <a href={whatsappUrl} target='_blank' rel='noreferrer' className='mobile-menu__whatsapp'><Icon name='whatsapp' size={18} /> WhatsApp support</a>}
+            </nav>
           </div>
         </div>
       )}

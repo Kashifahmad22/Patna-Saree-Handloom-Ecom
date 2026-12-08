@@ -57,6 +57,19 @@ const settingsSchema = new mongoose.Schema({
         text: { type: String, trim: true, maxlength: 180, default: "" },
         url: { type: String, trim: true, maxlength: 500, default: "" }
     },
+    // Homepage hero carousel. Empty means the storefront builds slides from published product photos.
+    heroSlides: {
+        type: [new mongoose.Schema({
+            imageUrl: { type: String, required: true, trim: true, maxlength: 500 },
+            eyebrow: { type: String, trim: true, maxlength: 60, default: "" },
+            title: { type: String, required: true, trim: true, maxlength: 80 },
+            highlight: { type: String, trim: true, maxlength: 60, default: "" },
+            text: { type: String, trim: true, maxlength: 220, default: "" },
+            ctaLabel: { type: String, trim: true, maxlength: 40, default: "" },
+            ctaUrl: { type: String, trim: true, maxlength: 500, default: "" }
+        }, { _id: false })],
+        default: []
+    },
     upcomingCategories: {
         type: [{ type: String, trim: true, maxlength: 60 }],
         default: ["Lungis", "Kurtis", "Other women's ethnic wear"]

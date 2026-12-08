@@ -1,27 +1,40 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { useContext, useEffect } from 'react'
+import { Suspense, lazy, useContext, useEffect } from 'react'
 import Home from './pages/Home'
-import Collection from './pages/Collection'
-import CategoryPage from './pages/CategoryPage'
-import About from './pages/About'
-import Contact from './pages/Contact'
-import Product from './pages/Product'
-import Cart from './pages/Cart'
-import Login from './pages/Login'
-import PlaceOrder from './pages/PlaceOrder'
-import Orders from './pages/Orders'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import SearchBar from './components/SearchBar'
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Verify from './pages/Verify'
 import NotFound from './pages/NotFound'
-import OrderConfirmation from './pages/OrderConfirmation'
-import Policy from './pages/Policy'
 import { policyPages } from './config/policies'
 import { applyPageMeta, buildPageMeta, normaliseSiteUrl } from './utils/seo'
 import { ShopContext } from './context/ShopContext'
+
+// The homepage loads with the main bundle; every other page is split into its own chunk.
+const Collection = lazy(() => import('./pages/Collection'))
+const CategoryPage = lazy(() => import('./pages/CategoryPage'))
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+const Product = lazy(() => import('./pages/Product'))
+const Cart = lazy(() => import('./pages/Cart'))
+const Login = lazy(() => import('./pages/Login'))
+const PlaceOrder = lazy(() => import('./pages/PlaceOrder'))
+const Orders = lazy(() => import('./pages/Orders'))
+const Verify = lazy(() => import('./pages/Verify'))
+const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
+const Policy = lazy(() => import('./pages/Policy'))
+const Wishlist = lazy(() => import('./pages/Wishlist'))
+
+const PageLoading = () => (
+  <div className='page-loading' role='status' aria-label='Loading page'><span /></div>
+)
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
 
 const PageMetadata = () => {
   const { pathname } = useLocation()
@@ -68,13 +81,16 @@ const PageMetadata = () => {
 const App = () => {
   return (
     <div className='app-shell'>
+      <a href='#main-content' className='skip-link'>Skip to content</a>
       <PageMetadata />
-      <ToastContainer />
+      <ScrollToTop />
+      <ToastContainer position='top-center' autoClose={3000} />
       <div className='site-top'>
         <Navbar />
         <SearchBar />
       </div>
-      <div className='site-content'>
+      <div className='site-content' id='main-content'>
+        <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/collection' element={<Collection />} />
@@ -92,8 +108,10 @@ const App = () => {
           <Route path='/orders' element={<Orders />} />
           <Route path='/verify' element={<Verify />} />
           <Route path='/order-confirmation/:orderId' element={<OrderConfirmation />} />
+          <Route path='/wishlist' element={<Wishlist />} />
           <Route path='*' element={<NotFound />} />
         </Routes>
+        </Suspense>
       </div>
       <Footer />
     </div>

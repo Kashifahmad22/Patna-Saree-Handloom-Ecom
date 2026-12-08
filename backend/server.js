@@ -13,6 +13,8 @@ import storefrontSettingsRouter from './routes/storefrontSettingsRoute.js'
 import deliveryRouter from './routes/deliveryRoute.js'
 import seoRouter from './routes/seoRoute.js'
 import reviewRouter from './routes/reviewRoute.js'
+import adminRouter from './routes/adminRoute.js'
+import newsletterRouter from './routes/newsletterRoute.js'
 import { releaseExpiredRazorpayReservations } from './controllers/razorpayController.js'
 import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
@@ -110,6 +112,8 @@ app.use('/api/order',orderRouter)
 app.use('/api/storefront', storefrontSettingsRouter)
 app.use('/api/delivery', deliveryRouter)
 app.use('/api/review', reviewRouter)
+app.use('/api/admin', adminRouter)
+app.use('/api/newsletter', newsletterRouter)
 app.use(seoRouter)
 
 app.get('/',(req,res)=>{
@@ -134,6 +138,13 @@ app.use((error, req, res, next) => {
     }
     if (error?.message === 'Origin is not allowed by CORS.') {
         return res.status(403).json({ success: false, message: 'Origin is not allowed.' })
+    }
+    // body-parser errors: oversized and malformed bodies are client errors, not server faults.
+    if (error?.type === 'entity.too.large') {
+        return res.status(413).json({ success: false, message: 'The request is too large.' })
+    }
+    if (error?.type === 'entity.parse.failed') {
+        return res.status(400).json({ success: false, message: 'The request body is not valid JSON.' })
     }
     console.error('Unhandled API error:', { name: error?.name || 'Error' })
     return res.status(500).json({ success: false, message: 'An unexpected server error occurred.' })

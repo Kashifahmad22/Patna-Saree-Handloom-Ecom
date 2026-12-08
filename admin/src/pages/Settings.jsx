@@ -2,7 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import PropTypes from 'prop-types'
+import { useLocation } from 'react-router-dom'
 import { backendUrl } from '../App'
+import AdminIcon from '../components/AdminIcon'
+
+const MAX_HERO_SLIDES = 6
+const emptySlide = { imageUrl: '', eyebrow: '', title: '', highlight: '', text: '', ctaLabel: 'Shop now', ctaUrl: '/collection' }
+
+const SECTIONS = [
+  ['brand', 'Brand'], ['hero', 'Homepage banners'], ['support', 'Support'], ['legal', 'Legal'],
+  ['policies', 'Policies'], ['footer', 'Footer & social'], ['shipping', 'Shipping & announcements']
+]
 
 const emptySettings = {
   brand: { publicName: '', tagline: '', description: '', logoUrl: '', footerArtwork: 'madhubani' },
@@ -14,6 +24,7 @@ const emptySettings = {
   shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: '' },
   announcement: { enabled: false, text: '', url: '' },
   upcomingCategories: [],
+  heroSlides: [],
   checkout: { codAvailable: true, prepaidAvailable: false }
 }
 
@@ -25,6 +36,27 @@ const Settings = ({ token }) => {
   const [shippingFeeInput, setShippingFeeInput] = useState('50.00')
   const [freeShippingThresholdInput, setFreeShippingThresholdInput] = useState('')
   const savingRef = useRef(false)
+  const [productImages, setProductImages] = useState([])
+  const { hash } = useLocation()
+
+  // Product photos offered as banner images, so a slide can be set up without uploading anything new.
+  useEffect(() => {
+    const controller = new AbortController()
+    axios.get(`${backendUrl}/api/product/admin/list`, { headers: { token }, params: { page: 1, limit: 50 }, signal: controller.signal })
+      .then(({ data }) => {
+        if (!data.success || !Array.isArray(data.products)) return
+        setProductImages(data.products.flatMap(product => (product.images || [])
+          .filter(image => image?.url)
+          .map((image, index) => ({ url: image.url, label: `${product.name}${index ? ` (photo ${index + 1})` : ''}` }))))
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [token])
+
+  useEffect(() => {
+    if (loading || !hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [loading, hash])
 
   const loadSettings = useCallback(async () => {
     setLoading(true)
@@ -44,7 +76,8 @@ const Settings = ({ token }) => {
         legal: { ...emptySettings.legal, ...response.data.settings.legal },
         policies: { ...emptySettings.policies, ...response.data.settings.policies },
         shipping: { ...emptySettings.shipping, ...response.data.settings.shipping },
-        announcement: { ...emptySettings.announcement, ...response.data.settings.announcement }
+        announcement: { ...emptySettings.announcement, ...response.data.settings.announcement },
+        heroSlides: Array.isArray(response.data.settings.heroSlides) ? response.data.settings.heroSlides : []
       })
       setShippingFeeInput((response.data.settings.shipping.feePaise / 100).toFixed(2))
       setFreeShippingThresholdInput(
@@ -89,6 +122,16 @@ const Settings = ({ token }) => {
       ...current,
       [field]: current[field].filter((_, itemIndex) => itemIndex !== index)
     }))
+  }
+
+  const moveSlide = (index, direction) => {
+    setSettings(current => {
+      const slides = [...current.heroSlides]
+      const target = index + direction
+      if (target < 0 || target >= slides.length) return current
+      ;[slides[index], slides[target]] = [slides[target], slides[index]]
+      return { ...current, heroSlides: slides }
+    })
   }
 
   const onSubmit = async event => {
@@ -165,7 +208,11 @@ const Settings = ({ token }) => {
         </p>
       </header>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <nav className='settings-nav' aria-label='Settings sections'>
+        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+      </nav>
+
+      <section id='brand' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Public brand</h2>
         <label className='grid gap-1 text-sm'>Brand name
           <input required maxLength='100' value={settings.brand.publicName}
@@ -192,7 +239,87 @@ const Settings = ({ token }) => {
         </label>
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section id='hero' className='grid gap-4 rounded border bg-white p-5'>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
+          <div>
+            <h2 className='text-lg font-medium text-gray-900'>Homepage banners</h2>
+            <p className='text-sm text-gray-600'>
+              Up to {MAX_HERO_SLIDES} rotating slides at the top of the homepage. The highlighted words show in pink on a new line.
+              With no slides, the homepage uses your newest product photos.
+            </p>
+          </div>
+          <button type='button' className='admin-button admin-button--ghost'
+            disabled={settings.heroSlides.length >= MAX_HERO_SLIDES}
+            onClick={() => addListItem('heroSlides', { ...emptySlide })}>
+            <AdminIcon name='plus' size={16} /> Add slide
+          </button>
+        </div>
+        <datalist id='hero-image-options'>
+          {productImages.map(image => <option key={image.url} value={image.url}>{image.label}</option>)}
+        </datalist>
+        <div className='hero-editor'>
+          {settings.heroSlides.length === 0 && <p className='admin-empty'>No banner slides yet.</p>}
+          {settings.heroSlides.map((slide, index) => (
+            <fieldset key={index} className='hero-slide-card'>
+              <legend className='sr-only'>Slide {index + 1}</legend>
+              <div className='hero-slide-card__preview'>
+                {/^https:\/\//.test(slide.imageUrl)
+                  ? <img src={slide.imageUrl} alt={`Slide ${index + 1} preview`} />
+                  : <AdminIcon name='image' size={28} />}
+              </div>
+              <div className='hero-slide-card__fields'>
+                <label className='grid gap-1 text-sm span-2'>Image URL (HTTPS) — pick a product photo or paste a link
+                  <input type='url' required list='hero-image-options' value={slide.imageUrl}
+                    placeholder='https://res.cloudinary.com/…'
+                    onChange={event => setListItem('heroSlides', index, 'imageUrl', event.target.value)} />
+                </label>
+                {productImages.length > 0 && (
+                  <label className='grid gap-1 text-sm span-2'>Or choose a product photo
+                    <select value='' onChange={event => event.target.value && setListItem('heroSlides', index, 'imageUrl', event.target.value)}>
+                      <option value=''>Select a product photo…</option>
+                      {productImages.map(image => <option key={image.url} value={image.url}>{image.label}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label className='grid gap-1 text-sm'>Small heading
+                  <input maxLength='60' value={slide.eyebrow} placeholder='The wedding edit'
+                    onChange={event => setListItem('heroSlides', index, 'eyebrow', event.target.value)} />
+                </label>
+                <label className='grid gap-1 text-sm'>Title
+                  <input required maxLength='80' value={slide.title} placeholder='Elegance'
+                    onChange={event => setListItem('heroSlides', index, 'title', event.target.value)} />
+                </label>
+                <label className='grid gap-1 text-sm'>Highlighted words
+                  <input maxLength='60' value={slide.highlight} placeholder='redefined'
+                    onChange={event => setListItem('heroSlides', index, 'highlight', event.target.value)} />
+                </label>
+                <label className='grid gap-1 text-sm'>Button label
+                  <input maxLength='40' value={slide.ctaLabel} placeholder='Shop now'
+                    onChange={event => setListItem('heroSlides', index, 'ctaLabel', event.target.value)} />
+                </label>
+                <label className='grid gap-1 text-sm span-2'>Supporting text
+                  <textarea maxLength='220' rows='2' value={slide.text}
+                    onChange={event => setListItem('heroSlides', index, 'text', event.target.value)} />
+                </label>
+                <label className='grid gap-1 text-sm span-2'>Button link (internal path such as /collection?occasion=Wedding, or HTTPS URL)
+                  <input value={slide.ctaUrl} placeholder='/collection'
+                    onChange={event => setListItem('heroSlides', index, 'ctaUrl', event.target.value)} />
+                </label>
+              </div>
+              <div className='hero-slide-card__actions'>
+                <button type='button' className='admin-button admin-button--ghost admin-button--small' disabled={index === 0}
+                  onClick={() => moveSlide(index, -1)} aria-label={`Move slide ${index + 1} up`}><AdminIcon name='up' size={14} /> Up</button>
+                <button type='button' className='admin-button admin-button--ghost admin-button--small' disabled={index === settings.heroSlides.length - 1}
+                  onClick={() => moveSlide(index, 1)} aria-label={`Move slide ${index + 1} down`}><AdminIcon name='down' size={14} /> Down</button>
+                <button type='button' className='admin-button admin-button--danger admin-button--small'
+                  onClick={() => removeListItem('heroSlides', index)}><AdminIcon name='trash' size={14} /> Remove slide {index + 1}</button>
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      </section>
+
+      <section id='support' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Customer support</h2>
         <p className='text-sm text-gray-600'>Contact information is hidden publicly until you configure it.</p>
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -215,7 +342,7 @@ const Settings = ({ token }) => {
         </label>
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section id='legal' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Seller and legal details</h2>
         <p className='text-sm text-gray-600'>Enter details exactly as registered. Public brand identity does not replace the legal seller.</p>
         {[
@@ -235,7 +362,7 @@ const Settings = ({ token }) => {
         ))}
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section id='policies' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Store policies</h2>
         <p className='text-sm text-gray-600'>
           Plain text only; separate paragraphs with a blank line. A blank policy shows a
@@ -254,7 +381,7 @@ const Settings = ({ token }) => {
         ))}
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section id='footer' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Footer links</h2>
         {settings.footerLinks.map((link, index) => (
           <div key={`${index}-${link.label}`} className='grid gap-2 sm:grid-cols-[1fr_2fr_1.2fr_auto]'>
@@ -288,7 +415,7 @@ const Settings = ({ token }) => {
           onClick={() => addListItem('socialLinks', { label: '', url: '' })}>Add social link</button>
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section id='shipping' className='grid gap-4 rounded border bg-white p-5'>
         <h2 className='text-lg font-medium text-gray-900'>Shipping and announcements</h2>
         <p className='text-sm text-gray-600'>
           These values are used to preview shipping in the cart and to calculate it again on the server when an order is placed.
@@ -323,7 +450,7 @@ const Settings = ({ token }) => {
             onChange={event => setNested('announcement', 'url', event.target.value)} />
         </label>
         <label className='grid gap-1 text-sm'>Coming-soon categories (one per line)
-          <textarea rows='3' value={settings.upcomingCategories.join('\n')}
+          <textarea rows='3' value={settings.upcomingCategoriesText ?? settings.upcomingCategories.join('\n')}
             onChange={event => setSettings(current => ({
               ...current,
               upcomingCategoriesText: event.target.value
