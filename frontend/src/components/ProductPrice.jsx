@@ -9,16 +9,16 @@ const ProductPrice = ({ price, mrp, compact = false, from = false }) => {
   if (!Number.isFinite(price)) return <p className='text-sm text-stone-600'>Price unavailable</p>
 
   return (
-    <div className='flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-      <span className={`${compact ? 'text-base' : 'text-2xl'} font-semibold text-rose-950`}>
+    <div className={`product-price ${compact ? 'product-price--compact' : ''} flex flex-wrap items-baseline gap-x-2 gap-y-1`}>
+      <span className={`product-price__now ${compact ? 'text-base' : 'text-2xl'} font-semibold text-rose-950`}>
         {from && <span className='product-price__from'>From </span>}₹{price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
       </span>
       {hasDiscount && (
         <>
-          <span className='text-sm text-stone-500 line-through'>
+          <span className='product-price__mrp text-sm text-stone-500 line-through'>
             ₹{mrp.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </span>
-          <span className='text-xs font-semibold text-emerald-800'>{discountPercent}% off</span>
+          <span className='product-price__off text-xs font-semibold text-emerald-800'>{discountPercent}% off</span>
         </>
       )}
     </div>

@@ -10,6 +10,9 @@ import MerchandisingBadges from '../components/MerchandisingBadges'
 import ProductTrustInfo from '../components/ProductTrustInfo'
 import QuantitySelector from '../components/QuantitySelector'
 import DeliveryChecker from '../components/DeliveryChecker'
+import WishlistButton from '../components/WishlistButton'
+import Icon from '../components/Icons'
+import { trustItems } from '../components/TrustStrip'
 import { resolveProductCategory } from '../config/canonicalCategories'
 import { imagesForVariant, isVariantAvailable, remainingQuantity, validatePurchaseQuantity } from '../utils/productDisplay'
 import { applyPageMeta, buildProductJsonLd, buildProductMeta, normaliseSiteUrl, setJsonLd } from '../utils/seo'
@@ -146,6 +149,11 @@ const Product = () => {
   }
 
   const parentCategory = resolveProductCategory(product).category
+  const activeVariants = (product.variants || []).filter(variant => variant.active !== false)
+  // A single option with no named attributes (a free-size saree) has nothing to choose, so no selector.
+  const showVariantPicker = activeVariants.length > 1 ||
+    activeVariants.some(variant => Object.keys(variant.options || {}).length > 0)
+  const perks = siteSettingsLoaded ? trustItems(siteSettings).filter(item => item.icon !== 'loom').slice(0, 3) : []
 
   const addSelectedToCart = async () => {
     if (addingToCart) return false
@@ -195,12 +203,16 @@ const Product = () => {
           <p className='product-kicker'>
             {product.productType === 'saree' ? 'Saree' : product.category}
           </p>
-          <h1 className='product-title'>{product.name}</h1>
-          <MerchandisingBadges product={product} />
-          {selectedVariant?.sku && <p className='mt-3 text-xs tracking-wide text-stone-500'>SKU: {selectedVariant.sku}</p>}
-          <div className='mt-5 border-y border-[#e7dfd3] py-4'>
-            <ProductPrice price={price} mrp={mrp} />
+          <div className='product-title-row'>
+            <h1 className='product-title'>{product.name}</h1>
+            <WishlistButton productId={product._id} productName={product.name} className='product-title-row__wish' />
           </div>
+          <MerchandisingBadges product={product} />
+          <div className='product-price-block'>
+            <ProductPrice price={price} mrp={mrp} />
+            <p className='product-price-block__note'>Inclusive of all taxes</p>
+          </div>
+          {selectedVariant?.sku && <p className='product-sku'>SKU: {selectedVariant.sku}</p>}
 
           {product.description && (
             <details className='product-specifications mt-4' open>
@@ -209,13 +221,13 @@ const Product = () => {
             </details>
           )}
 
-          {product.variants?.length > 0 && (
+          {showVariantPicker && (
             <fieldset className='variant-options mt-6'>
               <legend className='text-sm font-semibold text-stone-900'>
                 {Object.keys(product.variants[0].options || {}).join(' / ') || 'Product option'}
               </legend>
               <div className='mt-3 flex flex-wrap gap-2'>
-                {product.variants.filter(variant => variant.active !== false).map(variant => {
+                {activeVariants.map(variant => {
                   const optionLabel = Object.values(variant.options || {}).join(' / ') || variant.sku
                   const available = isVariantAvailable(variant)
                   return (
@@ -256,20 +268,33 @@ const Product = () => {
             type='button'
             disabled={!canAdd || addingToCart}
             onClick={addSelectedToCart}
-            className='button button--wine mt-5 hidden min-h-12 w-full uppercase tracking-wide disabled:cursor-not-allowed disabled:bg-stone-400 sm:block'
+            className='product-cta product-cta--primary mt-5 hidden w-full sm:flex'
           >
+            <Icon name='bag' size={18} />
             {addingToCart ? 'Adding…' : !isAvailable ? 'Unavailable' : remaining < 1 ? 'Maximum quantity in cart' : 'Add to cart'}
           </button>
           {isAvailable && (
             <button type='button' disabled={addingToCart} onClick={buyNow}
-              className='mt-3 hidden min-h-12 w-full border border-rose-950 bg-white text-sm font-semibold uppercase tracking-wide text-rose-950 disabled:opacity-50 sm:block'>
+              className='product-cta product-cta--secondary mt-3 hidden w-full sm:flex'>
               Buy now
             </button>
           )}
 
+          {perks.length > 0 && (
+            <ul className='product-perks' aria-label='Shopping with us'>
+              {perks.map(item => (
+                <li key={item.title}>
+                  <span className='product-perks__icon'><Icon name={item.icon} size={18} /></span>
+                  <span><strong>{item.title}</strong>{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {typeof product.details?.blousePieceIncluded === 'boolean' && (
-            <p className='blouse-note mt-5 p-4 text-sm text-stone-800'>
-              <strong>Blouse piece:</strong> {product.details.blousePieceIncluded ? 'Included' : 'Not included'}
+            <p className={`blouse-note ${product.details.blousePieceIncluded ? 'blouse-note--included' : ''}`}>
+              <Icon name={product.details.blousePieceIncluded ? 'sparkle' : 'returns'} size={16} />
+              <span><strong>Blouse piece:</strong> {product.details.blousePieceIncluded ? 'Included' : 'Not included'}</span>
             </p>
           )}
 
@@ -303,12 +328,12 @@ const Product = () => {
             <ProductPrice price={price} mrp={mrp} compact />
             <div className='flex flex-1 justify-end gap-2'>
               <button type='button' disabled={!canAdd || addingToCart} onClick={addSelectedToCart}
-                className='min-h-11 flex-1 bg-rose-950 px-2 text-xs font-semibold uppercase text-white disabled:bg-stone-400'>
+                className='product-cta product-cta--primary product-cta--compact flex-1'>
                 {addingToCart ? 'Adding…' : !isAvailable ? 'Out of stock' : remaining < 1 ? 'In cart' : 'Add to cart'}
               </button>
               {isAvailable && (
                 <button type='button' disabled={addingToCart} onClick={buyNow}
-                  className='min-h-11 flex-1 border border-rose-950 bg-white px-2 text-xs font-semibold uppercase text-rose-950 disabled:opacity-50'>
+                  className='product-cta product-cta--secondary product-cta--compact flex-1'>
                   Buy now
                 </button>
               )}

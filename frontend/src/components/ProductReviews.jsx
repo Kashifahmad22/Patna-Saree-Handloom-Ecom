@@ -186,7 +186,7 @@ const ProductReviews = ({ productId }) => {
   const pages = data?.pagination?.pages || 1
 
   return (
-    <section className='mx-auto mt-10 max-w-7xl px-4 sm:px-6' aria-labelledby='reviews-heading'>
+    <section className='product-reviews' aria-labelledby='reviews-heading'>
       <h2 id='reviews-heading' className='text-xl font-semibold text-rose-950'>Customer reviews</h2>
       {error && <p className='mt-3 text-sm text-red-700' role='alert'>{error}</p>}
       {!error && loading && !data && <p className='mt-3 text-sm text-stone-600' role='status'>Loading reviews…</p>}

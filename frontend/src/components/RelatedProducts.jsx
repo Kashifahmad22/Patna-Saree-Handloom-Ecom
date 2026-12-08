@@ -1,7 +1,7 @@
 import { useContext, useMemo } from 'react'
 import PropTypes from 'prop-types'
 import { ShopContext } from '../context/ShopContext'
-import CollectionSection from './CollectionSection'
+import ProductRail from './ProductRail'
 
 const RelatedProducts = ({ product }) => {
   const { products } = useContext(ShopContext)
@@ -9,13 +9,16 @@ const RelatedProducts = ({ product }) => {
     item._id !== product._id &&
     (item.category === product.category || (item.collections || []).some(collection =>
       (product.collections || []).includes(collection)))
-  ).slice(0, 4), [products, product])
+  ).slice(0, 8), [products, product])
 
   return (
-    <CollectionSection
-      title='You may also like'
-      description='More products from our catalogue.'
+    <ProductRail
+      id='related-products'
+      title='You may'
+      highlight='also like'
       products={related}
+      to='/collection'
+      linkLabel='View all'
     />
   )
 }
