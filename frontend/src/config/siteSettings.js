@@ -25,6 +25,7 @@ export const defaultSiteSettings = {
   socialLinks: [],
   shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: '' },
   announcement: { enabled: false, text: '', url: '' },
+  heroSlides: [],
   upcomingCategories: ['Lungis', 'Kurtis', "Other women's ethnic wear"],
   checkout: { codAvailable: true, prepaidAvailable: false, serviceabilityCheckAvailable: false },
   siteUrl: ''

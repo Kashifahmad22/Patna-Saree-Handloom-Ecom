@@ -56,6 +56,27 @@ export const listProductReviews = async (req, res) => {
     }
 };
 
+// Storefront homepage strip: the newest approved reviews with written text, on published products only.
+// No rating filter is applied, so the strip is not cherry-picked.
+export const listRecentReviews = async (req, res) => {
+    try {
+        const limit = Math.min(12, Math.max(1, parseInt(req.query.limit, 10) || 8));
+        const candidates = await reviewModel.find({ status: "approved", body: { $ne: "" } })
+            .sort({ createdAt: -1 }).limit(limit * 3).lean();
+        const productIds = [...new Set(candidates.map(review => review.productId))].filter(validId);
+        const products = await productModel.find({ _id: { $in: productIds }, status: "published" })
+            .select("name slug").lean();
+        const byId = new Map(products.map(product => [String(product._id), product]));
+        const reviews = candidates.filter(review => byId.has(review.productId)).slice(0, limit).map(review => {
+            const product = byId.get(review.productId);
+            return { ...toPublicReview(review), product: { _id: String(product._id), name: product.name, slug: product.slug } };
+        });
+        return res.json({ success: true, reviews });
+    } catch (error) {
+        return fail(res, error);
+    }
+};
+
 export const getMyReview = async (req, res) => {
     try {
         const { productId } = req.params;

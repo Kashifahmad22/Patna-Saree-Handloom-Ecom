@@ -1,25 +1,36 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import Sidebar from './components/Sidebar'
 import { Routes, Route } from 'react-router-dom'
-import Add from './pages/Add'
-import List from './pages/List'
-import Orders from './pages/Orders'
-import PaymentExceptions from './pages/PaymentExceptions'
-import Settings from './pages/Settings'
-import Reviews from './pages/Reviews'
+import Dashboard from './pages/Dashboard'
 import Login from './components/Login'
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import axios from 'axios'
 import { readAdminToken, shouldEndSession, writeAdminToken } from './utils/adminSession'
 
+const Add = lazy(() => import('./pages/Add'))
+const List = lazy(() => import('./pages/List'))
+const Orders = lazy(() => import('./pages/Orders'))
+const PaymentExceptions = lazy(() => import('./pages/PaymentExceptions'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Reviews = lazy(() => import('./pages/Reviews'))
+const Subscribers = lazy(() => import('./pages/Subscribers'))
+
 export const backendUrl = import.meta.env.VITE_BACKEND_URL
 export const currency = '₹'
+
+const NotFound = () => (
+  <div className='admin-page'>
+    <h1 className='admin-page__title'>Page not found</h1>
+    <p className='admin-page__intro'>Use the menu to choose a section.</p>
+  </div>
+)
 
 const App = () => {
 
   const [token, setToken] = useState(readAdminToken);
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(()=>{
     writeAdminToken(token)
@@ -38,28 +49,40 @@ const App = () => {
     return () => axios.interceptors.response.eject(id)
   }, [])
 
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKey = event => { if (event.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
   return (
-    <div className='bg-gray-50 min-h-screen'>
-      <ToastContainer />
+    <div className='admin-app'>
+      <ToastContainer position='top-right' autoClose={3500} />
       {token === ""
         ? <Login setToken={setToken} />
-        : <>
-          <Navbar setToken={setToken} />
-          <hr />
-          <div className='flex w-full'>
-            <Sidebar />
-            <div className='w-[70%] min-w-0 mx-auto ml-[max(5vw,25px)] my-8 text-gray-600 text-base'>
-              <Routes>
-                <Route path='/add' element={<Add token={token} />} />
-                <Route path='/list' element={<List token={token} />} />
-                <Route path='/orders' element={<Orders token={token} />} />
-                <Route path='/payment-exceptions' element={<PaymentExceptions token={token} />} />
-                <Route path='/reviews' element={<Reviews token={token} />} />
-                <Route path='/settings' element={<Settings token={token} />} />
-              </Routes>
-            </div>
+        : <div className='admin-shell'>
+          <a href='#admin-main' className='admin-skip-link'>Skip to content</a>
+          <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+          <div className='admin-shell__body'>
+            <Navbar setToken={setToken} onMenu={() => setMenuOpen(true)} />
+            <main id='admin-main' className='admin-main' tabIndex='-1'>
+              <Suspense fallback={<p className='admin-empty'>Loading…</p>}>
+                <Routes>
+                  <Route path='/' element={<Dashboard token={token} />} />
+                  <Route path='/add' element={<Add token={token} />} />
+                  <Route path='/list' element={<List token={token} />} />
+                  <Route path='/orders' element={<Orders token={token} />} />
+                  <Route path='/payment-exceptions' element={<PaymentExceptions token={token} />} />
+                  <Route path='/reviews' element={<Reviews token={token} />} />
+                  <Route path='/subscribers' element={<Subscribers token={token} />} />
+                  <Route path='/settings' element={<Settings token={token} />} />
+                  <Route path='*' element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </main>
           </div>
-        </>
+        </div>
       }
     </div>
   )

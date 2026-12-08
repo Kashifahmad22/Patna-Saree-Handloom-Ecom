@@ -123,6 +123,36 @@ const parsePolicies = value => {
     ]));
 };
 
+export const MAX_HERO_SLIDES = 6;
+
+// Hero slides: image must be HTTPS (Cloudinary in practice); the call to action is an internal path or HTTPS URL.
+const parseHeroSlides = value => cleanList(value, "Hero slides", MAX_HERO_SLIDES, slide => {
+    if (!slide || typeof slide !== "object" || Array.isArray(slide)) {
+        throw invalidInput("Each hero slide must be an object.");
+    }
+    return {
+        imageUrl: cleanUrl(slide.imageUrl ?? "", "Hero slide image", { optional: false }),
+        eyebrow: cleanText(slide.eyebrow ?? "", "Hero slide eyebrow", 60),
+        title: cleanText(slide.title ?? "", "Hero slide title", 80, false),
+        highlight: cleanText(slide.highlight ?? "", "Hero slide highlight", 60),
+        text: cleanText(slide.text ?? "", "Hero slide text", 220),
+        ctaLabel: cleanText(slide.ctaLabel ?? "", "Hero slide button label", 40),
+        ctaUrl: cleanUrl(slide.ctaUrl ?? "", "Hero slide button link", { internal: true })
+    };
+});
+
+const toPublicHeroSlides = value => (Array.isArray(value) ? value : []).slice(0, MAX_HERO_SLIDES)
+    .filter(slide => slide && typeof slide.imageUrl === "string" && typeof slide.title === "string")
+    .map(slide => ({
+        imageUrl: slide.imageUrl,
+        eyebrow: slide.eyebrow || "",
+        title: slide.title,
+        highlight: slide.highlight || "",
+        text: slide.text || "",
+        ctaLabel: slide.ctaLabel || "",
+        ctaUrl: slide.ctaUrl || ""
+    }));
+
 export const parseStorefrontSettings = raw => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         throw invalidInput("Storefront settings are required.");
@@ -167,6 +197,7 @@ export const parseStorefrontSettings = raw => {
         // Omitted when the client does not send them, so an older admin build cannot erase saved values.
         ...(raw.policies === undefined ? {} : { policies: parsePolicies(raw.policies) }),
         ...(raw.announcement === undefined ? {} : { announcement: parseAnnouncement(raw.announcement) }),
+        ...(raw.heroSlides === undefined ? {} : { heroSlides: parseHeroSlides(raw.heroSlides) }),
         brand: {
             publicName: cleanText(brand.publicName, "Public brand name", 100, false),
             tagline: cleanText(brand.tagline, "Brand tagline", 160),
@@ -228,6 +259,7 @@ export const toPublicStorefrontSettings = (settings, { prepaidAvailable = false 
         socialLinks: source.socialLinks,
         shipping: source.shipping,
         announcement: toPublicAnnouncement(source.announcement),
+        heroSlides: toPublicHeroSlides(source.heroSlides),
         upcomingCategories: source.upcomingCategories,
         checkout: { codAvailable: true, prepaidAvailable, serviceabilityCheckAvailable: false },
         siteUrl: getSiteUrl()

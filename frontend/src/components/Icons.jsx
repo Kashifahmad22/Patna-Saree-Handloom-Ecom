@@ -1,0 +1,68 @@
+import PropTypes from 'prop-types'
+
+// Stroke icons that inherit the current text colour. Decorative by default (aria-hidden); give the
+// surrounding button or link an accessible name.
+const paths = {
+  search: <><circle cx='11' cy='11' r='7' /><path d='m20 20-3.5-3.5' /></>,
+  heart: <path d='M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.5 1.1 4.9 2.9 1.4-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z' />,
+  user: <><circle cx='12' cy='8' r='4' /><path d='M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6' /></>,
+  bag: <><path d='M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z' /><path d='M9 10V7a3 3 0 0 1 6 0v3' /></>,
+  menu: <><path d='M4 7h16' /><path d='M4 12h16' /><path d='M4 17h16' /></>,
+  close: <><path d='M6 6l12 12' /><path d='M18 6 6 18' /></>,
+  chevronLeft: <path d='m15 5-7 7 7 7' />,
+  chevronRight: <path d='m9 5 7 7-7 7' />,
+  arrowRight: <><path d='M5 12h14' /><path d='m13 6 6 6-6 6' /></>,
+  star: <path d='m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z' />,
+  truck: <><path d='M3 6h11v10H3z' /><path d='M14 10h4l3 3v3h-7' /><circle cx='7' cy='17.5' r='1.8' /><circle cx='17' cy='17.5' r='1.8' /></>,
+  cash: <><rect x='2.5' y='6' width='19' height='12' rx='1.5' /><circle cx='12' cy='12' r='2.6' /><path d='M6 9.5v5M18 9.5v5' /></>,
+  shield: <><path d='M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z' /><path d='m8.8 12 2.2 2.2 4.3-4.4' /></>,
+  returns: <><path d='M4 9h12a4 4 0 0 1 0 8H8' /><path d='m7 5-3 4 3 4' /></>,
+  chat: <path d='M4 5.5h16v10H9l-5 4v-14Z' />,
+  sparkle: <><path d='M12 3v5M12 16v5M3 12h5M16 12h5' /><path d='m6.5 6.5 2.5 2.5M15 15l2.5 2.5M6.5 17.5 9 15M15 9l2.5-2.5' /></>,
+  loom: <><path d='M5 3v18M19 3v18' /><path d='M5 7h14M5 12h14M5 17h14' /><path d='M9 3v18M14 3v18' strokeDasharray='2 2' /></>,
+  mail: <><rect x='3' y='5.5' width='18' height='13' rx='1.5' /><path d='m4 7 8 6 8-6' /></>,
+  phone: <path d='M6.6 3.5h3l1.5 4-2 1.3a11 11 0 0 0 5.1 5.1l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2C10.4 17.8 6.2 13.6 5.6 6.7a2 2 0 0 1 1-3.2Z' />,
+  pin: <><path d='M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z' /><circle cx='12' cy='10' r='2.3' /></>,
+  instagram: <><rect x='3.5' y='3.5' width='17' height='17' rx='4.5' /><circle cx='12' cy='12' r='4' /><circle cx='17.2' cy='6.8' r='.6' fill='currentColor' /></>,
+  facebook: <path d='M14.5 8.5H17V5h-2.5C12 5 10.5 6.6 10.5 9v2H8v3.5h2.5V21H14v-6.5h2.6l.4-3.5h-3V9.3c0-.5.3-.8.5-.8Z' />,
+  youtube: <><rect x='2.5' y='6' width='19' height='12' rx='3.5' /><path d='m10.5 9.5 4 2.5-4 2.5v-5Z' fill='currentColor' /></>,
+  whatsapp: <><path d='M4 20l1.2-3.8A8 8 0 1 1 8 19l-4 1Z' /><path d='M9.5 9.2c.3 2 2.1 3.9 4 4.6l1.2-1.1 1.8.8c-.2 1-1 1.6-2 1.6-3 0-6.4-3.4-6.4-6.4 0-1 .6-1.8 1.6-2l.8 1.8-1 .7Z' /></>,
+  link: <><path d='M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1' /><path d='M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1' /></>
+}
+
+const Icon = ({ name, size = 20, strokeWidth = 1.6, className = '', filled = false }) => (
+  <svg
+    className={`icon ${className}`.trim()}
+    width={size}
+    height={size}
+    viewBox='0 0 24 24'
+    fill={filled ? 'currentColor' : 'none'}
+    stroke='currentColor'
+    strokeWidth={strokeWidth}
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+    focusable='false'
+  >
+    {paths[name] || paths.sparkle}
+  </svg>
+)
+
+Icon.propTypes = {
+  name: PropTypes.oneOf(Object.keys(paths)).isRequired,
+  size: PropTypes.number,
+  strokeWidth: PropTypes.number,
+  className: PropTypes.string,
+  filled: PropTypes.bool
+}
+
+export const socialIconFor = label => {
+  const key = String(label || '').toLowerCase()
+  if (key.includes('insta')) return 'instagram'
+  if (key.includes('face')) return 'facebook'
+  if (key.includes('you')) return 'youtube'
+  if (key.includes('whats')) return 'whatsapp'
+  return 'link'
+}
+
+export default Icon

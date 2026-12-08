@@ -1,45 +1,62 @@
 import { NavLink } from 'react-router-dom'
-import { assets } from '../assets/assets'
+import PropTypes from 'prop-types'
+import AdminIcon from './AdminIcon'
 
-const Sidebar = () => {
-  return (
-    <div className='w-[18%] min-h-screen border-r-2'>
-        <div className='flex flex-col gap-4 pt-6 pl-[20%] text-[15px]'>
+export const ADMIN_NAV = [
+  { group: 'Overview', items: [
+    { to: '/', label: 'Dashboard', icon: 'dashboard', end: true }
+  ] },
+  { group: 'Catalogue', items: [
+    { to: '/add', label: 'Add product', icon: 'plus' },
+    { to: '/list', label: 'Products', icon: 'box' }
+  ] },
+  { group: 'Sales', items: [
+    { to: '/orders', label: 'Orders', icon: 'orders' },
+    { to: '/payment-exceptions', label: 'Payment exceptions', icon: 'alert' },
+    { to: '/reviews', label: 'Reviews', icon: 'star' },
+    { to: '/subscribers', label: 'Subscribers', icon: 'mail' }
+  ] },
+  { group: 'Store', items: [
+    { to: '/settings', label: 'Storefront settings', icon: 'settings' }
+  ] }
+]
 
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/add">
-                <img className='w-5 h-5' src={assets.add_icon} alt="" />
-                <p className='hidden md:block'>Add Items</p>
-            </NavLink>
+const Sidebar = ({ open = false, onClose = () => {} }) => (
+  <>
+    {open && <div className='admin-sidebar-backdrop' onClick={onClose} aria-hidden='true' />}
+    <aside className={`admin-sidebar ${open ? 'is-open' : ''}`} aria-label='Admin navigation'>
+      <div className='admin-sidebar__brand'>
+        <span className='admin-sidebar__mark'>PSH</span>
+        <span>
+          <strong>PSH Sarees</strong>
+          <small>Store admin</small>
+        </span>
+        <button type='button' className='admin-sidebar__close' onClick={onClose} aria-label='Close menu'>
+          <AdminIcon name='close' />
+        </button>
+      </div>
+      <nav className='admin-sidebar__nav'>
+        {ADMIN_NAV.map(section => (
+          <div key={section.group} className='admin-sidebar__group'>
+            <p className='admin-sidebar__label'>{section.group}</p>
+            {section.items.map(item => (
+              <NavLink key={item.to} to={item.to} end={item.end} onClick={onClose}
+                className={({ isActive }) => `admin-sidebar__link ${isActive ? 'is-active' : ''}`}>
+                <AdminIcon name={item.icon} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <p className='admin-sidebar__foot'>Prices in ₹ · times in IST</p>
+    </aside>
+  </>
+)
 
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/list">
-                <img className='w-5 h-5' src={assets.order_icon} alt="" />
-                <p className='hidden md:block'>List Items</p>
-            </NavLink>
-
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/orders">
-                <img className='w-5 h-5' src={assets.order_icon} alt="" />
-                <p className='hidden md:block'>Orders</p>
-            </NavLink>
-
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/payment-exceptions">
-                <img className='w-5 h-5' src={assets.order_icon} alt="" />
-                <p className='hidden md:block'>Payment Exceptions</p>
-            </NavLink>
-
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/reviews">
-                <img className='w-5 h-5' src={assets.order_icon} alt="" />
-                <p className='hidden md:block'>Reviews</p>
-            </NavLink>
-
-            <NavLink className='flex items-center gap-3 border border-gray-300 border-r-0 px-3 py-2 rounded-l' to="/settings">
-                <img className='w-5 h-5' src={assets.order_icon} alt="" />
-                <p className='hidden md:block'>Storefront Settings</p>
-            </NavLink>
-
-        </div>
-
-    </div>
-  )
+Sidebar.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func
 }
 
 export default Sidebar

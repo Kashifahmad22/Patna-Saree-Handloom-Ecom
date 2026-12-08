@@ -8,7 +8,8 @@
     "server": "nodemon server.js",
     "test": "node --test",
     "migrate:catalogue": "node scripts/migrateCatalogue.js",
-    "hash:admin-password": "node scripts/hashAdminPassword.js"
+    "hash:admin-password": "node scripts/hashAdminPassword.js",
+    "seed:demo": "node scripts/seedDemoCatalogue.js"
   },
   "author": "",
   "license": "ISC",

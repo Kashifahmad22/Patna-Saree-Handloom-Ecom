@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -14,6 +14,7 @@ const Login = () => {
   const [password,setPassword] = useState('')
   const [email,setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const onSubmitHandler = async (event) => {
       event.preventDefault();
@@ -56,30 +57,58 @@ const Login = () => {
     }
   },[token,location.state,navigate])
 
+  const signingIn = currentState === 'Login'
+
   return (
-    <form onSubmit={onSubmitHandler} className='mx-auto mt-12 flex w-[90%] flex-col items-center gap-4 text-stone-800 sm:mt-16 sm:max-w-96'>
-        <div className='mb-2 inline-flex items-center gap-2'>
-            <p className='font-serif text-3xl text-rose-950'>{currentState}</p>
-            <hr className='h-[1.5px] w-8 border-none bg-amber-500' />
+    <main className='auth-page'>
+      <form onSubmit={onSubmitHandler} className='auth-card'>
+        <p className='auth-card__eyebrow'>{signingIn ? 'Welcome back' : 'Join us'}</p>
+        <h1 className='auth-card__title'>{signingIn ? 'Sign in to your account' : 'Create your account'}</h1>
+        <p className='auth-card__intro'>
+          {signingIn ? 'Track orders, check out faster and keep your bag across devices.' : 'It takes less than a minute. We only ask for what we need.'}
+        </p>
+        {signingIn ? null : (
+          <div className='auth-field'>
+            <label htmlFor='auth-name'>Full name</label>
+            <input id='auth-name' onChange={event => setName(event.target.value)} value={name}
+              type='text' maxLength={120} autoComplete='name' required />
+          </div>
+        )}
+        <div className='auth-field'>
+          <label htmlFor='auth-email'>Email address</label>
+          <input id='auth-email' onChange={event => setEmail(event.target.value)} value={email} type='email' maxLength={254}
+            autoComplete='email' required />
         </div>
-        {currentState === 'Login' ? null : <input onChange={event => setName(event.target.value)} value={name}
-          type='text' maxLength={120} autoComplete='name'
-          className='w-full rounded-sm border border-stone-300 px-3 py-3' placeholder='Name' required />}
-        <input onChange={event => setEmail(event.target.value)} value={email} type='email' maxLength={254}
-          autoComplete='email' className='w-full rounded-sm border border-stone-300 px-3 py-3' placeholder='Email' required />
-        <input onChange={event => setPassword(event.target.value)} value={password} type='password'
-          autoComplete={currentState === 'Login' ? 'current-password' : 'new-password'}
-          className='w-full rounded-sm border border-stone-300 px-3 py-3' placeholder='Password' required />
-        <div className='w-full text-right text-sm'>
-          <button type='button' onClick={() => setCurrentState(state => state === 'Login' ? 'Sign Up' : 'Login')}
-            className='text-rose-900 underline underline-offset-2'>
-            {currentState === 'Login' ? 'Create account' : 'Already have an account? Sign in'}
-          </button>
+        <div className='auth-field'>
+          <label htmlFor='auth-password'>Password</label>
+          <div className='auth-field__password'>
+            <input id='auth-password' onChange={event => setPassword(event.target.value)} value={password}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={signingIn ? 'current-password' : 'new-password'} required
+              aria-describedby={signingIn ? undefined : 'auth-password-hint'} />
+            <button type='button' onClick={() => setShowPassword(value => !value)}
+              aria-pressed={showPassword} className='auth-field__toggle'>
+              {showPassword ? 'Hide' : 'Show'}<span className='sr-only'> password</span>
+            </button>
+          </div>
+          {!signingIn && <p id='auth-password-hint' className='auth-field__hint'>Use at least 8 characters.</p>}
         </div>
-        <button disabled={submitting} className='mt-4 min-h-12 bg-rose-950 px-8 py-3 font-semibold text-white hover:bg-rose-900 disabled:opacity-60'>
-          {submitting ? 'Please wait…' : currentState === 'Login' ? 'Sign in' : 'Create account'}
+        {signingIn && (
+          <p className='auth-card__help'>
+            Forgot your password? <Link to='/contact'>Contact us</Link> and we will help you reset it.
+          </p>
+        )}
+        <button disabled={submitting} className='auth-card__submit'>
+          {submitting ? 'Please wait…' : signingIn ? 'Sign in' : 'Create account'}
         </button>
-    </form>
+        <p className='auth-card__switch'>
+          {signingIn ? 'New here?' : 'Already have an account?'}{' '}
+          <button type='button' onClick={() => setCurrentState(state => state === 'Login' ? 'Sign Up' : 'Login')}>
+            {signingIn ? 'Create an account' : 'Sign in'}
+          </button>
+        </p>
+      </form>
+    </main>
   )
 }
 

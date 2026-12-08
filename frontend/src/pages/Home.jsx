@@ -2,16 +2,19 @@ import { useContext, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import CampaignCard from '../components/CampaignCard'
-import CollectionSection from '../components/CollectionSection'
 import Hero from '../components/Hero'
+import OccasionGrid from '../components/OccasionGrid'
 import OptimizedImage from '../components/OptimizedImage'
+import ProductRail, { ScrollRail } from '../components/ProductRail'
+import ReviewsStrip from '../components/ReviewsStrip'
+import TrustStrip from '../components/TrustStrip'
 import { campaigns } from '../config/campaigns'
 import { getProductImage } from '../utils/productDisplay'
 import { catalogueState, storefrontNavigation } from '../config/productCategories'
 import { resolveProductCategory } from '../config/canonicalCategories'
 
 const CategoryMotif = () => (
-  <svg className='category-tile__motif' viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
+  <svg className='category-circle__motif' viewBox='0 0 64 64' aria-hidden='true' focusable='false'>
     <g fill='none' stroke='currentColor' strokeWidth='1.4'>
       <path d='M32 6 38 26 58 32 38 38 32 58 26 38 6 32 26 26Z' />
       <circle cx='32' cy='32' r='6' />
@@ -21,8 +24,8 @@ const CategoryMotif = () => (
 )
 
 const Home = () => {
-  const { products, productsLoading, productsError, refreshProducts, siteSettings } = useContext(ShopContext)
-  const featuredProduct = products.find(product => getProductImage(product))
+  const { products, productsLoading, productsError, refreshProducts, siteSettings, backendUrl } = useContext(ShopContext)
+
   const categories = useMemo(() => storefrontNavigation(products, catalogueState({ productsLoading, productsError }))
     .map(category => {
       const product = category.status === 'available'
@@ -30,103 +33,93 @@ const Home = () => {
           || (category.product && getProductImage(category.product) ? category.product : null)
         : null
       return { name: category.label, slug: category.slug, status: category.status, path: `/category/${category.slug}`, product }
-    })
-    .slice(0, 6), [products, productsLoading, productsError])
+    }), [products, productsLoading, productsError])
+
+  // Fabric circles extend the category row, each led by a real product photo.
   const fabrics = useMemo(() => [...new Set(
     products.map(product => product.details?.fabric).filter(value => typeof value === 'string' && value.trim())
   )].map(name => ({
     name,
     product: products.find(item => item.details?.fabric === name && getProductImage(item))
-  })).filter(item => item.product), [products])
+  })).filter(item => item.product).slice(0, 8), [products])
+
   const campaignProducts = campaigns.map(campaign => ({
     campaign,
-    product: products.find(product => (product.collections || []).includes(campaign.collectionTag))
+    product: products.find(product => (product.collections || []).includes(campaign.collectionTag) && getProductImage(product))
   })).filter(item => item.product)
-  const latestProducts = products.slice(0, 4)
-  const latestProductIds = new Set(latestProducts.map(product => product._id))
-  const bestsellers = products.filter(product =>
-    product.bestseller && !latestProductIds.has(product._id)
-  ).slice(0, 4)
+
+  const newArrivals = products.slice(0, 10)
+  const featured = products.filter(product => product.bestseller || product.fastSelling).slice(0, 10)
 
   return (
-    <main>
-      <Hero product={featuredProduct} brand={siteSettings.brand} />
+    <main className='home-page'>
+      <Hero slides={siteSettings.heroSlides} products={products} brand={siteSettings.brand} />
 
-      <section className='home-section' aria-labelledby='home-categories-heading'>
-        <div className='section-heading'>
+      <section className='shop-section shop-section--categories' aria-labelledby='home-categories-heading'>
+        <div className='shop-heading shop-heading--center'>
           <div>
-            <p className='eyebrow'>A little something for every occasion</p>
-            <h2 id='home-categories-heading'>Shop by category</h2>
+            <p className='shop-heading__kicker'>Celebrate every occasion in style</p>
+            <h2 id='home-categories-heading'>Shop by <span>Category</span></h2>
           </div>
-          <Link to='/collection' className='text-link'>View everything</Link>
         </div>
-        <div className='category-grid category-grid--assortment'>
+        <ScrollRail label='Shop by category' className='scroll-rail--circles'>
           {categories.map(({ name, slug, status, path, product }) => {
             if (status === 'upcoming') {
               return (
-                <div key={slug} className='category-tile category-tile--upcoming'>
-                  <CategoryMotif />
-                  <span className='category-tile__label'>
-                    <span className='category-tile__name'>{name}</span>
-                    <span className='sr-only'> – </span>
-                    <span className='coming-soon-badge coming-soon-badge--tile'>Coming soon</span>
-                  </span>
+                <div key={slug} className='category-circle category-circle--upcoming'>
+                  <span className='category-circle__image'><CategoryMotif /></span>
+                  <span className='category-circle__name'>{name}</span>
+                  <span className='sr-only'> – </span>
+                  <span className='coming-soon-badge'>Coming soon</span>
                 </div>
               )
             }
             const image = product ? getProductImage(product) : null
             return (
-              <Link key={slug} to={path} className={`category-tile${image ? '' : ' category-tile--plain'}`}
-                aria-label={`Shop ${name}`}>
-                {image ? (
-                  <>
-                    <OptimizedImage src={image.url} alt={image.altText || product.name}
-                      widths={[240, 360, 480]} sizes='(min-width: 1024px) 25vw, 50vw' />
-                    <span className='category-tile__shade' />
-                  </>
-                ) : <CategoryMotif />}
-                <span className='category-tile__label'>
-                  <span className='category-tile__name'>{name}</span>
-                  <span className='category-tile__cta'>Shop now</span>
+              <Link key={slug} to={path} className='category-circle'>
+                <span className='category-circle__image'>
+                  {image
+                    ? <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
+                    : <CategoryMotif />}
                 </span>
+                <span className='category-circle__name'>{name}</span>
+                <span className='category-circle__cta'>Shop now</span>
               </Link>
             )
           })}
-        </div>
+          {fabrics.map(({ name, product }) => {
+            const image = getProductImage(product)
+            return (
+              <Link key={name} to={`/collection?fabric=${encodeURIComponent(name)}`} className='category-circle'>
+                <span className='category-circle__image'>
+                  <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
+                </span>
+                <span className='category-circle__name'>{name}</span>
+                <span className='category-circle__cta'>Shop now</span>
+              </Link>
+            )
+          })}
+        </ScrollRail>
       </section>
 
-      {fabrics.length > 0 && (
-        <section className='home-section'>
-          <div className='section-heading'>
-            <div>
-              <p className='eyebrow'>Browse by fabric</p>
-              <h2>Find your favourite weave</h2>
-            </div>
-            <Link to='/collection' className='text-link'>Shop all fabrics</Link>
-          </div>
-          <div className='category-grid'>
-            {fabrics.slice(0, 5).map(({ name, product }) => {
-              const image = getProductImage(product)
-              return (
-                <Link key={name} to={`/collection?fabric=${encodeURIComponent(name)}`}
-                  className='category-tile' aria-label={`Shop ${name} products`}>
-                  <OptimizedImage src={image.url} alt={image.altText || product.name}
-                    widths={[240, 360, 480]} sizes='(min-width: 1024px) 25vw, 50vw' />
-                  <span className='category-tile__shade' />
-                  <span className='category-tile__label'>{name}</span>
-                </Link>
-              )
-            })}
-          </div>
-        </section>
+      {productsError && (
+        <div role='alert' className='home-alert'>
+          <p>The catalogue could not be loaded, so category availability is unknown. Please try again.</p>
+          <button type='button' onClick={refreshProducts} className='button button--wine mt-3'>Try again</button>
+        </div>
       )}
 
+      <OccasionGrid products={products} />
+
+      <ProductRail id='home-new-heading' title='New' highlight='Arrivals' products={newArrivals}
+        to='/collection?sort=newest' linkLabel='View all products' />
+
       {campaignProducts.length > 0 && (
-        <section className='home-section home-section--campaigns'>
-          <div className='section-heading'>
+        <section className='shop-section' aria-labelledby='home-festive-heading'>
+          <div className='shop-heading shop-heading--split'>
             <div>
-              <p className='eyebrow'>Made for the season</p>
-              <h2>Festive collections</h2>
+              <p className='shop-heading__eyebrow'>Made for the season</p>
+              <h2 id='home-festive-heading'>Festive <span>Collections</span></h2>
             </div>
           </div>
           <div className='campaign-grid'>
@@ -137,51 +130,26 @@ const Home = () => {
         </section>
       )}
 
-      {productsError && (
-        <div role='alert' className='my-6 border border-red-200 bg-red-50 p-4 text-sm text-red-900'>
-          <p>The catalogue could not be loaded, so category availability is unknown. Please try again.</p>
-          <button type='button' onClick={refreshProducts} className='button button--wine mt-3'>Try again</button>
-        </div>
-      )}
-
-      <CollectionSection
-        title='Just arrived'
-        description='The latest additions to our live catalogue.'
-        products={latestProducts}
-      />
-      <CollectionSection
-        title='Featured collection'
-        description='Pieces selected by our team from the live catalogue.'
-        products={bestsellers}
-        linkLabel='Explore our collection'
-      />
+      <ProductRail id='home-featured-heading' title='Our Featured' highlight='Collection' products={featured}
+        to='/collection' linkLabel='View all products' />
 
       {!productsLoading && !productsError && products.length === 0 && (
         <div className='catalogue-empty'>
-          <p className='eyebrow'>PSH Sarees & Ethnic Wear</p>
+          <p className='eyebrow'>{siteSettings.brand.publicName}</p>
           <h2>Our online collection is taking shape.</h2>
           <p>Our catalogue is being updated. Please check back soon.</p>
-          <Link to='/contact' className='button button--wine'>
-            Contact us
-          </Link>
+          <Link to='/contact' className='button button--wine'>Contact us</Link>
         </div>
       )}
 
-      {productsLoading && <p className='py-8 text-center text-sm text-stone-600'>Loading the latest catalogue…</p>}
-      <section className='brand-note'>
-        <div className='brand-note__monogram' aria-hidden='true'>P<span>S</span>H</div>
-        <div className='brand-note__copy'>
-          <p className='eyebrow'>{siteSettings.brand.tagline}</p>
-          <h2>{siteSettings.brand.publicName}</h2>
-          <p>{siteSettings.brand.description}</p>
-          <Link to='/about' className='text-link'>Our story</Link>
+      {productsLoading && (
+        <div className='home-skeleton' role='status' aria-label='Loading the latest catalogue'>
+          {Array.from({ length: 4 }, (_, index) => <span key={index} className='home-skeleton__card' />)}
         </div>
-        <div className='brand-note__trust'>
-          <div><span className='brand-note__mark'>01</span><p>Cash on delivery<br /><small>Available at checkout</small></p></div>
-          <div><span className='brand-note__mark'>02</span><p>Clear product details<br /><small>Shown when supplied</small></p></div>
-          <div><span className='brand-note__mark'>03</span><p>Customer support<br /><small><Link to='/contact'>Contact us</Link></small></p></div>
-        </div>
-      </section>
+      )}
+
+      <ReviewsStrip backendUrl={backendUrl} />
+      <TrustStrip settings={siteSettings} />
     </main>
   )
 }

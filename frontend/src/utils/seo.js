@@ -49,14 +49,25 @@ const STATIC_TITLES = (brandName) => ({
   '/place-order': `Checkout | ${brandName}`,
   '/orders': `Your Orders | ${brandName}`,
   '/login': `Sign in | ${brandName}`,
+  '/wishlist': `Wishlist | ${brandName}`,
   '/verify': `Online Payment Unavailable | ${brandName}`
+})
+
+// Each static page gets its own description instead of repeating the homepage text.
+const STATIC_DESCRIPTIONS = (brandName) => ({
+  '/about': `The story behind ${brandName}: sarees and ethnic wear chosen with care.`,
+  '/cart': `Review the sarees and ethnic wear in your ${brandName} shopping bag.`,
+  '/place-order': `Complete your ${brandName} order with delivery details and payment.`,
+  '/orders': `Track your ${brandName} orders, payments and deliveries.`,
+  '/login': `Sign in or create a ${brandName} account to check out and track orders.`,
+  '/wishlist': `Sarees and ethnic wear you have saved at ${brandName}.`
 })
 
 // Title, description and canonical URL for every non-product route.
 export const buildPageMeta = ({ pathname, brandName, description, siteUrl, image = '' }) => {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   let title = STATIC_TITLES(brandName)[path]
-  let pageDescription = description
+  let pageDescription = STATIC_DESCRIPTIONS(brandName)[path] || description
   let canonicalPath = path
   if (path === '/collection') {
     pageDescription = `Browse sarees and ethnic wear from ${brandName}.`
