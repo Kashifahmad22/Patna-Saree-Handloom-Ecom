@@ -96,23 +96,36 @@ h1, h2, h3, .font-serif { font-family: var(--serif); font-weight: 600; letter-sp
   .brand-lockup { justify-self: start; }
 }
 
-.brand-lockup { gap: 12px; color: var(--wine-dark); }
-.brand-lockup__mark {
-  width: 42px; height: 42px;
+/* Mark and name are one lockup: the SVG letters use currentColor, so both share the brand maroon. */
+.brand-lockup { align-items: center; gap: 14px; color: #4a0f28; }
+.brand-lockup__mark, .footer-brand .brand-lockup__mark {
+  display: block;
+  flex-shrink: 0;
+  width: 50px; height: 50px;
   border: 0;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--wine), #d63a77);
-  color: #fff;
-  font-family: var(--serif);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  box-shadow: 0 4px 12px rgba(176, 20, 79, .28);
+  background: none;
+  box-shadow: none;
+  color: inherit;
 }
-.brand-lockup__image { max-height: 46px; width: auto; }
-.brand-lockup__name { color: var(--wine-dark); font-family: var(--serif); font-size: clamp(15px, 1.6vw, 19px); font-weight: 700; line-height: 1.1; }
-.brand-lockup__place { color: var(--muted); font-size: 11px; letter-spacing: .02em; }
-@media (max-width: 480px) { .brand-lockup__place { display: none; } .brand-lockup__name { font-size: 15px; } }
+.footer-brand__lockup { color: #4a0f28; }
+.footer-brand .brand-lockup__mark { width: 54px; height: 54px; }
+.brand-lockup__image { max-height: 50px; width: auto; }
+.brand-lockup__text { gap: 5px; }
+.brand-lockup__name { color: inherit; font-family: var(--serif); font-size: clamp(17px, 1.7vw, 21px); font-weight: 700; letter-spacing: -.005em; line-height: 1.05; }
+.brand-lockup__place { margin: 0; color: var(--gold-text); font-size: 10.5px; font-weight: 600; letter-spacing: .16em; line-height: 1.2; text-transform: uppercase; }
+@media (max-width: 1023px) { .brand-lockup__name { white-space: nowrap; } }
+/* Small phones: the monogram stands alone; the name stays available to screen readers. */
+@media (max-width: 560px) {
+  .header-main .brand-lockup { gap: 0; }
+  .header-main .brand-lockup__mark { width: 46px; height: 46px; }
+  .header-main .brand-lockup__text {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 
 .header-search {
   position: relative;

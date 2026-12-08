@@ -7,6 +7,7 @@ import { catalogueState, storefrontNavigation } from '../config/productCategorie
 import { useWishlist } from '../utils/wishlist'
 import AnnouncementBar from './AnnouncementBar'
 import Icon from './Icons'
+import BrandMark from './BrandMark'
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -94,10 +95,10 @@ const Navbar = () => {
         <Link to='/' onClick={closeMenu} className='brand-lockup min-w-0'>
           {brand.logoUrl
             ? <img src={brand.logoUrl} alt='' className='brand-lockup__image' />
-            : <span className='brand-lockup__mark' aria-hidden='true'>PSH</span>}
+            : <BrandMark className='brand-lockup__mark' />}
           <span className='brand-lockup__text'>
             <span className='brand-lockup__name'>{brand.publicName}</span>
-            {brand.tagline && <span className='brand-lockup__place'>{brand.tagline}</span>}
+            {brand.tagline && <span className='brand-lockup__place'>{brand.tagline.replace(/[.\s]+$/, '')}</span>}
           </span>
         </Link>
 

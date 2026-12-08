@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&family=Playfair+Display:wght@600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -71,19 +71,8 @@ form > section.grid{
 .admin-sidebar__brand { display: flex; align-items: center; gap: 12px; padding: 22px 20px 18px; border-bottom: 1px solid rgba(255, 255, 255, .07); }
 .admin-sidebar__brand strong { display: block; color: #fff; font-size: 15px; font-weight: 600; }
 .admin-sidebar__brand small { display: block; color: #a8949e; font-size: 12px; }
-.admin-sidebar__mark {
-    display: inline-grid;
-    width: 40px; height: 40px;
-    flex-shrink: 0;
-    place-items: center;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #b0144f, #e0457f);
-    color: #fff;
-    font-family: 'Playfair Display', Georgia, serif;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: .04em;
-}
+.admin-sidebar__mark { display: block; flex-shrink: 0; color: #fff; }
+.admin-login__card .admin-sidebar__mark { color: #4a0f28; }
 .admin-sidebar__close { display: none; margin-left: auto; padding: 6px; border-radius: 8px; color: #fff; }
 .admin-sidebar__nav { flex: 1; overflow-y: auto; padding: 12px 12px 20px; }
 .admin-sidebar__group { margin-top: 14px; }

@@ -9,6 +9,7 @@ import { getWhatsAppSupportUrl } from '../config/support'
 import { catalogueState, storefrontNavigation } from '../config/productCategories'
 import Icon, { socialIconFor } from './Icons'
 import MadhubaniArtwork from './MadhubaniArtwork'
+import BrandMark from './BrandMark'
 
 const FooterLink = ({ link }) => link.url.startsWith('/')
   ? <Link to={link.url}>{link.label}</Link>
@@ -86,7 +87,7 @@ const Footer = () => {
       <div className='footer-main'>
         <div className='footer-brand'>
           <Link to='/' className='footer-brand__lockup'>
-            {brand.logoUrl ? <img src={brand.logoUrl} alt='' /> : <span className='brand-lockup__mark' aria-hidden='true'>PSH</span>}
+            {brand.logoUrl ? <img src={brand.logoUrl} alt='' /> : <BrandMark className='brand-lockup__mark' size={48} />}
             <span>{brand.publicName}</span>
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
