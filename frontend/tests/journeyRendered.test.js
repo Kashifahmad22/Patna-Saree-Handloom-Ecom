@@ -650,3 +650,27 @@ test('quantity selector is fully disabled when nothing more can be added', async
   const container = await mount(h(QuantitySelector, { value: '1', max: 0, onChange: () => {} }))
   assert.equal([...container.querySelectorAll('button, input')].every(el => el.disabled), true)
 })
+
+// ---- checkout: prepaid nudge (only when online payment is enabled) ----
+const checkoutSettings = prepaidAvailable => ({
+  ...mods.settings.defaultSiteSettings,
+  checkout: { ...mods.settings.defaultSiteSettings.checkout, prepaidAvailable }
+})
+
+test('with online payment enabled, COD shows a nudge that switches to Pay online', async () => {
+  const container = await mount(withContext({ siteSettings: checkoutSettings(true) }, h(mods.PlaceOrder), ['/place-order']))
+  const nudge = container.querySelector('.checkout-prepaid-nudge')
+  assert.ok(nudge, 'nudge shown while COD is selected')
+  assert.match(text(nudge), /nothing to pay when your order arrives/)
+  assert.equal(container.querySelector('input[value="COD"]').checked, true, 'COD stays the default')
+  await act(async () => { nudge.querySelector('button').click() })
+  assert.equal(container.querySelector('input[value="Razorpay"]').checked, true)
+  assert.equal(container.querySelector('.checkout-prepaid-nudge'), null)
+  assert.match(text(container), /UPI · Cards · Netbanking/)
+})
+
+test('without online payment there is no prepaid nudge', async () => {
+  const container = await mount(withContext({ siteSettings: checkoutSettings(false) }, h(mods.PlaceOrder), ['/place-order']))
+  assert.equal(container.querySelector('.checkout-prepaid-nudge'), null)
+  assert.equal(container.querySelector('input[value="Razorpay"]'), null)
+})

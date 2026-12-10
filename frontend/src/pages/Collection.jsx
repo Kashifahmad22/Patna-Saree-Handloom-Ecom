@@ -262,7 +262,7 @@ const Collection = ({ mode = 'all' }) => {
 
       <div className='collection-toolbar mt-6 flex items-center justify-between gap-3'>
         <button type='button' onClick={() => setMobileFiltersOpen(open => !open)}
-          className='filter-toggle min-h-11 px-4 text-sm font-medium sm:hidden' aria-expanded={mobileFiltersOpen}>
+          className='filter-toggle min-h-11 px-4 text-sm font-medium lg:hidden' aria-expanded={mobileFiltersOpen}>
           {mobileFiltersOpen ? 'Hide filters' : 'Filter products'}
         </button>
         <p className='text-sm text-stone-600' aria-live='polite'>
@@ -285,8 +285,8 @@ const Collection = ({ mode = 'all' }) => {
         </p>
       )}
 
-      <div className='collection-layout mt-4 grid gap-5 sm:grid-cols-[15rem_minmax(0,1fr)]'>
-        <aside className={`${mobileFiltersOpen ? 'block' : 'hidden'} collection-filters p-4 sm:block`}>
+      <div className='collection-layout mt-4 grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]'>
+        <aside className={`${mobileFiltersOpen ? 'block' : 'hidden'} collection-filters p-4 lg:block`}>
           <div className='flex items-center justify-between gap-3'>
             <h2 className='font-semibold text-rose-950'>Refine your search</h2>
             <button type='button' onClick={clearFilters} className='text-xs underline underline-offset-2'>Clear</button>

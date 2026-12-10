@@ -14,6 +14,7 @@ import WishlistButton from '../components/WishlistButton'
 import Icon from '../components/Icons'
 import { trustItems } from '../components/TrustStrip'
 import { resolveProductCategory } from '../config/canonicalCategories'
+import { getWhatsAppProductUrl } from '../config/support'
 import { imagesForVariant, isVariantAvailable, remainingQuantity, validatePurchaseQuantity } from '../utils/productDisplay'
 import { applyPageMeta, buildProductJsonLd, buildProductMeta, normaliseSiteUrl, setJsonLd } from '../utils/seo'
 
@@ -52,7 +53,7 @@ const detailLabels = {
 
 const Product = () => {
   const { productId } = useParams()
-  const { backendUrl, getProductById, updateQuantity, cartItems, navigate, siteSettings, siteSettingsLoaded, siteSettingsError } = useContext(ShopContext)
+  const { backendUrl, getProductById, updateQuantity, cartItems, navigate, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
   const [quantity, setQuantity] = useState('1')
   const [product, setProduct] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -121,7 +122,7 @@ const Product = () => {
     [product, selectedVariant?.sku]
   )
   const specifications = Object.entries(product?.details || {}).flatMap(([key, value]) => {
-    if (key === 'specifications' || key === 'blousePieceIncluded' ||
+    if (key === 'specifications' || key === 'blousePieceIncluded' || key === 'careInstructions' ||
       key.startsWith('blouse') && !product?.details?.blousePieceIncluded) return []
     if (typeof value !== 'string' || !value.trim()) return []
     return [[detailLabels[key] || key.replace(/([A-Z])/g, ' $1'), value]]
@@ -154,6 +155,12 @@ const Product = () => {
   const showVariantPicker = activeVariants.length > 1 ||
     activeVariants.some(variant => Object.keys(variant.options || {}).length > 0)
   const perks = siteSettingsLoaded ? trustItems(siteSettings).filter(item => item.icon !== 'loom').slice(0, 3) : []
+  const careInstructions = typeof product.details?.careInstructions === 'string' ? product.details.careInstructions.trim() : ''
+  const productPageUrl = `${normaliseSiteUrl(siteSettings.siteUrl) || window.location.origin}/product/${product.slug || product._id}` +
+    (selectedVariant?.sku ? `?variant=${encodeURIComponent(selectedVariant.sku)}` : '')
+  const stylistUrl = getWhatsAppProductUrl(siteSettings.support?.whatsapp, {
+    productName: product.name, sku: selectedVariant?.sku, pageUrl: productPageUrl
+  })
 
   const addSelectedToCart = async () => {
     if (addingToCart) return false
@@ -174,6 +181,11 @@ const Product = () => {
     } finally {
       setAddingToCart(false)
     }
+  }
+
+  // Adding keeps the shopper on the page and slides the bag open to confirm what was added.
+  const addToBag = async () => {
+    if (await addSelectedToCart()) openCartDrawer?.()
   }
 
   const buyNow = async () => {
@@ -267,7 +279,7 @@ const Product = () => {
           <button
             type='button'
             disabled={!canAdd || addingToCart}
-            onClick={addSelectedToCart}
+            onClick={addToBag}
             className='product-cta product-cta--primary mt-5 hidden w-full sm:flex'
           >
             <Icon name='bag' size={18} />
@@ -278,6 +290,17 @@ const Product = () => {
               className='product-cta product-cta--secondary mt-3 hidden w-full sm:flex'>
               Buy now
             </button>
+          )}
+
+          {stylistUrl && (
+            <a href={stylistUrl} target='_blank' rel='noopener noreferrer' className='product-whatsapp'>
+              <span className='product-whatsapp__icon'><Icon name='whatsapp' size={20} /></span>
+              <span className='product-whatsapp__text'>
+                <strong>Ask a stylist on WhatsApp</strong>
+                <span>Request more photos or a live video of this piece</span>
+              </span>
+              <span className='sr-only'> (opens WhatsApp)</span>
+            </a>
           )}
 
           {perks.length > 0 && (
@@ -318,6 +341,21 @@ const Product = () => {
             </details>
           )}
 
+          {careInstructions && (
+            <details className='product-specifications mt-4'>
+              <summary>Wash &amp; care <span aria-hidden='true'>＋</span></summary>
+              <p className='product-description mt-3 whitespace-pre-line'>{careInstructions}</p>
+            </details>
+          )}
+
+          <details className='product-specifications mt-4'>
+            <summary>Colour note <span aria-hidden='true'>＋</span></summary>
+            <p className='product-description mt-3'>
+              Colours can look slightly different from screen to screen and in different light.
+              {stylistUrl ? ' If the exact shade matters to you, ask us on WhatsApp for a live photo before you order.' : ''}
+            </p>
+          </details>
+
           <ProductTrustInfo settings={siteSettings} loaded={Boolean(siteSettingsLoaded)} error={siteSettingsError || ''} />
         </section>
       </div>
@@ -327,7 +365,7 @@ const Product = () => {
           <div className='mx-auto flex max-w-7xl items-center justify-between gap-2'>
             <ProductPrice price={price} mrp={mrp} compact />
             <div className='flex flex-1 justify-end gap-2'>
-              <button type='button' disabled={!canAdd || addingToCart} onClick={addSelectedToCart}
+              <button type='button' disabled={!canAdd || addingToCart} onClick={addToBag}
                 className='product-cta product-cta--primary product-cta--compact flex-1'>
                 {addingToCart ? 'Adding…' : !isAvailable ? 'Out of stock' : remaining < 1 ? 'In cart' : 'Add to cart'}
               </button>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import ProductPrice from './ProductPrice'
@@ -10,6 +11,13 @@ import { getAvailableStock, getCardAttributes, getPriceSummary, getProductImage,
 const ProductItem = ({ product }) => {
   const image = getProductImage(product)
   const hoverImage = imagesForVariant(product.images).find(item => item.url !== image?.url) || null
+  // The second (pallu/detail) photo is only fetched once a mouse or keyboard reaches the card, so touch
+  // shoppers scrolling a grid never download images they cannot see.
+  const [wantsHoverImage, setWantsHoverImage] = useState(false)
+  const requestHoverImage = event => {
+    if (!hoverImage || wantsHoverImage) return
+    if (event.type === 'focus' || event.pointerType === 'mouse') setWantsHoverImage(true)
+  }
   const { price, from, mrp } = getPriceSummary(product)
   const availableStock = getAvailableStock(product)
   const attributes = getCardAttributes(product)
@@ -21,6 +29,8 @@ const ProductItem = ({ product }) => {
         className='product-card group min-w-0'
         to={`/product/${product.slug || product._id}`}
         aria-label={`View ${product.name}`}
+        onPointerEnter={requestHoverImage}
+        onFocus={requestHoverImage}
       >
         <div className='product-card__image'>
           {image && (
@@ -32,7 +42,7 @@ const ProductItem = ({ product }) => {
               sizes='(min-width: 1024px) 22vw, 50vw'
             />
           )}
-          {hoverImage && (
+          {hoverImage && wantsHoverImage && (
             <OptimizedImage
               className='product-card__photo product-card__photo--hover'
               src={hoverImage.url}

@@ -1,12 +1,13 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import CartTotal from '../components/CartTotal'
 import OptimizedImage from '../components/OptimizedImage'
+import useCartLines from '../hooks/useCartLines'
 import { availableQuantity, getProductImage, isVariantAvailable } from '../utils/productDisplay'
 
 const Cart = () => {
-  const { products, productsLoading, productsError, currency, cartItems, updateQuantity, navigate } = useContext(ShopContext)
+  const { productsLoading, productsError, currency, updateQuantity, navigate } = useContext(ShopContext)
   const [pendingLine, setPendingLine] = useState('')
   const changeQuantity = async (item, quantity) => {
     const key = `${item.productId}-${item.variantId}`
@@ -18,19 +19,7 @@ const Cart = () => {
       setPendingLine('')
     }
   }
-  const cartData = useMemo(() => Object.entries(cartItems).flatMap(([productId, variants]) =>
-    Object.entries(variants || {}).filter(([, quantity]) => quantity > 0).map(([variantId, quantity]) => ({
-      productId,
-      variantId,
-      quantity,
-      product: products.find(item => item._id === productId),
-      variant: products.find(item => item._id === productId)?.variants?.find(item => item._id === variantId)
-    }))
-  ), [cartItems, products])
-  const canCheckout = cartData.length > 0 && cartData.every(item =>
-    item.product && item.variant && isVariantAvailable(item.variant) &&
-    item.quantity <= availableQuantity(item.variant)
-  )
+  const { lines: cartData, canCheckout } = useCartLines()
 
   if (productsLoading && cartData.length === 0) {
     return <main className='shopping-page'><p className='py-20 text-center'>Loading your cart…</p></main>

@@ -1,6 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import CheckoutSummary from '../components/CheckoutSummary'
+import Icon from '../components/Icons'
+import { trustItems } from '../components/TrustStrip'
 import { ShopContext } from '../context/ShopContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
@@ -36,6 +38,8 @@ const PlaceOrder = () => {
     } = useContext(ShopContext)
     const [submitting, setSubmitting] = useState(false)
     const [paymentMethod, setPaymentMethod] = useState('COD')
+    // Reassurance under the order button, built only from what Storefront Settings actually offer.
+    const checkoutTrust = trustItems(siteSettings).filter(item => item.icon !== 'loom').slice(0, 3)
     const [pendingPaymentOrder, setPendingPaymentOrder] = useState(null)
     const [whatsappOptIn, setWhatsappOptIn] = useState(false)
     const [errors, setErrors] = useState({})
@@ -342,8 +346,18 @@ const PlaceOrder = () => {
                             <span>
                                 <strong>Pay online</strong>
                                 <small>Pay now through the secure Razorpay window.</small>
+                                <small className='checkout-option__methods'>UPI · Cards · Netbanking</small>
                             </span>
                         </label>
+                    )}
+                    {siteSettings.checkout.prepaidAvailable && paymentMethod === 'COD' && !pendingPaymentOrder && (
+                        <div className='checkout-prepaid-nudge'>
+                            <p>
+                                <strong>Skip the cash at your door.</strong> Pay securely online with UPI, cards or
+                                netbanking through Razorpay, and there is nothing to pay when your order arrives.
+                            </p>
+                            <button type='button' onClick={() => setPaymentMethod('Razorpay')}>Pay online instead</button>
+                        </div>
                     )}
                     {!siteSettings.checkout.prepaidAvailable && (
                         <p className='mt-3 text-sm text-stone-600'>
@@ -374,6 +388,13 @@ const PlaceOrder = () => {
                                         : 'Continue to payment'}
                         </button>
                     </div>
+                    {checkoutTrust.length > 0 && (
+                        <ul className='checkout-trust' aria-label='Shopping with us'>
+                            {checkoutTrust.map(item => (
+                                <li key={item.title}><Icon name={item.icon} size={16} /> {item.title}</li>
+                            ))}
+                        </ul>
+                    )}
                 </fieldset>
             </aside>
         </form>

@@ -13,7 +13,7 @@ const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const menuPanelRef = useRef(null)
-  const { setShowSearch, setSearch, getCartCount, navigate, token, setToken, setCartItems, products, productsLoading, productsError, siteSettings, siteSettingsLoaded, siteSettingsError } = useContext(ShopContext)
+  const { setShowSearch, setSearch, getCartCount, navigate, token, setToken, setCartItems, products, productsLoading, productsError, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
   const { count: wishlistCount } = useWishlist()
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
@@ -25,6 +25,22 @@ const Navbar = () => {
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
   )
   const cartCount = getCartCount()
+
+  // Bounce the bag counter when the count goes up (not on first render).
+  const [countBump, setCountBump] = useState(false)
+  const previousCount = useRef(cartCount)
+  useEffect(() => {
+    if (cartCount > previousCount.current) setCountBump(true)
+    previousCount.current = cartCount
+  }, [cartCount])
+
+  // A plain click opens the slide-out bag; modified clicks (new tab/window) still follow the /cart link.
+  const openBag = event => {
+    if (!openCartDrawer || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    if (pathname === '/cart' || pathname === '/place-order') return
+    event.preventDefault()
+    openCartDrawer()
+  }
 
   useEffect(() => { setQuery(searchParams.get('search') || '') }, [searchParams])
 
@@ -129,9 +145,11 @@ const Navbar = () => {
             <Icon name='user' size={21} />
           </button>
           {token && <button type='button' onClick={logout} className='header-signout'>Sign out</button>}
-          <Link to='/cart' className='header-icon-button' aria-label={`Shopping bag, ${cartCount} items`}>
+          <Link to='/cart' className='header-icon-button' aria-label={`Shopping bag, ${cartCount} items`}
+            aria-haspopup='dialog' onClick={openBag}>
             <Icon name='bag' size={21} />
-            <span className='header-count cart-count'>{cartCount}</span>
+            <span className={`header-count cart-count ${countBump ? 'cart-count--bump' : ''}`}
+              onAnimationEnd={() => setCountBump(false)}>{cartCount}</span>
           </Link>
         </div>
       </div>

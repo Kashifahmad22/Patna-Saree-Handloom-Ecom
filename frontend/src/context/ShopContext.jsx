@@ -35,6 +35,9 @@ const ShopContextProvider = (props) => {
     const guestCartRef = useRef(loadGuestCart());
     const productsRef = useRef([]);
     const navigate = useNavigate();
+    const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+    const openCartDrawer = useCallback(() => setCartDrawerOpen(true), []);
+    const closeCartDrawer = useCallback(() => setCartDrawerOpen(false), []);
 
 
     const addToCart = async (itemId, variantId) => {
@@ -321,6 +324,7 @@ const ShopContextProvider = (props) => {
         search, setSearch, showSearch, setShowSearch,
         cartItems, addToCart,setCartItems, setProducts,
         getCartCount, updateQuantity,
+        cartDrawerOpen, openCartDrawer, closeCartDrawer,
         getCartAmount, navigate, backendUrl,
         setToken, token,
         refreshCart: () => (token ? getUserCart(token) : Promise.resolve())

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import axios from 'axios'
 import { Link } from 'react-router-dom'
@@ -11,9 +11,42 @@ import Icon, { socialIconFor } from './Icons'
 import MadhubaniArtwork from './MadhubaniArtwork'
 import BrandMark from './BrandMark'
 
+const WIDE_FOOTER_QUERY = '(min-width: 768px)'
+
 const FooterLink = ({ link }) => link.url.startsWith('/')
   ? <Link to={link.url}>{link.label}</Link>
   : <a href={link.url} target='_blank' rel='noreferrer'>{link.label}</a>
+
+// Link groups are always open on tablets and desktops; on phones they fold into tap-to-open sections so the
+// footer is a short list of headings instead of several screens of links.
+const useWideFooter = () => {
+  const [wide, setWide] = useState(() =>
+    typeof window === 'undefined' || !window.matchMedia ? true : window.matchMedia(WIDE_FOOTER_QUERY).matches)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const query = window.matchMedia(WIDE_FOOTER_QUERY)
+    const update = () => setWide(query.matches)
+    update()
+    query.addEventListener?.('change', update)
+    return () => query.removeEventListener?.('change', update)
+  }, [])
+  return wide
+}
+
+const FooterSection = ({ title, wide, children }) => {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className='footer-section' open={wide || open}
+      onToggle={event => { if (!wide) setOpen(event.currentTarget.open) }}>
+      <summary className='footer-heading' tabIndex={wide ? -1 : undefined}
+        onClick={event => { if (wide) event.preventDefault() }}>
+        {title}
+        <span className='footer-section__chevron' aria-hidden='true'><Icon name='chevronRight' size={16} /></span>
+      </summary>
+      <ul className='footer-links'>{children}</ul>
+    </details>
+  )
+}
 
 const Newsletter = ({ backendUrl }) => {
   const [email, setEmail] = useState('')
@@ -60,7 +93,8 @@ Newsletter.propTypes = { backendUrl: PropTypes.string }
 
 const Footer = () => {
   const { products, productsLoading, productsError, siteSettings, siteSettingsError, backendUrl } = useContext(ShopContext)
-  const { brand, legal, support, shipping, checkout } = siteSettings
+  const { brand, legal, support, shipping } = siteSettings
+  const wide = useWideFooter()
   const activeCampaigns = campaigns.filter(campaign =>
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
   )
@@ -80,10 +114,21 @@ const Footer = () => {
     category.status === 'upcoming' || !listedShopUrls.has(`/category/${category.slug}`))
   const hasLegalDetails = Boolean(legal.businessName || legal.gstin || legal.registeredAddress ||
     legal.sellerInformation || legal.grievanceContact)
+  const hasContact = Boolean(legal.registeredAddress || support.phone || whatsappUrl || support.email || support.businessHours)
 
   return (
     <footer className='site-footer'>
       {brand.footerArtwork === 'madhubani' && <MadhubaniArtwork variant='footer' />}
+
+      <section className='footer-newsletter' aria-labelledby='footer-newsletter-heading'>
+        <div className='footer-newsletter__copy'>
+          <p className='footer-newsletter__eyebrow'>Stay connected</p>
+          <h2 id='footer-newsletter-heading'>New drapes and festive edits, first.</h2>
+          <p>New arrivals, festive edits and offers, straight to your inbox.</p>
+        </div>
+        <Newsletter backendUrl={backendUrl} />
+      </section>
+
       <div className='footer-main'>
         <div className='footer-brand'>
           <Link to='/' className='footer-brand__lockup'>
@@ -92,6 +137,15 @@ const Footer = () => {
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
           {brand.description && <p className='footer-brand__description'>{brand.description}</p>}
+          {hasContact && (
+            <ul className='footer-contact'>
+              {legal.registeredAddress && <li><Icon name='pin' size={16} /><span>{legal.registeredAddress}</span></li>}
+              {support.phone && <li><Icon name='phone' size={16} /><a href={`tel:${support.phone.replace(/[\s()-]/g, '')}`}>{support.phone}</a></li>}
+              {whatsappUrl && <li><Icon name='whatsapp' size={16} /><a href={whatsappUrl} target='_blank' rel='noreferrer'>Chat on WhatsApp</a></li>}
+              {support.email && <li><Icon name='mail' size={16} /><a href={`mailto:${support.email}`}>{support.email}</a></li>}
+              {support.businessHours && <li className='footer-hours'><span>{support.businessHours}</span></li>}
+            </ul>
+          )}
           {siteSettings.socialLinks.length > 0 && (
             <ul className='footer-social-links' aria-label='Follow us'>
               {siteSettings.socialLinks.map(link => (
@@ -103,54 +157,31 @@ const Footer = () => {
               ))}
             </ul>
           )}
-          <div className='footer-payments'>
-            <p className='footer-heading footer-heading--small'>Ways to pay</p>
-            <ul>
-              {checkout.codAvailable && <li>Cash on delivery</li>}
-              {checkout.prepaidAvailable ? <li>UPI · Cards · Netbanking</li> : <li className='footer-payments__muted'>Online payment coming soon</li>}
-            </ul>
-          </div>
         </div>
 
-        <div>
-          <h2 className='footer-heading'>Shop online</h2>
-          <ul className='footer-links'>
-            <li><Link to='/collection?sort=newest'>New arrivals</Link></li>
-            {shopLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
-            {availableCategoryLinks.map(category => (
-              <li key={category.slug}>
-                {category.status === 'upcoming'
-                  ? <span className='footer-links__upcoming'>{category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span></span>
-                  : <Link to={`/category/${category.slug}`}>{category.label}</Link>}
-              </li>
-            ))}
-            {activeCampaigns.map(campaign => (
-              <li key={campaign.slug}><Link to={`/collections/${campaign.slug}`}>{campaign.name} collection</Link></li>
-            ))}
-          </ul>
-        </div>
+        <FooterSection title='Shop' wide={wide}>
+          <li><Link to='/collection?sort=newest'>New arrivals</Link></li>
+          {shopLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
+          {availableCategoryLinks.map(category => (
+            <li key={category.slug}>
+              {category.status === 'upcoming'
+                ? <span className='footer-links__upcoming'>{category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span></span>
+                : <Link to={`/category/${category.slug}`}>{category.label}</Link>}
+            </li>
+          ))}
+          {activeCampaigns.map(campaign => (
+            <li key={campaign.slug}><Link to={`/collections/${campaign.slug}`}>{campaign.name} collection</Link></li>
+          ))}
+        </FooterSection>
 
-        <div>
-          <h2 className='footer-heading'>Customer care</h2>
-          <ul className='footer-links'>
-            {supportLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
-            <li><Link to='/wishlist'>Wishlist</Link></li>
-            {policyLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
-          </ul>
-        </div>
+        <FooterSection title='Help' wide={wide}>
+          {supportLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
+          <li><Link to='/wishlist'>Wishlist</Link></li>
+        </FooterSection>
 
-        <div className='footer-connect'>
-          <h2 className='footer-heading'>Stay connected</h2>
-          <p className='footer-connect__intro'>New arrivals, festive edits and offers, straight to your inbox.</p>
-          <Newsletter backendUrl={backendUrl} />
-          <ul className='footer-contact'>
-            {legal.registeredAddress && <li><Icon name='pin' size={16} /><span>{legal.registeredAddress}</span></li>}
-            {support.phone && <li><Icon name='phone' size={16} /><a href={`tel:${support.phone.replace(/[\s()-]/g, '')}`}>{support.phone}</a></li>}
-            {whatsappUrl && <li><Icon name='whatsapp' size={16} /><a href={whatsappUrl} target='_blank' rel='noreferrer'>Chat on WhatsApp</a></li>}
-            {support.email && <li><Icon name='mail' size={16} /><a href={`mailto:${support.email}`}>{support.email}</a></li>}
-            {support.businessHours && <li className='footer-hours'>{support.businessHours}</li>}
-          </ul>
-        </div>
+        <FooterSection title='Policies' wide={wide}>
+          {policyLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
+        </FooterSection>
       </div>
 
       <div className='footer-bottom'>
@@ -164,10 +195,8 @@ const Footer = () => {
             </p>
           )}
           {shipping.message && <p className='footer-factual-note'>{shipping.message}</p>}
-          {checkout.codAvailable && <p className='footer-factual-note'>Cash on delivery is available at checkout.</p>}
-          {!checkout.prepaidAvailable && <p className='footer-factual-note'>Online payment is not available yet.</p>}
         </div>
-        <span>© {new Date().getFullYear()} {brand.publicName}. All rights reserved.</span>
+        <span className='footer-bottom__copyright'>© {new Date().getFullYear()} {brand.publicName}. All rights reserved.</span>
       </div>
       {siteSettingsError && <p role='status' className='footer-settings-notice'>Some store details could not be loaded.</p>}
     </footer>
@@ -179,6 +208,12 @@ FooterLink.propTypes = {
     label: PropTypes.string.isRequired,
     url: PropTypes.string.isRequired
   }).isRequired
+}
+
+FooterSection.propTypes = {
+  title: PropTypes.string.isRequired,
+  wide: PropTypes.bool.isRequired,
+  children: PropTypes.node
 }
 
 export default Footer
