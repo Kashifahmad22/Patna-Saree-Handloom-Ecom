@@ -9,7 +9,7 @@ import { getWhatsAppSupportUrl } from '../config/support'
 import { catalogueState, storefrontNavigation } from '../config/productCategories'
 import Icon, { socialIconFor } from './Icons'
 import MadhubaniArtwork from './MadhubaniArtwork'
-import BrandMark from './BrandMark'
+import BrandLogo from './BrandLogo'
 
 const WIDE_FOOTER_QUERY = '(min-width: 768px)'
 
@@ -132,8 +132,9 @@ const Footer = () => {
       <div className='footer-main'>
         <div className='footer-brand'>
           <Link to='/' className='footer-brand__lockup'>
-            {brand.logoUrl ? <img src={brand.logoUrl} alt='' /> : <BrandMark className='brand-lockup__mark' size={48} />}
-            <span>{brand.publicName}</span>
+            {brand.logoUrl
+              ? <><img src={brand.logoUrl} alt='' /><span>{brand.publicName}</span></>
+              : <BrandLogo size={64} className='brand-logo--footer' />}
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
           {brand.description && <p className='footer-brand__description'>{brand.description}</p>}
