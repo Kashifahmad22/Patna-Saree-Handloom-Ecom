@@ -64,8 +64,8 @@ const Policy = ({ policyKey }) => {
           <div role='status' className='info-notice'>
             <Icon name='chat' size={22} />
             <div>
-              <p className='info-notice__title'>This policy has not been published yet</p>
-              <p>Please contact the store for details before placing an order.</p>
+              <p className='info-notice__title'>We&apos;re updating this page</p>
+              <p>Our team will gladly answer any question about this policy.</p>
               <Link to='/contact' className='info-notice__link'>Contact us <Icon name='arrowRight' size={14} /></Link>
             </div>
           </div>

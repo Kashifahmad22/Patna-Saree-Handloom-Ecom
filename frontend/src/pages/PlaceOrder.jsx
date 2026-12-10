@@ -324,11 +324,6 @@ const PlaceOrder = () => {
                         onChange={onChangeHandler} autoComplete='postal-code' inputMode='numeric' maxLength={6} />
                     <Field label='Country' name='country' value={formData.country} readOnly onChange={onChangeHandler} />
                 </div>
-                {!siteSettings.checkout.serviceabilityCheckAvailable && (
-                    <p className='text-xs text-stone-500'>
-                        Online PIN-code serviceability checks are not available yet. Delivery availability is not confirmed by entering a PIN code.
-                    </p>
-                )}
                 <label className='flex items-start gap-3 text-sm text-stone-700'>
                     <input type='checkbox' checked={whatsappOptIn} disabled={Boolean(pendingPaymentOrder)}
                         onChange={event => setWhatsappOptIn(event.target.checked)} className='mt-1 h-5 w-5' />
@@ -370,11 +365,6 @@ const PlaceOrder = () => {
                             </p>
                             <button type='button' onClick={() => setPaymentMethod('Razorpay')}>Pay online instead</button>
                         </div>
-                    )}
-                    {!siteSettings.checkout.prepaidAvailable && (
-                        <p className='mt-3 text-sm text-stone-600'>
-                            Online payment is not available yet. Your order total is recalculated securely on the server.
-                        </p>
                     )}
                     {pendingPaymentOrder && paymentMethod === 'Razorpay' && (
                         <p role='status' className='mt-3 text-sm text-amber-800'>

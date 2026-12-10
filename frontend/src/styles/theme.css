@@ -1901,3 +1901,8 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   vertical-align: middle;
 }
 .trust-ribbon__item { justify-content: flex-start; }
+
+/* Product trust rows: links sit on the text baseline so each value lines up with its label. */
+.product-trust dd a { display: inline; padding: 0; }
+.product-trust dd p + p { margin-top: 4px; }
+.product-trust dt, .product-trust dd { line-height: 1.6; }
