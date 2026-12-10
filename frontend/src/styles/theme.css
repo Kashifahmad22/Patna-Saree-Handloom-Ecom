@@ -953,7 +953,7 @@ h1, h2, h3, .font-serif { font-family: var(--serif); font-weight: 600; letter-sp
 .filter-toggle, .sort-select, .pagination-button, .catalogue-apply-button {
   border: 1px solid var(--line) !important;
   border-radius: 999px !important;
-  background: #fff !important;
+  background-color: #fff !important;
   color: var(--ink);
 }
 .sort-select { padding: 0 14px !important; }
@@ -1975,7 +1975,8 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 }
 /* Carousel dots keep their 10px look but get a 24px touch area from a transparent border. */
 .hero-carousel__dots { gap: 0; }
-.hero-carousel__dot { box-sizing: content-box; border: 7px solid transparent; background-clip: padding-box; }
+.hero-carousel__dot { box-sizing: content-box; border: 7px solid transparent; }
+.hero-carousel__dot, .hero-carousel__dot.is-active { background-clip: padding-box; }
 /* "View all" links keep their underline style; an invisible halo makes them easy to tap. */
 .shop-heading__link { position: relative; }
 .shop-heading__link::after { content: ''; position: absolute; inset: -12px -8px; }
@@ -1988,4 +1989,59 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 @media (min-width: 768px) and (max-width: 1023px) {
   .campaign-grid { gap: 12px; }
   .campaign-grid > .campaign-card { min-height: 220px; }
+}
+
+/* =====================================================================
+   Mobile layout pass (phones ≤ 640px)
+   ===================================================================== */
+/* Legacy rule reserved two lines for the first line of every card; the fabric line is one line. */
+.product-card .product-card__details > p.product-card__attributes { min-height: 0; margin: 0; }
+/* Festive cards: no stray rule across the photo. */
+.campaign-card__copy { border-top: 0; }
+
+@media (max-width: 640px) {
+  /* Two product cards and a peek of the third, instead of one and a half oversized cards. */
+  .scroll-rail--products .scroll-rail__item { width: calc((100vw - 2 * var(--gutter, 16px) - 12px) / 2.15); }
+  .scroll-rail--products .scroll-rail__track { gap: 12px; }
+
+  /* Shop by Category: about four and a half circles per screen, so the next one peeks in and the row reads as scrollable. */
+  .scroll-rail--circles .scroll-rail__track { gap: 10px; justify-content: flex-start; }
+  .scroll-rail--circles .category-circle { width: calc((100vw - var(--gutter, 16px) - 40px) / 4.4); min-width: 62px; gap: 8px; }
+  .category-circle__image { border-width: 2px; }
+  .category-circle__name { font-size: 11px; letter-spacing: .04em; }
+  .category-circle .coming-soon-badge { max-width: 100%; padding: 2px 4px; font-size: 8px; letter-spacing: 0; white-space: nowrap; }
+
+  /* Shop by Price: copy keeps clear of the card edges. */
+  .price-band-grid { gap: 10px; }
+  .price-band__body { gap: 3px; padding: 12px; }
+  .price-band__note { font-size: 9.5px; letter-spacing: .08em; }
+  .price-band__title { font-size: 18px; }
+  .price-band__cta { margin-top: 4px; font-size: 12.5px; }
+}
+@media (max-width: 640px) {
+  /* Trust ribbon: a slim one-line strip (icon beside label) instead of tall stacked tiles. */
+  .trust-ribbon { margin-top: 32px; }
+  .trust-ribbon__item { width: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 12px 20px; text-align: left; white-space: nowrap; }
+  .trust-ribbon__icon { width: 34px; height: 34px; flex-shrink: 0; box-shadow: none; }
+  .trust-ribbon__icon svg { width: 17px; height: 17px; }
+  .trust-ribbon__label { font-size: 12.5px; }
+  .site-footer.site-footer { margin-top: 40px; }
+}
+@media (max-width: 640px) {
+  /* Collection intro: compact so the first products show on the first screen. */
+  .collection-page .collection-heading { padding: 16px 18px; }
+  .collection-page .collection-heading h1 { font-size: 24px; line-height: 1.15; }
+  .collection-page .collection-heading .eyebrow { margin-bottom: 6px; font-size: 10.5px; }
+  .collection-page .collection-heading p:not(.eyebrow) { margin-top: 6px; font-size: 13.5px; line-height: 1.5; }
+  .collection-page .collection-breadcrumbs { margin-bottom: 12px; }
+}
+@media (max-width: 640px) {
+  /* Product accordions: consecutive sections share one divider instead of stacking extra space. */
+  .product-specifications + .product-specifications { margin-top: 0; }
+  .product-specifications summary { min-height: 52px; font-size: 17px; }
+}
+/* Help pages: breathing room between the breadcrumb and the intro card. */
+.info-page__crumbs { margin-bottom: 12px; }
+@media (max-width: 360px) {
+  .category-circle .coming-soon-badge { padding: 2px 3px; font-size: 7.5px; }
 }
