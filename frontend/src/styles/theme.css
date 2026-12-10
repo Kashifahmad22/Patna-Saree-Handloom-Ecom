@@ -1963,3 +1963,26 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   .site-footer .madhubani-art--footer { aspect-ratio: 4.2 / 1; }
 }
 .site-footer .madhubani-art--footer { width: min(100%, 1120px); }
+
+/* Madhubani bride: an original painting that sits softly behind the footer links, fading into the page. */
+.site-footer.site-footer { position: relative; isolation: isolate; overflow: hidden; }
+.site-footer::before {
+  content: '';
+  position: absolute;
+  right: max(-40px, calc((100vw - 1320px) / 2 - 120px));
+  bottom: 0;
+  z-index: -1;
+  width: clamp(300px, 40vw, 600px);
+  aspect-ratio: 1;
+  background: url('/art/footer-muse.svg') right bottom / contain no-repeat;
+  opacity: .16;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent 95%), linear-gradient(to top, #000 55%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to left, #000 35%, transparent 95%), linear-gradient(to top, #000 55%, transparent 100%);
+  mask-composite: intersect;
+}
+@media (max-width: 767px) {
+  .site-footer::before { right: -70px; width: 300px; opacity: .1; }
+}
+.site-footer::before { opacity: .12; right: max(-110px, calc((100vw - 1320px) / 2 - 190px)); }

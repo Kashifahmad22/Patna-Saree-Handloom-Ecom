@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none" stroke="#1d1113" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Original Madhubani-style artwork for PSH: a bride in profile with a draped dupatta. -->
+  <!-- Dupatta: the veil sweeps from the crown, past the face and down to the left edge. -->
+  <path d="M640 40C520 -10 360 0 280 70C190 150 170 250 196 350C216 430 170 520 96 640L90 720H720V-40Z" fill="#1f6c78"/>
+  <path d="M640 40C520 -10 360 0 280 70C190 150 170 250 196 350C216 430 170 520 96 640" stroke-width="34" stroke="#1d1113"/>
+  <path d="M640 40C520 -10 360 0 280 70C190 150 170 250 196 350C216 430 170 520 96 640" stroke-width="24" stroke="#c8402f"/>
+  <path d="M640 40C520 -10 360 0 280 70C190 150 170 250 196 350C216 430 170 520 96 640" stroke-width="9" stroke="#f3c13a" stroke-dasharray="0 26"/>
+  <path d="M560 120C590 200 600 300 640 360M600 70C620 140 630 200 640 230" stroke="#2f8f8c" stroke-width="4"/>
+
+  <!-- Neck and shoulder -->
+  <path d="M404 372C410 420 404 468 384 512C440 520 520 500 720 460V720H300C340 640 372 580 384 512" fill="#f0a72a"/>
+  <!-- Face in profile, looking left -->
+  <path d="M352 140C324 162 310 196 312 226C313 240 304 252 292 266C284 276 290 284 302 286C300 296 304 302 310 304C304 312 306 322 316 324C312 338 318 352 336 356C368 362 400 370 430 376C472 384 510 350 520 300C534 230 508 150 440 122C410 110 374 120 352 140Z" fill="#f2a72b"/>
+  <!-- Headband across the crown -->
+  <path d="M330 150C400 70 520 60 720 96V180C540 130 440 132 362 196Z" fill="#c8402f"/>
+  <path d="M352 168C430 112 530 104 640 134" stroke="#f3e6c4" stroke-width="5" stroke-dasharray="16 12"/>
+  <path d="M400 128l14 22l14-28l14 24l16-28l14 22l16-26l14 22l16-24l14 20l18-22l14 18l18-18" stroke="#1d1113" stroke-width="4" fill="none"/>
+
+  <!-- Eyebrow, eye and kohl wing -->
+  <path d="M330 196C350 180 378 178 400 190" stroke-width="7"/>
+  <path d="M326 222C340 206 372 202 396 214C376 230 348 234 326 222Z" fill="#fffaf0"/>
+  <path d="M396 214C406 210 414 204 420 196" stroke-width="5"/>
+  <circle cx="360" cy="217" r="11" fill="#1d1113" stroke="none"/>
+  <circle cx="356" cy="213" r="3.4" fill="#fffaf0" stroke="none"/>
+  <!-- Bindi -->
+  <circle cx="332" cy="172" r="5" fill="#c8402f"/>
+  <!-- Nose ring -->
+  <circle cx="300" cy="268" r="10" stroke="#e2a72b" stroke-width="3.5"/>
+  <!-- Cheek -->
+  <circle cx="420" cy="262" r="38" fill="#d8352a" stroke="none"/>
+  <!-- Lips and smile -->
+  <path d="M302 300C314 292 328 296 334 302C326 312 312 312 302 300Z" fill="#e44f6c"/>
+  <path d="M354 316C380 336 418 334 446 310" stroke-width="5"/>
+
+  <!-- Jhumka earring, hanging from the ear -->
+  <g transform="translate(36 34)">
+  <circle cx="482" cy="282" r="14" fill="#f3c13a"/>
+  <circle cx="482" cy="282" r="5" fill="#c8402f"/>
+  <path d="M482 296V306"/>
+  <path d="M452 330C456 310 508 310 512 330Z" fill="#f3c13a"/>
+  <path d="M448 330H516C516 358 498 374 482 374C466 374 448 358 448 330Z" fill="#1f6c78"/>
+  <path d="M456 342H508M462 356H502" stroke="#f3c13a" stroke-width="4"/>
+  <g fill="#f3c13a" stroke-width="3">
+    <circle cx="452" cy="382" r="5"/><circle cx="467" cy="390" r="5"/><circle cx="482" cy="393" r="5"/><circle cx="497" cy="390" r="5"/><circle cx="512" cy="382" r="5"/>
+  </g>
+  </g>
+
+  <!-- Saree border across the shoulder: scallops and buttis -->
+  <path d="M330 720C380 580 470 500 720 466V546C500 566 430 620 400 720Z" fill="#c8402f"/>
+  <path d="M352 640C400 572 482 526 640 500" stroke="#f3c13a" stroke-width="5" stroke-dasharray="0 20"/>
+  <path d="M404 640C432 606 470 584 520 570C560 560 600 556 640 556" stroke="#1d1113" stroke-width="5"/>
+  <g fill="#2f8f8c" stroke-width="3">
+    <circle cx="460" cy="610" r="10"/><circle cx="520" cy="596" r="10"/><circle cx="580" cy="588" r="10"/>
+  </g>
+</svg>
