@@ -1906,3 +1906,60 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .product-trust dd a { display: inline; padding: 0; }
 .product-trust dd p + p { margin-top: 4px; }
 .product-trust dt, .product-trust dd { line-height: 1.6; }
+
+/* =====================================================================
+   Footer: Madhubani frieze and a closing line that belongs to the footer
+   ===================================================================== */
+.site-footer .madhubani-art--footer {
+  width: min(100%, 1320px);
+  height: auto;
+  aspect-ratio: 6 / 1;
+  margin: clamp(26px, 3.5vw, 40px) auto 0;
+  color: #b98a4e;
+  opacity: 1;
+}
+/* The frieze settles in with a gentle fade and rise instead of the old line-draw, which left fills floating. */
+.site-footer .madhubani-art__frame,
+.site-footer .madhubani-art__motifs { animation: madhubani-settle .9s var(--ease-out, ease) both; }
+.site-footer .madhubani-art__motifs { animation-delay: .12s; }
+@keyframes madhubani-settle { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .site-footer .madhubani-art__frame, .site-footer .madhubani-art__motifs { animation: none; }
+}
+
+.site-footer .footer-brand .footer-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.site-footer .footer-legal strong { color: var(--ink); font-weight: 600; }
+
+.site-footer .footer-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 calc(28px + env(safe-area-inset-bottom, 0px));
+  border-top: 0;
+  text-align: center;
+}
+/* A small lotus-and-dots ornament stands in for a dividing rule. */
+.footer-bottom__ornament {
+  width: 120px;
+  height: 14px;
+  background:
+    radial-gradient(circle, #b98a4e 2px, transparent 2.5px) left center / 14px 14px repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  opacity: .7;
+}
+.site-footer .footer-bottom__copyright { margin: 0; color: var(--muted); font-size: 12.5px; white-space: normal; }
+@media (max-width: 767px) {
+  .site-footer .footer-bottom { align-items: center; padding-top: 18px; }
+  .site-footer .madhubani-art--footer { aspect-ratio: 4.2 / 1; }
+}
+.site-footer .madhubani-art--footer { width: min(100%, 1120px); }
