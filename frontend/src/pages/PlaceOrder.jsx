@@ -1,6 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import CheckoutSummary from '../components/CheckoutSummary'
+import Icon from '../components/Icons'
+import { trustItems } from '../components/TrustStrip'
 import { ShopContext } from '../context/ShopContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
@@ -35,7 +37,21 @@ const PlaceOrder = () => {
         navigate, backendUrl, token, cartItems, setCartItems, refreshCart, products, siteSettings
     } = useContext(ShopContext)
     const [submitting, setSubmitting] = useState(false)
-    const [paymentMethod, setPaymentMethod] = useState('COD')
+    const prepaidAvailable = Boolean(siteSettings.checkout.prepaidAvailable)
+    // Paying online is the default whenever it is offered; cash on delivery stays available as the second choice.
+    const [paymentMethod, setPaymentMethodState] = useState(prepaidAvailable ? 'Razorpay' : 'COD')
+    const paymentChosen = useRef(false)
+    const setPaymentMethod = method => {
+        paymentChosen.current = true
+        setPaymentMethodState(method)
+    }
+    // Store settings can arrive after the page mounts: follow them until the shopper picks a method.
+    useEffect(() => {
+        if (paymentChosen.current) return
+        setPaymentMethodState(prepaidAvailable ? 'Razorpay' : 'COD')
+    }, [prepaidAvailable])
+    // Reassurance under the order button, built only from what Storefront Settings actually offer.
+    const checkoutTrust = trustItems(siteSettings).filter(item => item.icon !== 'loom' && item.icon !== 'sparkle').slice(0, 3)
     const [pendingPaymentOrder, setPendingPaymentOrder] = useState(null)
     const [whatsappOptIn, setWhatsappOptIn] = useState(false)
     const [errors, setErrors] = useState({})
@@ -308,11 +324,6 @@ const PlaceOrder = () => {
                         onChange={onChangeHandler} autoComplete='postal-code' inputMode='numeric' maxLength={6} />
                     <Field label='Country' name='country' value={formData.country} readOnly onChange={onChangeHandler} />
                 </div>
-                {!siteSettings.checkout.serviceabilityCheckAvailable && (
-                    <p className='text-xs text-stone-500'>
-                        Online PIN-code serviceability checks are not available yet. Delivery availability is not confirmed by entering a PIN code.
-                    </p>
-                )}
                 <label className='flex items-start gap-3 text-sm text-stone-700'>
                     <input type='checkbox' checked={whatsappOptIn} disabled={Boolean(pendingPaymentOrder)}
                         onChange={event => setWhatsappOptIn(event.target.checked)} className='mt-1 h-5 w-5' />
@@ -325,6 +336,18 @@ const PlaceOrder = () => {
                 <CheckoutSummary onStatusChange={setSummaryState} />
                 <fieldset className='mt-8'>
                     <legend className='checkout-heading'>Payment method</legend>
+                    {prepaidAvailable && (
+                        <label className={`checkout-option ${paymentMethod === 'Razorpay' ? 'checkout-option--selected' : ''}`}>
+                            <input type='radio' name='paymentMethod' value='Razorpay'
+                                checked={paymentMethod === 'Razorpay'} disabled={Boolean(pendingPaymentOrder)}
+                                onChange={() => setPaymentMethod('Razorpay')} />
+                            <span>
+                                <strong>Pay online <em className='checkout-option__tag'>Recommended</em></strong>
+                                <small>Pay now through the secure Razorpay window. Nothing to pay at your door.</small>
+                                <small className='checkout-option__methods'>UPI · Cards · Netbanking</small>
+                            </span>
+                        </label>
+                    )}
                     <label className={`checkout-option ${paymentMethod === 'COD' ? 'checkout-option--selected' : ''}`}>
                         <input type='radio' name='paymentMethod' value='COD'
                             checked={paymentMethod === 'COD'} disabled={Boolean(pendingPaymentOrder)}
@@ -334,21 +357,14 @@ const PlaceOrder = () => {
                             <small>Pay when your order is delivered.</small>
                         </span>
                     </label>
-                    {siteSettings.checkout.prepaidAvailable && (
-                        <label className={`checkout-option ${paymentMethod === 'Razorpay' ? 'checkout-option--selected' : ''}`}>
-                            <input type='radio' name='paymentMethod' value='Razorpay'
-                                checked={paymentMethod === 'Razorpay'} disabled={Boolean(pendingPaymentOrder)}
-                                onChange={() => setPaymentMethod('Razorpay')} />
-                            <span>
-                                <strong>Pay online</strong>
-                                <small>Pay now through the secure Razorpay window.</small>
-                            </span>
-                        </label>
-                    )}
-                    {!siteSettings.checkout.prepaidAvailable && (
-                        <p className='mt-3 text-sm text-stone-600'>
-                            Online payment is not available yet. Your order total is recalculated securely on the server.
-                        </p>
+                    {siteSettings.checkout.prepaidAvailable && paymentMethod === 'COD' && !pendingPaymentOrder && (
+                        <div className='checkout-prepaid-nudge'>
+                            <p>
+                                <strong>Skip the cash at your door.</strong> Pay securely online with UPI, cards or
+                                netbanking through Razorpay, and there is nothing to pay when your order arrives.
+                            </p>
+                            <button type='button' onClick={() => setPaymentMethod('Razorpay')}>Pay online instead</button>
+                        </div>
                     )}
                     {pendingPaymentOrder && paymentMethod === 'Razorpay' && (
                         <p role='status' className='mt-3 text-sm text-amber-800'>
@@ -374,6 +390,13 @@ const PlaceOrder = () => {
                                         : 'Continue to payment'}
                         </button>
                     </div>
+                    {checkoutTrust.length > 0 && (
+                        <ul className='checkout-trust' aria-label='Shopping with us'>
+                            {checkoutTrust.map(item => (
+                                <li key={item.title}><Icon name={item.icon} size={16} /> {item.title}</li>
+                            ))}
+                        </ul>
+                    )}
                 </fieldset>
             </aside>
         </form>

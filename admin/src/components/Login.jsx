@@ -3,6 +3,7 @@ import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { backendUrl } from '../App'
 import { toast } from 'react-toastify'
+import BrandMark from './BrandMark'
 
 const Login = ({setToken}) => {
 
@@ -31,7 +32,7 @@ const Login = ({setToken}) => {
   return (
     <main className='admin-login'>
         <div className='admin-login__card'>
-            <span className='admin-sidebar__mark'>PSH</span>
+            <BrandMark className='admin-sidebar__mark' size={52} />
             <p className='admin-login__eyebrow'>PSH Sarees & Ethnic Wear</p>
             <h1 className='admin-login__title'>Admin sign in</h1>
             <p className='admin-login__intro'>Manage products, orders and the storefront.</p>

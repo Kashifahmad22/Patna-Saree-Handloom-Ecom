@@ -7,6 +7,7 @@ import OccasionGrid from '../components/OccasionGrid'
 import OptimizedImage from '../components/OptimizedImage'
 import ProductRail, { ScrollRail } from '../components/ProductRail'
 import ReviewsStrip from '../components/ReviewsStrip'
+import ShopByPrice from '../components/ShopByPrice'
 import TrustStrip from '../components/TrustStrip'
 import { campaigns } from '../config/campaigns'
 import { getProductImage } from '../utils/productDisplay'
@@ -110,6 +111,8 @@ const Home = () => {
       )}
 
       <OccasionGrid products={products} />
+
+      <ShopByPrice products={products} />
 
       <ProductRail id='home-new-heading' title='New' highlight='Arrivals' products={newArrivals}
         to='/collection?sort=newest' linkLabel='View all products' />

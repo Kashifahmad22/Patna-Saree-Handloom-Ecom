@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import AdminIcon from './AdminIcon'
+import BrandMark from './BrandMark'
 
 export const ADMIN_NAV = [
   { group: 'Overview', items: [
@@ -26,7 +27,7 @@ const Sidebar = ({ open = false, onClose = () => {} }) => (
     {open && <div className='admin-sidebar-backdrop' onClick={onClose} aria-hidden='true' />}
     <aside className={`admin-sidebar ${open ? 'is-open' : ''}`} aria-label='Admin navigation'>
       <div className='admin-sidebar__brand'>
-        <span className='admin-sidebar__mark'>PSH</span>
+        <BrandMark className='admin-sidebar__mark' />
         <span>
           <strong>PSH Sarees</strong>
           <small>Store admin</small>

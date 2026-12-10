@@ -24,3 +24,28 @@ test("public facets expose only fabric, colour and occasion values, never catego
         productModel.distinct = original;
     }
 });
+
+test("facets are scoped to the shopper's context, ignore their own filter and merge case variants", async () => {
+    const calls = {};
+    const original = productModel.distinct;
+    productModel.distinct = async (field, filter) => {
+        calls[field] = filter;
+        return field === "details.colour" ? ["Red", "red ", "Blue"] : [];
+    };
+    try {
+        const res = { json(body) { res.body = body; return res; }, status() { return res; } };
+        await listCatalogueFacets({ query: { canonicalCategory: "lehengas", fabric: "Silk", colour: "Red", page: "2", sort: "price-asc" } }, res);
+        assert.equal(res.body.success, true);
+        const colourFilter = JSON.stringify(calls["details.colour"]);
+        const fabricFilter = JSON.stringify(calls["details.fabric"]);
+        assert.match(colourFilter, /details\.fabric/, "colour options respect the chosen fabric");
+        assert.doesNotMatch(colourFilter, /details\.colour/, "colour options ignore the chosen colour");
+        assert.match(fabricFilter, /details\.colour/);
+        assert.doesNotMatch(fabricFilter, /details\.fabric/);
+        assert.ok(calls["details.occasion"].$and, "every facet keeps the category scope");
+        assert.ok(Object.values(calls).every(filter => filter.status === "published"));
+        assert.deepEqual(res.body.facets.colours, ["Blue", "Red"]);
+    } finally {
+        productModel.distinct = original;
+    }
+});

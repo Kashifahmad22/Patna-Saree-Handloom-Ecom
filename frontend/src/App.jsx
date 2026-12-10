@@ -3,6 +3,7 @@ import { Suspense, lazy, useContext, useEffect } from 'react'
 import Home from './pages/Home'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import CartDrawer from './components/CartDrawer'
 import SearchBar from './components/SearchBar'
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -10,6 +11,7 @@ import NotFound from './pages/NotFound'
 import { policyPages } from './config/policies'
 import { applyPageMeta, buildPageMeta, normaliseSiteUrl } from './utils/seo'
 import { ShopContext } from './context/ShopContext'
+import useScrollReveal from './hooks/useScrollReveal'
 
 // The homepage loads with the main bundle; every other page is split into its own chunk.
 const Collection = lazy(() => import('./pages/Collection'))
@@ -79,6 +81,7 @@ const PageMetadata = () => {
 }
 
 const App = () => {
+  useScrollReveal('main-content')
   return (
     <div className='app-shell'>
       <a href='#main-content' className='skip-link'>Skip to content</a>
@@ -114,6 +117,7 @@ const App = () => {
         </Suspense>
       </div>
       <Footer />
+      <CartDrawer />
     </div>
   )
 }

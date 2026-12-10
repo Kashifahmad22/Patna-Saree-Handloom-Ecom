@@ -111,15 +111,14 @@ const makeConfigured = () => settings({
 test('configured policies and settings are shown with links to the real policy pages', async () => {
   const { container } = await render({ siteSettings: configured })
   const shipping = row(container, 'Shipping')
-  assert.match(text(shipping), /Shipping charge: ₹50\.00 per order\./)
-  assert.match(text(shipping), /Free shipping on orders of ₹2,000\.00 or more\./)
+  assert.match(text(shipping), /₹50 flat shipping per order\./)
+  assert.match(text(shipping), /Free shipping on orders of ₹2,000 or more\./)
   assert.match(text(shipping), /Dispatch details are shared after confirmation\./)
   assert.equal(shipping.querySelector('a').getAttribute('href'), '/shipping-policy')
   assert.equal(row(container, 'Returns').querySelector('a').getAttribute('href'), '/returns-policy')
   const payment = text(row(container, 'Payment'))
-  assert.match(payment, /Cash on delivery is offered as a payment option at checkout\./)
-  assert.match(payment, /Available payment options are shown at checkout\./)
-  assert.doesNotMatch(payment, /Online payment is available|Pay online|Razorpay|\bUPI\b|\bcards?\b/i)
+  assert.match(payment, /Pay online with UPI, cards or netbanking at checkout\./)
+  assert.doesNotMatch(payment, /cash on delivery|\bCOD\b|not available yet/i)
   const support = row(container, 'Support')
   assert.match(text(support), /Phone: \+91 99999 00000/)
   assert.equal(support.querySelector('a[href^="mailto:"]').getAttribute('href'), 'mailto:care@example.test')
@@ -127,23 +126,21 @@ test('configured policies and settings are shown with links to the real policy p
   assert.equal(support.querySelector('a[href="/contact"]') !== null, true)
 })
 
-test('payment copy: Test Mode, hypothetical Live Mode, unavailable online payment and COD states', async () => {
+test('payment copy leads with paying online when it is offered and never promotes cash on delivery', async () => {
   const cases = [
-    // [label, checkout settings, expect COD line, expect "not available yet"]
-    ['test mode (prepaidAvailable true, the only way the backend can report it)', { codAvailable: true, prepaidAvailable: true }, true, false],
-    ['live-mode flag present but unsupported by the backend', { codAvailable: true, prepaidAvailable: true, razorpayMode: 'live' }, true, false],
-    ['online payment unavailable, COD on', { codAvailable: true, prepaidAvailable: false }, true, true],
-    ['COD off, online unavailable', { codAvailable: false, prepaidAvailable: false }, false, true],
-    ['COD off, online flag true', { codAvailable: false, prepaidAvailable: true }, false, false],
-    ['checkout object missing entirely', undefined, false, true]
+    // [label, checkout settings, expect the online line]
+    ['online payment offered, COD on', { codAvailable: true, prepaidAvailable: true }, true],
+    ['online payment offered, COD off', { codAvailable: false, prepaidAvailable: true }, true],
+    ['online payment unavailable, COD on', { codAvailable: true, prepaidAvailable: false }, false],
+    ['nothing configured', { codAvailable: false, prepaidAvailable: false }, false],
+    ['checkout object missing entirely', undefined, false]
   ]
-  for (const [label, checkout, cod, unavailable] of cases) {
+  for (const [label, checkout, online] of cases) {
     const { container } = await render({ siteSettings: { ...makeConfigured(), checkout } })
     const payment = text(row(container, 'Payment'))
-    assert.equal(/Cash on delivery is offered as a payment option at checkout\./.test(payment), cod, `${label}: COD line`)
-    assert.equal(/Online payment is not available yet\./.test(payment), unavailable, `${label}: unavailable line`)
-    assert.match(payment, /Available payment options are shown at checkout\./, label)
-    assert.doesNotMatch(payment, /online payment is available|pay online|razorpay|\blive\b|test mode|\bsecure\b|guarantee|\bupi\b|\bcards?\b/i, label)
+    assert.equal(/Pay online with UPI, cards or netbanking at checkout\./.test(payment), online, label + ': online line')
+    assert.equal(/Payment options are shown at checkout\./.test(payment), !online, label + ': neutral line')
+    assert.doesNotMatch(payment, /cash on delivery|\bCOD\b|not available yet|\blive\b|test mode|guarantee/i, label)
     await act(async () => { mounted.reactRoot.unmount() })
     mounted.container.remove()
     mounted = null
@@ -168,8 +165,10 @@ test('blank settings produce no fabricated policy, timeline, support or free-shi
   const block = trust(container)
   assert.equal(block.querySelector('a[href="/shipping-policy"]'), null)
   assert.equal(block.querySelector('a[href="/returns-policy"]'), null)
-  assert.match(text(row(container, 'Shipping')), /shipping policy has not been published yet/)
-  assert.match(text(row(container, 'Returns')), /returns policy has not been published yet/)
+  assert.match(text(row(container, 'Shipping')), /₹50 flat shipping per order\./)
+  assert.doesNotMatch(text(block), /before you order|has not been published|not available yet/i, 'no filler lines')
+  assert.match(text(row(container, 'Returns')), /Questions about returns or exchanges\? Ask us/)
+  assert.equal(row(container, 'Returns').querySelector('a').getAttribute('href'), '/contact')
   assert.doesNotMatch(text(block), /Free shipping|Cash on delivery|mailto|Phone:|Email:|Hours:/)
   assert.doesNotMatch(text(block), /\b\d+\s*(?:-\s*\d+\s*)?(?:business |working )?days?\b|within|guarantee|easy returns|\bfree\b/i)
   assert.equal(block.querySelector('a[href^="mailto:"]'), null)

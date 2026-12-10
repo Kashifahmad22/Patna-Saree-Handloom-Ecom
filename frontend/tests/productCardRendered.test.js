@@ -94,14 +94,14 @@ test('single variant shows a plain price with the real discount', async () => {
   assert.doesNotMatch(text(card), /From/)
   assert.match(text(card), /₹1,000/)
   assert.match(text(card), /₹1,500/)
-  assert.match(text(card), /33\.3% off/)
+  assert.match(text(card), /\b33% off/)
   assert.match(text(card.querySelector('.product-card__badge')), /33% off/)
 })
 
 test('identical prices across active variants show a normal price, not "From"', async () => {
   const card = await render(makeProduct({ variants: [variant({ _id: 'a' }), variant({ _id: 'b' })] }))
   assert.doesNotMatch(text(card), /From/)
-  assert.match(text(card), /33\.3% off/)
+  assert.match(text(card), /\b33% off/)
 })
 
 test('different active-variant prices show "From" the lowest and withhold the single-MRP discount', async () => {
@@ -176,4 +176,32 @@ test('the card is one accessible link with the product name and the existing slu
   assert.equal(card.querySelector('img').getAttribute('alt'), 'Red Silk Saree')
   const fallback = await (async () => { await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove(); return render(makeProduct({ slug: undefined })) })()
   assert.equal(fallback.querySelector('a').getAttribute('href'), '/product/p1')
+})
+
+const pointerEnter = async (el, pointerType) => {
+  const event = new window.MouseEvent('pointerover', { bubbles: true, relatedTarget: null })
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  await act(async () => { el.dispatchEvent(event) })
+}
+const twoPhotos = { images: [{ url: 'https://mock.test/drape.jpg', role: 'primary' }, { url: 'https://mock.test/pallu.jpg', role: 'detail' }] }
+
+test('the second photo is only fetched once a mouse reaches the card', async () => {
+  const card = await render(makeProduct(twoPhotos))
+  assert.equal(card.querySelector('.product-card__photo--hover'), null, 'not rendered (so not downloaded) up front')
+  await pointerEnter(card.querySelector('a.product-card'), 'mouse')
+  const hover = card.querySelector('.product-card__photo--hover')
+  assert.ok(hover)
+  assert.equal(hover.getAttribute('alt'), '', 'decorative duplicate is hidden from screen readers')
+})
+
+test('touch shoppers never download the second photo', async () => {
+  const card = await render(makeProduct(twoPhotos))
+  await pointerEnter(card.querySelector('a.product-card'), 'touch')
+  assert.equal(card.querySelector('.product-card__photo--hover'), null)
+})
+
+test('a card with a single photo never renders a hover layer', async () => {
+  const card = await render(makeProduct())
+  await pointerEnter(card.querySelector('a.product-card'), 'mouse')
+  assert.equal(card.querySelector('.product-card__photo--hover'), null)
 })

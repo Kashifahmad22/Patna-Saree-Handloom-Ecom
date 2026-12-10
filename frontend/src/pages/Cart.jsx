@@ -1,12 +1,14 @@
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import CartTotal from '../components/CartTotal'
 import OptimizedImage from '../components/OptimizedImage'
+import useCartLines from '../hooks/useCartLines'
 import { availableQuantity, getProductImage, isVariantAvailable } from '../utils/productDisplay'
+import { formatRupees } from '../utils/currency'
 
 const Cart = () => {
-  const { products, productsLoading, productsError, currency, cartItems, updateQuantity, navigate } = useContext(ShopContext)
+  const { productsLoading, productsError, updateQuantity, navigate } = useContext(ShopContext)
   const [pendingLine, setPendingLine] = useState('')
   const changeQuantity = async (item, quantity) => {
     const key = `${item.productId}-${item.variantId}`
@@ -18,19 +20,7 @@ const Cart = () => {
       setPendingLine('')
     }
   }
-  const cartData = useMemo(() => Object.entries(cartItems).flatMap(([productId, variants]) =>
-    Object.entries(variants || {}).filter(([, quantity]) => quantity > 0).map(([variantId, quantity]) => ({
-      productId,
-      variantId,
-      quantity,
-      product: products.find(item => item._id === productId),
-      variant: products.find(item => item._id === productId)?.variants?.find(item => item._id === variantId)
-    }))
-  ), [cartItems, products])
-  const canCheckout = cartData.length > 0 && cartData.every(item =>
-    item.product && item.variant && isVariantAvailable(item.variant) &&
-    item.quantity <= availableQuantity(item.variant)
-  )
+  const { lines: cartData, canCheckout } = useCartLines()
 
   if (productsLoading && cartData.length === 0) {
     return <main className='shopping-page'><p className='py-20 text-center'>Loading your cart…</p></main>
@@ -63,8 +53,10 @@ const Cart = () => {
             {cartData.map(item => {
               const { product, variant } = item
               const image = getProductImage(product, variant?.sku)
+              // "Size: M" reads better than a bare value; a single-option item with no attributes shows nothing extra.
               const optionLabel = variant
-                ? Object.values(variant.options || {}).join(' / ') || variant.sku
+                ? Object.entries(variant.options || {})
+                  .map(([key, value]) => `${key.charAt(0).toUpperCase()}${key.slice(1)}: ${value}`).join(' · ')
                 : 'Unavailable option'
               const available = isVariantAvailable(variant)
               const maxQuantity = availableQuantity(variant)
@@ -85,8 +77,8 @@ const Cart = () => {
                   </Link>
                   <div className='cart-line__details'>
                     <h2>{product?.name || 'Product no longer available'}</h2>
-                    <p className='cart-line__variant'>{optionLabel}</p>
-                    {variant && <p className='cart-line__price'>{currency}{variant.price}</p>}
+                    {optionLabel && <p className='cart-line__variant'>{optionLabel}</p>}
+                    {variant && <p className='cart-line__price'>{formatRupees(variant.price)}</p>}
                     {!available && <p className='cart-line__stock cart-line__stock--unavailable' role='alert'>
                       Currently unavailable. Remove this item to continue.
                     </p>}
@@ -121,8 +113,8 @@ const Cart = () => {
                     </div>
                   </div>
                   {lineTotal !== null && (
-                    <p className='cart-line__total' aria-label={`Line total ${currency}${lineTotal}`}>
-                      {currency}{lineTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    <p className='cart-line__total' aria-label={`Line total ${formatRupees(lineTotal)}`}>
+                      {formatRupees(lineTotal)}
                     </p>
                   )}
                 </article>

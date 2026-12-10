@@ -1,17 +1,15 @@
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { policyPages } from '../config/policies'
+import { formatRupees } from '../utils/currency'
 
 const hasText = value => typeof value === 'string' && value.trim().length > 0
-const formatRupees = paise => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', minimumFractionDigits: 2
-}).format(paise / 100)
+const rupees = paise => formatRupees(paise / 100)
 const policyPage = key => policyPages.find(page => page.key === key)
 
 // Every statement here comes from public store settings or from checkout behaviour that already exists.
-// Nothing is shown for a blank setting, and no delivery time, return window or serviceability is ever implied.
-// Payment: `prepaidAvailable` is true only for Razorpay TEST-mode configuration (live keys are rejected by the
-// backend) and the public settings expose no mode field, so an enabled online option is never advertised here.
+// A row only says something useful: no filler for a blank setting, and no delivery time, return window or
+// serviceability is ever implied. Payment leads with paying online; cash on delivery is never promoted.
 const ProductTrustInfo = ({ settings, loaded, error }) => {
   if (!loaded && !error) return null
 
@@ -39,38 +37,41 @@ const ProductTrustInfo = ({ settings, loaded, error }) => {
   const threshold = shipping.freeShippingThresholdPaise
   const validFee = Number.isSafeInteger(fee) && fee >= 0
   const validThreshold = Number.isSafeInteger(threshold) && threshold > 0
-
-  const policyLink = (key, linkLabel, missing) => hasText(policies[key])
-    ? <Link to={policyPage(key).path}>{linkLabel}</Link>
-    : <span className='product-trust__muted'>{missing}</span>
+  const hasShippingPolicy = hasText(policies.shipping)
+  const hasReturnsPolicy = hasText(policies.returns)
+  const hasSupport = hasText(support.phone) || hasText(support.email) || hasText(support.businessHours)
 
   return (
     <section className='product-trust' aria-labelledby='product-trust-heading'>
       <h2 id='product-trust-heading' className='product-trust__heading'>Shipping, returns &amp; payment</h2>
       <dl>
-        <div>
-          <dt>Shipping</dt>
-          <dd>
-            {validFee && (
-              <p>{fee === 0 ? 'No shipping charge.' : `Shipping charge: ${formatRupees(fee)} per order.`}</p>
-            )}
-            {validFee && fee > 0 && validThreshold && <p>Free shipping on orders of {formatRupees(threshold)} or more.</p>}
-            {hasText(shipping.message) && <p>{shipping.message.trim()}</p>}
-            <p>{policyLink('shipping', 'Shipping & delivery policy', 'The shipping policy has not been published yet.')}</p>
-          </dd>
-        </div>
+        {(validFee || hasText(shipping.message) || hasShippingPolicy) && (
+          <div>
+            <dt>Shipping</dt>
+            <dd>
+              {validFee && (
+                <p>{fee === 0 ? 'No shipping charge.' : `${rupees(fee)} flat shipping per order.`}</p>
+              )}
+              {validFee && fee > 0 && validThreshold && <p>Free shipping on orders of {rupees(threshold)} or more.</p>}
+              {hasText(shipping.message) && <p>{shipping.message.trim()}</p>}
+              {hasShippingPolicy && <p><Link to={policyPage('shipping').path}>Shipping &amp; delivery policy</Link></p>}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Returns</dt>
           <dd>
-            <p>{policyLink('returns', 'Returns, exchanges & refund policy', 'The returns policy has not been published yet.')}</p>
+            {hasReturnsPolicy
+              ? <p><Link to={policyPage('returns').path}>Returns, exchanges &amp; refund policy</Link></p>
+              : <p>Questions about returns or exchanges? <Link to='/contact'>Ask us</Link></p>}
           </dd>
         </div>
         <div>
           <dt>Payment</dt>
           <dd>
-            {checkout.codAvailable && <p>Cash on delivery is offered as a payment option at checkout.</p>}
-            {!checkout.prepaidAvailable && <p>Online payment is not available yet.</p>}
-            <p>Available payment options are shown at checkout.</p>
+            <p>{checkout.prepaidAvailable
+              ? 'Pay online with UPI, cards or netbanking at checkout.'
+              : 'Payment options are shown at checkout.'}</p>
           </dd>
         </div>
         <div>
@@ -79,7 +80,7 @@ const ProductTrustInfo = ({ settings, loaded, error }) => {
             {hasText(support.phone) && <p>Phone: {support.phone.trim()}</p>}
             {hasText(support.email) && <p>Email: <a href={`mailto:${support.email.trim()}`}>{support.email.trim()}</a></p>}
             {hasText(support.businessHours) && <p>Hours: {support.businessHours.trim()}</p>}
-            <p><Link to='/contact'>Contact us</Link></p>
+            <p>{hasSupport ? <Link to='/contact'>Contact us</Link> : <>Need help choosing? <Link to='/contact'>Contact us</Link></>}</p>
           </dd>
         </div>
       </dl>

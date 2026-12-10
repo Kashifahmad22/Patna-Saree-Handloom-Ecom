@@ -331,20 +331,41 @@ const listProducts = async (req, res) => {
     }
 };
 
+// Facets follow the shopper's current context (category, collection, search and the other attribute filters), so a
+// dropdown never offers a value that leads to an empty page. Each facet ignores its own filter, so the shopper can
+// still switch to a sibling value. Price and stock filters need the variant join and are left out here.
+const FACET_FIELDS = {
+    fabrics: ["details.fabric", "fabric"],
+    colours: ["details.colour", "colour"],
+    occasions: ["details.occasion", "occasion"]
+};
+const FACET_CONTEXT_PARAMS = ["productType", "category", "canonicalCategory", "subCategory", "collection", "search", "fabric", "colour", "occasion"];
+
+const facetFilter = (query, ownParam) => {
+    const context = {};
+    for (const key of FACET_CONTEXT_PARAMS) {
+        if (key !== ownParam && query[key] !== undefined && query[key] !== "") context[key] = query[key];
+    }
+    return parseCatalogueQuery(context).filter;
+};
+
+const uniqueSorted = values => {
+    const byKey = new Map();
+    for (const value of values) {
+        if (typeof value !== "string" || !value.trim()) continue;
+        const trimmed = value.trim();
+        const key = trimmed.toLowerCase();
+        if (!byKey.has(key)) byKey.set(key, trimmed);
+    }
+    return [...byKey.values()].sort((left, right) => left.localeCompare(right));
+};
+
 const listCatalogueFacets = async (req, res) => {
     try {
-        const published = { status: "published" };
-        const fields = {
-            fabrics: "details.fabric",
-            colours: "details.colour",
-            occasions: "details.occasion"
-        };
-        const facets = await Promise.all(Object.entries(fields).map(async ([key, field]) => {
-            const values = await productModel.distinct(field, published);
-            return [key, values
-                .filter(value => typeof value === "string" && value.trim())
-                .map(value => value.trim())
-                .sort((left, right) => left.localeCompare(right))];
+        const query = req.query || {};
+        const facets = await Promise.all(Object.entries(FACET_FIELDS).map(async ([key, [field, ownParam]]) => {
+            const values = await productModel.distinct(field, facetFilter(query, ownParam));
+            return [key, uniqueSorted(values)];
         }));
         // Category and productType are deliberately not facets: categories come from the canonical taxonomy
         // and productType is an internal classification.

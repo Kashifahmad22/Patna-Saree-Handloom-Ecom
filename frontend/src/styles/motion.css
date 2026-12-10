@@ -1,0 +1,101 @@
+/* Motion layer: loaded after theme.css. Every effect animates transform, scale or opacity only, so it stays on the
+   compositor at 60fps, and all of it switches off for shoppers who ask their device for reduced motion. */
+
+:root {
+  --canvas: #fbf9f6;                         /* warm ivory page canvas; cards and panels stay white */
+  --motion-fast: 160ms;
+  --motion-base: 280ms;
+  --motion-slow: 560ms;                       /* keep in step with REVEAL_DURATION_MS in hooks/useScrollReveal.js */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  interpolate-size: allow-keywords;          /* lets <details> animate to height:auto where supported */
+}
+
+body, .site-content { background: var(--canvas); }
+
+/* ---------- Scroll reveal (classes added by useScrollReveal) ---------- */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+}
+.reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--motion-slow) var(--ease-out) var(--reveal-delay, 0ms),
+    transform var(--motion-slow) var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+/* ---------- Tactile press feedback ----------
+   Uses the independent `scale` property so it composes with the hover lift that `transform` already provides. */
+.button,
+.product-cta,
+.header-icon-button,
+.filter-chip,
+.variant-option,
+.qty-stepper button,
+.wishlist-button {
+  transition-property: background-color, color, border-color, box-shadow, opacity, transform, scale;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: ease;
+}
+.button:active:not(:disabled),
+.product-cta:active:not(:disabled),
+.header-icon-button:active,
+.filter-chip:active,
+.variant-option:active:not(:disabled),
+.qty-stepper button:active:not(:disabled),
+.wishlist-button:active {
+  scale: .97;
+  transition-timing-function: var(--ease-spring);
+}
+
+/* ---------- Primary CTA sheen ----------
+   A soft light band crosses the button once every few seconds; idle for most of the cycle so it never nags. */
+.product-cta--primary { position: relative; overflow: hidden; isolation: isolate; }
+.product-cta--primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%);
+  transform: translate3d(-110%, 0, 0);
+  animation: cta-sheen 4.8s var(--ease-out) 1.2s infinite;
+  pointer-events: none;
+}
+.product-cta--primary:disabled::after { animation: none; }
+@keyframes cta-sheen {
+  0%, 72% { transform: translate3d(-110%, 0, 0); }
+  100% { transform: translate3d(110%, 0, 0); }
+}
+
+/* ---------- Smooth accordions ----------
+   Progressive enhancement: browsers with ::details-content animate open/close; others toggle instantly. */
+details.product-specifications::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size var(--motion-base) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out),
+    content-visibility var(--motion-base) allow-discrete;
+}
+details.product-specifications[open]::details-content { block-size: auto; opacity: 1; }
+.product-specifications summary span { transition: transform var(--motion-base) var(--ease-out); }
+
+/* ---------- Page entrance ---------- */
+/* `backwards` (not `both`) so no stacking context lingers after the fade and fixed bars keep their z-order. */
+.site-content > * { animation: page-enter var(--motion-base) var(--ease-out) backwards; }
+@keyframes page-enter { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.is-revealed { opacity: 1; transform: none; transition: none; }
+  .product-cta--primary::after { animation: none; display: none; }
+  .site-content > * { animation: none; }
+  details.product-specifications::details-content { transition: none; }
+  .button, .product-cta, .header-icon-button, .filter-chip, .variant-option, .qty-stepper button, .wishlist-button { scale: none !important; }
+}
+
+@media print {
+  .reveal { opacity: 1 !important; transform: none !important; }
+}
