@@ -1645,3 +1645,190 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   .contact-method__icon { grid-row: span 3; margin: 0; }
   .contact-method__action { padding-top: 6px; }
 }
+
+/* =====================================================================
+   Collection: breadcrumb, toolbar, filter panel / drawer, chips, pagination
+   ===================================================================== */
+.collection-page .collection-breadcrumbs { margin: 0 0 12px; }
+.collection-breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+.collection-breadcrumbs li { display: inline-flex; align-items: center; min-height: 32px; }
+.collection-breadcrumbs li + li::before { content: '/'; margin: 0 8px; color: #c8b6bd; }
+.collection-breadcrumbs .crumb-link { min-width: 0; min-height: 32px; padding: 0; }
+.collection-breadcrumbs [aria-current='page'] { color: var(--ink); font-weight: 500; }
+
+.collection-page .collection-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  margin-top: 22px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.collection-toolbar__count { margin: 0; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.collection-sort { display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--muted); font-size: 14px; }
+.collection-sort__label { white-space: nowrap; }
+
+/* One custom chevron for every catalogue dropdown, so they look the same in every browser. */
+.collection-page .sort-select,
+.collection-page .catalogue-filter select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b0144f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.collection-page .sort-select { min-width: 200px; height: 44px; border: 1px solid #ddd0d6 !important; border-radius: 999px; background-color: #fff; color: var(--ink); font-size: 14px; }
+.collection-page .catalogue-filter select:disabled { cursor: not-allowed; opacity: .6; background-color: #faf6f7; }
+.collection-page .catalogue-filter--active select { border-color: var(--wine) !important; background-color: var(--blush); color: var(--wine-strong); font-weight: 600; }
+
+.collection-page .filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.filter-toggle__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.active-filters ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.active-filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 12.5px; text-transform: capitalize; }
+.active-filter-chip span { font-size: 15px; line-height: 1; }
+.active-filters__clear { min-height: 34px; padding: 0 4px; color: var(--wine); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.catalogue-notice { margin-top: 12px; padding: 10px 14px; border: 1px solid #f1d9a6; border-radius: 10px; background: #fff8e8; color: var(--muted); font-size: 13px; }
+
+.collection-page .collection-layout { display: grid; gap: clamp(20px, 2.5vw, 32px); margin-top: 22px; align-items: start; }
+@media (min-width: 1024px) { .collection-page .collection-layout { grid-template-columns: 16.5rem minmax(0, 1fr); } }
+
+.collection-filters__head { display: flex; align-items: center; gap: 8px; }
+.collection-filters__head h2 { flex: 1; margin: 0; }
+.collection-page .collection-filters__clear { min-width: 0; padding: 0 4px; color: var(--wine); font-size: 13px; font-weight: 600; }
+.collection-filters__body { display: grid; gap: 18px; margin-top: 14px; }
+.collection-filters__group { display: grid; gap: 14px; }
+.catalogue-price-filter fieldset { margin: 0; padding: 0; border: 0; }
+.catalogue-price-filter legend { margin-bottom: 8px; padding: 0; }
+.catalogue-price-filter__inputs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.catalogue-price-filter__to { color: var(--muted); font-size: 12.5px; }
+.collection-page .catalogue-apply-button { width: 100%; margin-top: 10px; color: #fff; font-size: 14px; font-weight: 600; }
+.collection-page .catalogue-stock-filter { margin: 0; }
+.collection-filters__campaigns { padding-top: 16px; border-top: 1px solid var(--line); }
+.collection-filters__campaigns > div { display: grid; gap: 2px; margin-top: 8px; }
+.collection-filters__campaigns a { padding: 6px 0; color: var(--wine-strong); font-size: 14px; }
+.collection-filters__foot, .collection-filters__close { display: none; }
+
+.collection-results { min-width: 0; }
+.product-grid--collection.is-updating { opacity: .5; pointer-events: none; transition: opacity .2s ease; }
+.collection-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 40px; color: var(--muted); font-size: 14px; }
+.collection-pagination .pagination-button { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; color: var(--ink); font-size: 14px; }
+.collection-pagination .pagination-button:disabled { cursor: not-allowed; opacity: .4; }
+
+/* Phones and tablets: one tidy toolbar row and a slide-in filter drawer instead of a panel that pushes the products away. */
+@media (max-width: 1023px) {
+  .collection-page .collection-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .collection-page .collection-toolbar__count { grid-column: 1 / -1; font-size: 13px; }
+  .collection-page .filter-toggle { display: inline-flex; justify-content: center; width: 100%; }
+  .collection-sort { margin: 0; }
+  .collection-sort__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .collection-page .sort-select { width: 100%; min-width: 0; }
+  .collection-sort { display: block; }
+
+  .collection-filters__backdrop { position: fixed; inset: 0; z-index: 71; background: rgba(31, 26, 29, .45); animation: theme-fade .2s ease; }
+  .collection-page .collection-filters {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 72;
+    display: flex;
+    flex-direction: column;
+    width: min(88vw, 390px);
+    max-height: none;
+    margin: 0;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0 20px 20px 0;
+    box-shadow: 0 24px 60px rgba(31, 26, 29, .25);
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition: transform .32s var(--ease-out, ease), visibility 0s linear .32s;
+  }
+  .collection-page .collection-filters.is-open { transform: none; visibility: visible; transition: transform .32s var(--ease-out, ease); }
+  .collection-filters__head { padding: 10px 10px 10px 20px; border-bottom: 1px solid var(--line); }
+  .collection-page .collection-filters__close { display: inline-flex; color: var(--ink); }
+  .collection-filters__body { flex: 1; margin: 0; padding: 18px 20px 28px; overflow-y: auto; overscroll-behavior: contain; }
+  .collection-filters__foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #fff;
+  }
+  .collection-page .collection-filters__reset { height: 48px; padding: 0 20px; border: 1px solid #ddd0d6; border-radius: 999px; color: var(--ink); font-weight: 600; }
+  .collection-page .collection-filters__reset:disabled { opacity: .45; }
+  .collection-page .collection-filters__apply { height: 48px; border-radius: 999px; background: var(--wine); color: #fff; font-weight: 600; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .collection-page .collection-filters, .collection-page .collection-filters.is-open { transition: none; }
+}
+@media (max-width: 560px) {
+  .collection-pagination { gap: 8px; font-size: 13px; }
+  .collection-pagination .pagination-button { padding: 0 14px; }
+}
+@media (max-width: 1023px) {
+  .collection-page .collection-toolbar > .collection-toolbar__count { grid-column: 1 / -1; justify-self: start; }
+  .collection-page .collection-toolbar > .collection-sort { grid-column: auto; justify-self: stretch; }
+}
+.collection-page .collection-heading h1 { line-height: 1.12; }
+@media (max-width: 560px) {
+  .collection-page .collection-heading { padding: 22px 20px; }
+  .collection-page .collection-heading h1 { font-size: 28px; }
+  .collection-page .collection-heading p:last-child { font-size: 14px; }
+}
+/* Fixed elements honour align-self in current browsers; the desktop card's `start` would shrink the drawer. */
+@media (max-width: 1023px) { .collection-page .collection-filters { align-self: stretch; justify-self: stretch; height: 100dvh; } }
+.collection-filters__body { align-content: start; }
+@media (min-width: 1024px) {
+  .collection-page .collection-filters__close, .collection-page .collection-filters__foot, .collection-filters__backdrop { display: none; }
+}
+
+/* =====================================================================
+   Audit fixes: bag divider, wishlist heart during reveal, product breadcrumb
+   ===================================================================== */
+/* The heading already draws the rule above the first line, so the list does not add a second one. */
+.shopping-heading + .shopping-layout .cart-lines,
+.shopping-heading + [role='alert'] + .shopping-layout .cart-lines { border-top: 0; }
+.cart-line__variant { color: var(--muted); font-size: 13px; }
+
+/* The heart sits outside the card link; keep it hidden until its card has faded in. */
+.product-card-wrap:has(> .product-card.reveal:not(.is-revealed)) > .product-card__wish { opacity: 0; }
+.product-card-wrap:has(> .product-card.reveal.is-revealed) > .product-card__wish { transition: opacity .4s ease .15s; }
+
+/* Long product names stay on the breadcrumb line instead of wrapping under it. */
+@media (max-width: 767px) {
+  .product-breadcrumbs ol { flex-wrap: nowrap; overflow: hidden; }
+  .product-breadcrumbs li { flex: 0 0 auto; }
+  .product-breadcrumbs li:last-child { flex: 1 1 auto; min-width: 0; }
+  .product-breadcrumbs__current { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+}
+.product-layout > *, .product-info, .product-breadcrumbs { min-width: 0; max-width: 100%; }

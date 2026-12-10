@@ -94,14 +94,14 @@ test('single variant shows a plain price with the real discount', async () => {
   assert.doesNotMatch(text(card), /From/)
   assert.match(text(card), /₹1,000/)
   assert.match(text(card), /₹1,500/)
-  assert.match(text(card), /33\.3% off/)
+  assert.match(text(card), /\b33% off/)
   assert.match(text(card.querySelector('.product-card__badge')), /33% off/)
 })
 
 test('identical prices across active variants show a normal price, not "From"', async () => {
   const card = await render(makeProduct({ variants: [variant({ _id: 'a' }), variant({ _id: 'b' })] }))
   assert.doesNotMatch(text(card), /From/)
-  assert.match(text(card), /33\.3% off/)
+  assert.match(text(card), /\b33% off/)
 })
 
 test('different active-variant prices show "From" the lowest and withhold the single-MRP discount', async () => {

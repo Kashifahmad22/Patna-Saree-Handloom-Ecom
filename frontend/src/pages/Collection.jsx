@@ -1,30 +1,44 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import ProductItem from '../components/ProductItem'
 import PromotionBanner from '../components/PromotionBanner'
+import Icon from '../components/Icons'
 import { campaigns, campaignBySlug } from '../config/campaigns'
 import { categoryForSlug, categoryFilterOptions, collectionCategoryParams, productCategories } from '../config/productCategories'
 
 const PAGE_SIZE = 12
 const SORTS = ['newest', 'price-asc', 'price-desc']
 const EMPTY_FACETS = { fabrics: [], colours: [], occasions: [] }
+const DRAWER_QUERY = '(max-width: 1023px)'
 const PRODUCT_TYPES = Object.fromEntries(productCategories.map(category => [
   category.slug,
   { value: category.type, label: category.label }
 ]))
 
-const CatalogueSelect = ({ label, value, options, onChange, allLabel }) => (
-  <label className='catalogue-filter'>
-    <span>{label}</span>
-    <select value={value} onChange={event => onChange(event.target.value)}>
-      <option value=''>{allLabel}</option>
-      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>
-  </label>
+// The chosen value always stays in the list, even if the narrowed facets no longer include it,
+// so the dropdown never shows a blank selection.
+const withSelected = (options, value) => (
+  value && !options.some(option => option.value.toLowerCase() === value.toLowerCase())
+    ? [{ value, label: value }, ...options]
+    : options
 )
+
+const CatalogueSelect = ({ label, value, options, onChange, allLabel }) => {
+  const choices = withSelected(options, value)
+  const empty = choices.length === 0
+  return (
+    <label className={`catalogue-filter ${value ? 'catalogue-filter--active' : ''}`}>
+      <span>{label}</span>
+      <select value={value} onChange={event => onChange(event.target.value)} disabled={empty}>
+        <option value=''>{empty ? `No ${label.toLowerCase()} options here` : allLabel}</option>
+        {choices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  )
+}
 
 CatalogueSelect.propTypes = {
   label: PropTypes.string.isRequired,
@@ -36,6 +50,8 @@ CatalogueSelect.propTypes = {
   onChange: PropTypes.func.isRequired,
   allLabel: PropTypes.string.isRequired
 }
+
+const toOptions = values => values.map(value => ({ value, label: value }))
 
 const Collection = ({ mode = 'all' }) => {
   const { backendUrl } = useContext(ShopContext)
@@ -66,22 +82,38 @@ const Collection = ({ mode = 'all' }) => {
   const [pagination, setPagination] = useState({ page: 1, pages: 0, total: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [minPriceDraft, setMinPriceDraft] = useState(minPrice)
   const [maxPriceDraft, setMaxPriceDraft] = useState(maxPrice)
+  const drawerRef = useRef(null)
+  const toggleRef = useRef(null)
+  const resultsRef = useRef(null)
 
   useEffect(() => {
     setMinPriceDraft(minPrice)
     setMaxPriceDraft(maxPrice)
   }, [minPrice, maxPrice])
 
+  // Facets follow the current context, so each dropdown only offers values that have products here.
   useEffect(() => {
     let active = true
-    axios.get(`${backendUrl}/api/product/facets`)
+    axios.get(`${backendUrl}/api/product/facets`, {
+      params: {
+        productType: productType || undefined,
+        canonicalCategory: canonical?.id,
+        subCategory: subCategory || undefined,
+        category: category || undefined,
+        collection: campaign?.collectionTag,
+        search: search || undefined,
+        fabric: fabric || undefined,
+        colour: colour || undefined,
+        occasion: occasion || undefined
+      }
+    })
       .then(response => {
         if (!response.data.success) throw new Error(response.data.message || 'Unable to load catalogue filters.')
         if (active) {
-          setFacets(response.data.facets || EMPTY_FACETS)
+          setFacets({ ...EMPTY_FACETS, ...(response.data.facets || {}) })
           setFacetsError('')
         }
       })
@@ -89,7 +121,7 @@ const Collection = ({ mode = 'all' }) => {
         if (active) setFacetsError(error.response?.data?.message || error.message || 'Unable to load catalogue filters.')
       })
     return () => { active = false }
-  }, [backendUrl])
+  }, [backendUrl, productType, canonical, subCategory, category, campaign, search, fabric, colour, occasion])
 
   useEffect(() => {
     let active = true
@@ -148,6 +180,31 @@ const Collection = ({ mode = 'all' }) => {
     minPrice, maxPrice, availableOnly
   ])
 
+  // Phone and tablet filters open as a drawer: lock the page behind it, close on Escape,
+  // and hand focus back to the button that opened it.
+  useEffect(() => {
+    if (!drawerOpen) return undefined
+    const media = window.matchMedia?.(DRAWER_QUERY)
+    if (media && !media.matches) {
+      setDrawerOpen(false)
+      return undefined
+    }
+    const { overflow } = document.body.style
+    const opener = toggleRef.current
+    document.body.style.overflow = 'hidden'
+    drawerRef.current?.querySelector('.collection-filters__close')?.focus()
+    const onKey = event => { if (event.key === 'Escape') setDrawerOpen(false) }
+    const onMedia = event => { if (!event.matches) setDrawerOpen(false) }
+    document.addEventListener('keydown', onKey)
+    media?.addEventListener?.('change', onMedia)
+    return () => {
+      document.body.style.overflow = overflow
+      document.removeEventListener('keydown', onKey)
+      media?.removeEventListener?.('change', onMedia)
+      opener?.focus({ preventScroll: true })
+    }
+  }, [drawerOpen])
+
   const changeQuery = (key, value) => {
     const next = new URLSearchParams(searchParams)
     if (value) next.set(key, value)
@@ -156,12 +213,21 @@ const Collection = ({ mode = 'all' }) => {
     setSearchParams(next)
   }
 
+  const goToPage = nextPage => {
+    changeQuery('page', nextPage > 1 ? String(nextPage) : '')
+    resultsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
   const applyPriceFilter = event => {
     event.preventDefault()
+    let low = minPriceDraft
+    let high = maxPriceDraft
+    // A reversed range is a slip, not an error: swap it rather than show an empty page.
+    if (low && high && Number(low) > Number(high)) [low, high] = [high, low]
     const next = new URLSearchParams(searchParams)
-    if (minPriceDraft) next.set('minPrice', minPriceDraft)
+    if (low) next.set('minPrice', low)
     else next.delete('minPrice')
-    if (maxPriceDraft) next.set('maxPrice', maxPriceDraft)
+    if (high) next.set('maxPrice', high)
     else next.delete('maxPrice')
     next.delete('page')
     setSearchParams(next)
@@ -217,9 +283,22 @@ const Collection = ({ mode = 'all' }) => {
       ? `Explore available ${title.toLowerCase()} from PSH.`
       : 'Explore sarees and ethnic wear from the PSH catalogue.'
   )
+  const countLabel = `${pagination.total} ${pagination.total === 1 ? 'product' : 'products'}`
 
   return (
     <main className='collection-page'>
+      <nav aria-label='Breadcrumb' className='collection-breadcrumbs'>
+        <ol>
+          <li><Link to='/' className='crumb-link'>Home</Link></li>
+          {title === 'Shop sarees & ethnic wear'
+            ? <li><span aria-current='page'>Shop</span></li>
+            : <>
+              <li><Link to='/collection' className='crumb-link'>Shop</Link></li>
+              <li><span aria-current='page'>{title}</span></li>
+            </>}
+        </ol>
+      </nav>
+
       {campaign ? (
         <PromotionBanner
           eyebrow={campaign.eyebrow}
@@ -237,114 +316,128 @@ const Collection = ({ mode = 'all' }) => {
         </header>
       )}
 
-      <nav aria-label='Breadcrumb' className='mt-2 flex flex-wrap items-center text-xs text-stone-600'>
-        <Link to='/' className='crumb-link underline underline-offset-2'>Home</Link>
-        <span aria-hidden='true'>&nbsp;/&nbsp;</span>
-        {title === 'Shop sarees & ethnic wear'
-          ? <span aria-current='page'>Shop</span>
-          : <><Link to='/collection' className='crumb-link underline underline-offset-2'>Shop</Link>
-            <span aria-hidden='true'>&nbsp;/&nbsp;</span><span aria-current='page'>{title}</span></>}
-      </nav>
-
-      {activeFilters.length > 0 && (
-        <ul className='mt-4 flex flex-wrap gap-2' aria-label='Active filters'>
-          {activeFilters.map(filter => (
-            <li key={filter.key}>
-              <button type='button' onClick={() => filter.clear()}
-                className='min-h-9 border border-stone-300 bg-white px-3 text-xs text-stone-800'
-                aria-label={`Remove filter ${filter.label}`}>
-                {filter.label} <span aria-hidden='true'>×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className='collection-toolbar mt-6 flex items-center justify-between gap-3'>
-        <button type='button' onClick={() => setMobileFiltersOpen(open => !open)}
-          className='filter-toggle min-h-11 px-4 text-sm font-medium lg:hidden' aria-expanded={mobileFiltersOpen}>
-          {mobileFiltersOpen ? 'Hide filters' : 'Filter products'}
-        </button>
-        <p className='text-sm text-stone-600' aria-live='polite'>
-          {loading ? 'Loading products…' : `${pagination.total} ${pagination.total === 1 ? 'product' : 'products'}`}
+      <div className='collection-toolbar' ref={resultsRef}>
+        <p className='collection-toolbar__count' aria-live='polite'>
+          {loading ? 'Loading products…' : countLabel}
         </p>
-        <label className='ml-auto flex items-center gap-2 text-sm text-stone-700'>
-          <span className='hidden sm:inline'>Sort by</span>
+        <button type='button' ref={toggleRef} onClick={() => setDrawerOpen(true)}
+          className='filter-toggle lg:hidden' aria-expanded={drawerOpen} aria-controls='collection-filters'>
+          <Icon name='menu' size={17} />
+          <span>Filters</span>
+          {activeFilters.length > 0 && <span className='filter-toggle__count' aria-label={`${activeFilters.length} active`}>{activeFilters.length}</span>}
+        </button>
+        <label className='collection-sort'>
+          <span className='collection-sort__label'>Sort by</span>
           <select value={sort} onChange={event => changeQuery('sort', event.target.value)}
-            className='sort-select min-h-11 bg-white px-2' aria-label='Sort products'>
-            <option value='newest'>Newest</option>
+            className='sort-select' aria-label='Sort products'>
+            <option value='newest'>Newest first</option>
             <option value='price-asc'>Price: low to high</option>
             <option value='price-desc'>Price: high to low</option>
           </select>
         </label>
       </div>
 
+      {activeFilters.length > 0 && (
+        <div className='active-filters'>
+          <ul aria-label='Active filters'>
+            {activeFilters.map(filter => (
+              <li key={filter.key}>
+                <button type='button' onClick={() => filter.clear()} className='active-filter-chip'
+                  aria-label={`Remove filter ${filter.label}`}>
+                  {filter.label} <span aria-hidden='true'>×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {activeFilters.length > 1 && (
+            <button type='button' onClick={clearFilters} className='active-filters__clear'>Clear all</button>
+          )}
+        </div>
+      )}
+
       {facetsError && (
-        <p role='status' className='mt-3 border border-amber-300 bg-amber-50 p-3 text-xs text-stone-700'>
+        <p role='status' className='catalogue-notice'>
           Some catalogue filters are unavailable: {facetsError}
         </p>
       )}
 
-      <div className='collection-layout mt-4 grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]'>
-        <aside className={`${mobileFiltersOpen ? 'block' : 'hidden'} collection-filters p-4 lg:block`}>
-          <div className='flex items-center justify-between gap-3'>
-            <h2 className='font-semibold text-rose-950'>Refine your search</h2>
-            <button type='button' onClick={clearFilters} className='text-xs underline underline-offset-2'>Clear</button>
+      <div className='collection-layout'>
+        {drawerOpen && <div className='collection-filters__backdrop lg:hidden' aria-hidden='true' onClick={() => setDrawerOpen(false)} />}
+        <aside id='collection-filters' ref={drawerRef}
+          className={`collection-filters ${drawerOpen ? 'is-open' : ''}`} aria-label='Product filters'>
+          <div className='collection-filters__head'>
+            <h2>Refine your search</h2>
+            <button type='button' onClick={clearFilters} className='collection-filters__clear'>Clear</button>
+            <button type='button' onClick={() => setDrawerOpen(false)} className='collection-filters__close lg:hidden'
+              aria-label='Close filters'>
+              <Icon name='close' size={20} />
+            </button>
           </div>
 
-          <div className='mt-4 grid gap-3'>
-            {mode !== 'category' && (
-              <CatalogueSelect label='Category' value={canonical?.id || ''} options={categoryFilterOptions}
-                onChange={value => changeQuery('category', value)} allLabel='All categories' />
-            )}
-            <CatalogueSelect label='Fabric' value={fabric} options={facets.fabrics.map(value => ({ value, label: value }))}
-              onChange={value => changeQuery('fabric', value)} allLabel='All fabrics' />
-            <CatalogueSelect label='Colour' value={colour} options={facets.colours.map(value => ({ value, label: value }))}
-              onChange={value => changeQuery('colour', value)} allLabel='All colours' />
-            <CatalogueSelect label='Occasion' value={occasion} options={facets.occasions.map(value => ({ value, label: value }))}
-              onChange={value => changeQuery('occasion', value)} allLabel='All occasions' />
-          </div>
-
-          <form className='catalogue-price-filter mt-5' onSubmit={applyPriceFilter}>
-            <legend>Price range (₹)</legend>
-            <div className='mt-2 grid grid-cols-2 gap-2'>
-              <label>
-                <span className='sr-only'>Minimum price</span>
-                <input type='number' min='0' step='0.01' inputMode='decimal' placeholder='Min'
-                  value={minPriceDraft} onChange={event => setMinPriceDraft(event.target.value)} />
-              </label>
-              <label>
-                <span className='sr-only'>Maximum price</span>
-                <input type='number' min='0' step='0.01' inputMode='decimal' placeholder='Max'
-                  value={maxPriceDraft} onChange={event => setMaxPriceDraft(event.target.value)} />
-              </label>
+          <div className='collection-filters__body'>
+            <div className='collection-filters__group'>
+              {mode !== 'category' && (
+                <CatalogueSelect label='Category' value={canonical?.id || ''} options={categoryFilterOptions}
+                  onChange={value => changeQuery('category', value)} allLabel='All categories' />
+              )}
+              <CatalogueSelect label='Fabric' value={fabric} options={toOptions(facets.fabrics)}
+                onChange={value => changeQuery('fabric', value)} allLabel='All fabrics' />
+              <CatalogueSelect label='Colour' value={colour} options={toOptions(facets.colours)}
+                onChange={value => changeQuery('colour', value)} allLabel='All colours' />
+              <CatalogueSelect label='Occasion' value={occasion} options={toOptions(facets.occasions)}
+                onChange={value => changeQuery('occasion', value)} allLabel='All occasions' />
             </div>
-            <button type='submit' className='catalogue-apply-button mt-2 min-h-10 w-full'>Apply price</button>
-          </form>
 
-          <label className='catalogue-stock-filter mt-4'>
-            <input type='checkbox' checked={availableOnly} onChange={event =>
-              changeQuery('availableOnly', event.target.checked ? 'true' : '')} />
-            <span>In-stock options only</span>
-          </label>
+            <form className='catalogue-price-filter' onSubmit={applyPriceFilter}>
+              <fieldset>
+                <legend>Price range (₹)</legend>
+                <div className='catalogue-price-filter__inputs'>
+                  <label>
+                    <span className='sr-only'>Minimum price</span>
+                    <input type='number' min='0' step='1' inputMode='numeric' placeholder='Min'
+                      value={minPriceDraft} onChange={event => setMinPriceDraft(event.target.value)} />
+                  </label>
+                  <span aria-hidden='true' className='catalogue-price-filter__to'>to</span>
+                  <label>
+                    <span className='sr-only'>Maximum price</span>
+                    <input type='number' min='0' step='1' inputMode='numeric' placeholder='Max'
+                      value={maxPriceDraft} onChange={event => setMaxPriceDraft(event.target.value)} />
+                  </label>
+                </div>
+                <button type='submit' className='catalogue-apply-button'>Apply price</button>
+              </fieldset>
+            </form>
 
-          {mode === 'campaign' && (
-            <div className='mt-6 border-t border-stone-200 pt-4'>
-              <h2 className='font-semibold text-rose-950'>Festive collections</h2>
-              <div className='mt-2 flex flex-wrap gap-2 sm:flex-col'>
-                {campaigns.filter(item => item.slug !== campaignSlug).map(item => (
-                  <Link key={item.slug} to={`/collections/${item.slug}`} className='py-1 text-sm text-rose-900 underline underline-offset-2'>
-                    {item.name}
-                  </Link>
-                ))}
+            <label className='catalogue-stock-filter'>
+              <input type='checkbox' checked={availableOnly} onChange={event =>
+                changeQuery('availableOnly', event.target.checked ? 'true' : '')} />
+              <span>In-stock options only</span>
+            </label>
+
+            {mode === 'campaign' && (
+              <div className='collection-filters__campaigns'>
+                <h2>Festive collections</h2>
+                <div>
+                  {campaigns.filter(item => item.slug !== campaignSlug).map(item => (
+                    <Link key={item.slug} to={`/collections/${item.slug}`}>{item.name}</Link>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+
+          <div className='collection-filters__foot lg:hidden'>
+            <button type='button' onClick={clearFilters} className='collection-filters__reset'
+              disabled={activeFilters.length === 0}>Reset</button>
+            <button type='button' onClick={() => setDrawerOpen(false)} className='collection-filters__apply'>
+              {loading ? 'Updating…' : `Show ${countLabel}`}
+            </button>
+          </div>
         </aside>
 
-        <section aria-label={`${title} products`}>
+        <section aria-label={`${title} products`} className='collection-results'>
           {error && <p role='alert' className='border border-red-200 bg-red-50 p-4 text-sm text-red-900'>{error}</p>}
-          {!error && loading && <p className='py-12 text-center text-sm text-stone-600'>Loading products…</p>}
+          {!error && loading && items.length === 0 && <p className='py-12 text-center text-sm text-stone-600'>Loading products…</p>}
           {!error && !loading && items.length === 0 && (
             <div className='catalogue-empty text-center'>
               <p className='eyebrow'>A thoughtful edit</p>
@@ -356,20 +449,24 @@ const Collection = ({ mode = 'all' }) => {
             </div>
           )}
           {!error && items.length > 0 && (
-            <div className='product-grid product-grid--collection'>
+            <div className={`product-grid product-grid--collection ${loading ? 'is-updating' : ''}`} aria-busy={loading}>
               {items.map(product => <ProductItem key={product._id} product={product} />)}
             </div>
           )}
 
           {pagination.pages > 1 && (
-            <nav aria-label='Product pages' className='mt-8 flex items-center justify-center gap-3'>
+            <nav aria-label='Product pages' className='collection-pagination'>
               <button type='button' disabled={page <= 1 || loading}
-                onClick={() => changeQuery('page', String(page - 1))}
-                className='pagination-button min-h-11 px-4 text-sm disabled:opacity-40'>Previous</button>
-              <span className='text-sm text-stone-700'>Page {page} of {pagination.pages}</span>
+                onClick={() => goToPage(page - 1)}
+                className='pagination-button'>
+                <Icon name='chevronLeft' size={16} /> Previous
+              </button>
+              <span>Page {page} of {pagination.pages}</span>
               <button type='button' disabled={page >= pagination.pages || loading}
-                onClick={() => changeQuery('page', String(page + 1))}
-                className='pagination-button min-h-11 px-4 text-sm disabled:opacity-40'>Next</button>
+                onClick={() => goToPage(page + 1)}
+                className='pagination-button'>
+                Next <Icon name='chevronRight' size={16} />
+              </button>
             </nav>
           )}
         </section>

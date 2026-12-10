@@ -56,13 +56,13 @@ const ProductTrustInfo = ({ settings, loaded, error }) => {
             )}
             {validFee && fee > 0 && validThreshold && <p>Free shipping on orders of {formatRupees(threshold)} or more.</p>}
             {hasText(shipping.message) && <p>{shipping.message.trim()}</p>}
-            <p>{policyLink('shipping', 'Shipping & delivery policy', 'The shipping policy has not been published yet.')}</p>
+            <p>{policyLink('shipping', 'Shipping & delivery policy', 'Contact us for shipping details before you order.')}</p>
           </dd>
         </div>
         <div>
           <dt>Returns</dt>
           <dd>
-            <p>{policyLink('returns', 'Returns, exchanges & refund policy', 'The returns policy has not been published yet.')}</p>
+            <p>{policyLink('returns', 'Returns, exchanges & refund policy', 'Contact us about returns and exchanges before you order.')}</p>
           </dd>
         </div>
         <div>

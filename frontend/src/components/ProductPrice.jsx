@@ -2,9 +2,8 @@ import PropTypes from 'prop-types'
 
 const ProductPrice = ({ price, mrp, compact = false, from = false }) => {
   const hasDiscount = !from && Number.isFinite(price) && Number.isFinite(mrp) && mrp > price
-  const discountPercent = hasDiscount
-    ? ((mrp - price) / mrp * 100).toLocaleString('en-IN', { maximumFractionDigits: 1 })
-    : '0'
+  // Whole percent, matching the card badge, so one product never shows two different discounts.
+  const discountPercent = hasDiscount ? Math.round((mrp - price) / mrp * 100) : 0
 
   if (!Number.isFinite(price)) return <p className='text-sm text-stone-600'>Price unavailable</p>
 

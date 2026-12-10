@@ -1,5 +1,6 @@
 import { useContext } from 'react'
 import { ShopContext } from '../context/ShopContext'
+import { formatRupees } from '../utils/currency'
 
 const CartTotal = () => {
 
@@ -12,11 +13,7 @@ const CartTotal = () => {
     const shippingFee = getShippingAmount(subtotalPaise)
     const total = subtotal === 0 ? 0 : subtotal + shippingFee
     const freeShippingThreshold = siteSettings.shipping.freeShippingThresholdPaise
-    const formatPrice = amount => new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        minimumFractionDigits: 2
-    }).format(amount)
+    const formatPrice = formatRupees
 
   return (
     <div className='w-full'>

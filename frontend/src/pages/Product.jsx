@@ -51,6 +51,20 @@ const detailLabels = {
   blouseStitching: 'Blouse stitching'
 }
 
+// Shoppers scan sizes smallest to largest; anything that is not a standard size keeps its admin order after them.
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL', 'FREE SIZE', 'FREE']
+const sizeRank = variant => {
+  const label = String(Object.values(variant.options || {})[0] || '').trim().toUpperCase()
+  const index = SIZE_ORDER.indexOf(label)
+  if (index >= 0) return index
+  const numeric = Number.parseFloat(label)
+  return Number.isFinite(numeric) ? 100 + numeric : Number.POSITIVE_INFINITY
+}
+const sortVariantsBySize = variants => variants
+  .map((variant, index) => ({ variant, index, rank: sizeRank(variant) }))
+  .sort((a, b) => (a.rank - b.rank) || (a.index - b.index))
+  .map(entry => entry.variant)
+
 const Product = () => {
   const { productId } = useParams()
   const { backendUrl, getProductById, updateQuantity, cartItems, navigate, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
@@ -224,22 +238,13 @@ const Product = () => {
             <ProductPrice price={price} mrp={mrp} />
             <p className='product-price-block__note'>Inclusive of all taxes</p>
           </div>
-          {selectedVariant?.sku && <p className='product-sku'>SKU: {selectedVariant.sku}</p>}
-
-          {product.description && (
-            <details className='product-specifications mt-4' open>
-              <summary>Description <span aria-hidden='true'>＋</span></summary>
-              <p className='product-description mt-3 whitespace-pre-line'>{product.description}</p>
-            </details>
-          )}
-
           {showVariantPicker && (
             <fieldset className='variant-options mt-6'>
               <legend className='text-sm font-semibold text-stone-900'>
                 {Object.keys(product.variants[0].options || {}).join(' / ') || 'Product option'}
               </legend>
               <div className='mt-3 flex flex-wrap gap-2'>
-                {activeVariants.map(variant => {
+                {sortVariantsBySize(activeVariants).map(variant => {
                   const optionLabel = Object.values(variant.options || {}).join(' / ') || variant.sku
                   const available = isVariantAvailable(variant)
                   return (
@@ -321,9 +326,16 @@ const Product = () => {
             </p>
           )}
 
-          {(specifications.length > 0 || product.details?.specifications?.length > 0) && (
+          {product.description && (
             <details className='product-specifications mt-7' open>
-              <summary>Saree details <span aria-hidden='true'>＋</span></summary>
+              <summary>Description <span aria-hidden='true'>＋</span></summary>
+              <p className='product-description mt-3 whitespace-pre-line'>{product.description}</p>
+            </details>
+          )}
+
+          {(specifications.length > 0 || product.details?.specifications?.length > 0) && (
+            <details className={`product-specifications ${product.description ? 'mt-4' : 'mt-7'}`} open>
+              <summary>{product.productType === 'saree' ? 'Saree details' : 'Product details'} <span aria-hidden='true'>＋</span></summary>
               <dl className='mt-3 text-sm'>
                 {specifications.map(([label, value]) => (
                   <div key={label} className='grid grid-cols-[minmax(7rem,0.8fr)_1.2fr] gap-3 py-2.5'>
@@ -357,6 +369,7 @@ const Product = () => {
           </details>
 
           <ProductTrustInfo settings={siteSettings} loaded={Boolean(siteSettingsLoaded)} error={siteSettingsError || ''} />
+          {selectedVariant?.sku && <p className='product-sku mt-5'>SKU: {selectedVariant.sku}</p>}
         </section>
       </div>
 
