@@ -1964,3 +1964,28 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 @media (max-width: 767px) {
   .site-footer::before { height: 150px; opacity: .14; }
 }
+
+/* =====================================================================
+   Responsive pass: header name, tap targets on touch screens
+   ===================================================================== */
+/* Between the small-phone monogram (≤560px) and the tablet header, the full name fits on one line;
+   the legacy 155px cap made it spill past its own box. */
+@media (min-width: 561px) and (max-width: 767px) {
+  .header-main .brand-lockup__name { max-width: none; }
+}
+/* Carousel dots keep their 10px look but get a 24px touch area from a transparent border. */
+.hero-carousel__dots { gap: 0; }
+.hero-carousel__dot { box-sizing: content-box; border: 7px solid transparent; background-clip: padding-box; }
+/* "View all" links keep their underline style; an invisible halo makes them easy to tap. */
+.shop-heading__link { position: relative; }
+.shop-heading__link::after { content: ''; position: absolute; inset: -12px -8px; }
+.newsletter__consent input { flex-shrink: 0; width: 18px; height: 18px; margin-top: 0; }
+.auth-card__switch button { min-height: 40px; padding: 8px 4px; }
+/* Festive campaign cards: grid items with an aspect-ratio do not stretch, so the 250px min-height set
+   their width (~417px) and three cards overflowed the page below ~1300px. Fill the column instead;
+   the height floor still applies. */
+.campaign-grid > .campaign-card { width: 100%; min-width: 0; justify-self: stretch; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .campaign-grid { gap: 12px; }
+  .campaign-grid > .campaign-card { min-height: 220px; }
+}
