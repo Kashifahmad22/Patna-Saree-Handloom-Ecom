@@ -137,6 +137,14 @@ const Footer = () => {
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
           {brand.description && <p className='footer-brand__description'>{brand.description}</p>}
+          {hasLegalDetails && (
+            <p className='footer-legal'>
+              {legal.businessName && <span>Sold by <strong>{legal.businessName}</strong></span>}
+              {legal.gstin && <span>GSTIN: {legal.gstin}</span>}
+              {legal.sellerInformation && <span>{legal.sellerInformation}</span>}
+              {legal.grievanceContact && <span>Grievance contact: {legal.grievanceContact}</span>}
+            </p>
+          )}
           {hasContact && (
             <ul className='footer-contact'>
               {legal.registeredAddress && <li><Icon name='pin' size={16} /><span>{legal.registeredAddress}</span></li>}
@@ -184,19 +192,13 @@ const Footer = () => {
         </FooterSection>
       </div>
 
+      {/* One quiet closing line, part of the footer rather than a separate bar under it. */}
       <div className='footer-bottom'>
-        <div className='footer-bottom__facts'>
-          {hasLegalDetails && (
-            <p className='footer-legal'>
-              {legal.businessName && <span>Seller: {legal.businessName}</span>}
-              {legal.gstin && <span>GSTIN: {legal.gstin}</span>}
-              {legal.sellerInformation && <span>{legal.sellerInformation}</span>}
-              {legal.grievanceContact && <span>Grievance contact: {legal.grievanceContact}</span>}
-            </p>
-          )}
-          {shipping.message && <p className='footer-factual-note'>{shipping.message}</p>}
-        </div>
-        <span className='footer-bottom__copyright'>© {new Date().getFullYear()} {brand.publicName}. All rights reserved.</span>
+        <span className='footer-bottom__ornament' aria-hidden='true' />
+        <p className='footer-bottom__copyright'>
+          © {new Date().getFullYear()} {brand.publicName}. All rights reserved.
+          {shipping.message && <span className='footer-factual-note'> {shipping.message}</span>}
+        </p>
       </div>
       {siteSettingsError && <p role='status' className='footer-settings-notice'>Some store details could not be loaded.</p>}
     </footer>
