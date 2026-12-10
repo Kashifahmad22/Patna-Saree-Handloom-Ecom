@@ -1832,3 +1832,72 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   .product-breadcrumbs__current { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 }
 .product-layout > *, .product-info, .product-breadcrumbs { min-width: 0; max-width: 100%; }
+
+/* =====================================================================
+   Trust ribbon: a running band of store promises (replaces the old trust grid)
+   ===================================================================== */
+.trust-ribbon {
+  position: relative;
+  margin: clamp(44px, 6vw, 76px) 0 0;
+  overflow: hidden;
+  border: 1px solid #f0dce4;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #fff 0%, #fdf2f6 50%, #fff 100%);
+  /* Soft fade at both edges so items glide in and out instead of being cut off. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+}
+.trust-ribbon__track { display: flex; width: max-content; animation: trust-ribbon-run 38s linear infinite; }
+.trust-ribbon:hover .trust-ribbon__track, .trust-ribbon:focus-within .trust-ribbon__track { animation-play-state: paused; }
+.trust-ribbon__set { display: flex; flex-shrink: 0; margin: 0; padding: 0; list-style: none; }
+.trust-ribbon__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: clamp(150px, 15vw, 210px);
+  padding: clamp(18px, 2.4vw, 26px) 12px;
+  text-align: center;
+}
+.trust-ribbon__icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid #f3d3df;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--wine);
+  box-shadow: 0 6px 16px rgba(176, 20, 79, .1);
+}
+.trust-ribbon__label { color: var(--wine-strong); font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+/* The track holds two identical sets: sliding by exactly one set (50%) loops without a jump. Left to right. */
+@keyframes trust-ribbon-run { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@media (max-width: 560px) {
+  .trust-ribbon__item { width: 132px; padding: 16px 8px; gap: 8px; }
+  .trust-ribbon__icon { width: 44px; height: 44px; }
+  .trust-ribbon__label { font-size: 12px; }
+  .trust-ribbon__track { animation-duration: 30s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trust-ribbon { -webkit-mask-image: none; mask-image: none; }
+  .trust-ribbon__track { width: auto; animation: none; justify-content: center; }
+  .trust-ribbon__set { flex-wrap: wrap; justify-content: center; }
+  .trust-ribbon__set[aria-hidden='true'] { display: none; }
+}
+
+.checkout-option__tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e8f6ee;
+  color: #146c3a;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: .04em;
+  vertical-align: middle;
+}
+.trust-ribbon__item { justify-content: flex-start; }

@@ -168,7 +168,7 @@ const Product = () => {
   // A single option with no named attributes (a free-size saree) has nothing to choose, so no selector.
   const showVariantPicker = activeVariants.length > 1 ||
     activeVariants.some(variant => Object.keys(variant.options || {}).length > 0)
-  const perks = siteSettingsLoaded ? trustItems(siteSettings).filter(item => item.icon !== 'loom').slice(0, 3) : []
+  const perks = siteSettingsLoaded ? trustItems(siteSettings).filter(item => item.icon !== 'loom' && item.icon !== 'sparkle').slice(0, 3) : []
   const careInstructions = typeof product.details?.careInstructions === 'string' ? product.details.careInstructions.trim() : ''
   const productPageUrl = `${normaliseSiteUrl(siteSettings.siteUrl) || window.location.origin}/product/${product.slug || product._id}` +
     (selectedVariant?.sku ? `?variant=${encodeURIComponent(selectedVariant.sku)}` : '')

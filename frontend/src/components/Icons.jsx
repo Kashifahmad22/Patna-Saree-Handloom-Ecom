@@ -14,6 +14,7 @@ const paths = {
   arrowRight: <><path d='M5 12h14' /><path d='m13 6 6 6-6 6' /></>,
   star: <path d='m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z' />,
   truck: <><path d='M3 6h11v10H3z' /><path d='M14 10h4l3 3v3h-7' /><circle cx='7' cy='17.5' r='1.8' /><circle cx='17' cy='17.5' r='1.8' /></>,
+  card: <><rect x='2.5' y='5.5' width='19' height='13' rx='2' /><path d='M2.5 10h19' /><path d='M6.5 14.5h4' /></>,
   cash: <><rect x='2.5' y='6' width='19' height='12' rx='1.5' /><circle cx='12' cy='12' r='2.6' /><path d='M6 9.5v5M18 9.5v5' /></>,
   shield: <><path d='M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z' /><path d='m8.8 12 2.2 2.2 4.3-4.4' /></>,
   returns: <><path d='M4 9h12a4 4 0 0 1 0 8H8' /><path d='m7 5-3 4 3 4' /></>,

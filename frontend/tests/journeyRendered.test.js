@@ -657,16 +657,26 @@ const checkoutSettings = prepaidAvailable => ({
   checkout: { ...mods.settings.defaultSiteSettings.checkout, prepaidAvailable }
 })
 
-test('with online payment enabled, COD shows a nudge that switches to Pay online', async () => {
+test('with online payment enabled, Pay online is listed first and selected by default', async () => {
   const container = await mount(withContext({ siteSettings: checkoutSettings(true) }, h(mods.PlaceOrder), ['/place-order']))
+  const radios = [...container.querySelectorAll('input[name="paymentMethod"]')].map(input => input.value)
+  assert.deepEqual(radios, ['Razorpay', 'COD'], 'online payment comes first')
+  assert.equal(container.querySelector('input[value="Razorpay"]').checked, true, 'Pay online is the default')
+  assert.equal(container.querySelector('.checkout-prepaid-nudge'), null)
+  assert.match(text(container), /UPI · Cards · Netbanking/)
+})
+
+test('choosing COD while online payment is enabled shows a nudge that switches back to Pay online', async () => {
+  const container = await mount(withContext({ siteSettings: checkoutSettings(true) }, h(mods.PlaceOrder), ['/place-order']))
+  const cod = container.querySelector('input[value="COD"]')
+  await act(async () => { cod.click() })
+  assert.equal(cod.checked, true)
   const nudge = container.querySelector('.checkout-prepaid-nudge')
   assert.ok(nudge, 'nudge shown while COD is selected')
   assert.match(text(nudge), /nothing to pay when your order arrives/)
-  assert.equal(container.querySelector('input[value="COD"]').checked, true, 'COD stays the default')
   await act(async () => { nudge.querySelector('button').click() })
   assert.equal(container.querySelector('input[value="Razorpay"]').checked, true)
   assert.equal(container.querySelector('.checkout-prepaid-nudge'), null)
-  assert.match(text(container), /UPI · Cards · Netbanking/)
 })
 
 test('without online payment there is no prepaid nudge', async () => {

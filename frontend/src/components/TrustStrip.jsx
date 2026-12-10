@@ -5,41 +5,71 @@ import { getWhatsAppSupportUrl } from '../config/support'
 const rupees = paise => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 
 // Every badge is derived from a store setting that is actually true today; none is a fixed marketing claim.
+// Cash on delivery is deliberately never promoted: the store steers shoppers towards paying online.
+// `label` is the short form used in the scrolling ribbon; `title` and `text` are used on the product and checkout pages.
 export const trustItems = settings => {
   const { checkout = {}, shipping = {}, policies = {}, support = {} } = settings || {}
   const items = []
-  if (checkout.codAvailable) {
-    items.push({ icon: 'cash', title: 'Cash on delivery', text: 'Pay when your order arrives at your door.' })
+  if (checkout.prepaidAvailable) {
+    items.push({ icon: 'card', title: 'Secure online payment', text: 'UPI, cards and netbanking via Razorpay.', label: 'Secure UPI & card payments' })
   }
   if (Number.isSafeInteger(shipping.freeShippingThresholdPaise)) {
-    items.push({ icon: 'truck', title: 'Free shipping', text: `On orders of ${rupees(shipping.freeShippingThresholdPaise)} and above, across India.` })
+    const above = rupees(shipping.freeShippingThresholdPaise)
+    items.push({ icon: 'truck', title: 'Free shipping', text: `On orders of ${above} and above, across India.`, label: `Free shipping above ${above}` })
   } else if (Number.isSafeInteger(shipping.feePaise)) {
-    items.push({ icon: 'truck', title: 'Delivery across India', text: shipping.feePaise === 0 ? 'Free shipping on every order.' : `Flat ${rupees(shipping.feePaise)} shipping per order.` })
-  }
-  if (checkout.prepaidAvailable) {
-    items.push({ icon: 'shield', title: 'Secure online payment', text: 'UPI, cards and netbanking via Razorpay.' })
+    items.push({
+      icon: 'truck',
+      title: 'Delivery across India',
+      text: shipping.feePaise === 0 ? 'Free shipping on every order.' : `Flat ${rupees(shipping.feePaise)} shipping per order.`,
+      label: shipping.feePaise === 0 ? 'Free shipping across India' : 'Delivery across India'
+    })
   }
   if (typeof policies.returns === 'string' && policies.returns.trim()) {
-    items.push({ icon: 'returns', title: 'Returns & exchanges', text: 'See our returns policy for the details.', to: '/returns-policy' })
+    items.push({ icon: 'returns', title: 'Returns & exchanges', text: 'See our returns policy for the details.', to: '/returns-policy', label: 'Returns & exchanges' })
   }
-  if (getWhatsAppSupportUrl(support.whatsapp) || support.phone || support.email) {
-    items.push({ icon: 'chat', title: 'Real people, real help', text: support.businessHours || 'Message us about sizes, fabric or delivery.', to: '/contact' })
+  const whatsapp = getWhatsAppSupportUrl(support.whatsapp)
+  if (whatsapp || support.phone || support.email) {
+    items.push({
+      icon: whatsapp ? 'whatsapp' : 'chat',
+      title: 'Real people, real help',
+      text: support.businessHours || 'Message us about sizes, fabric or delivery.',
+      to: '/contact',
+      label: whatsapp ? 'Styling help on WhatsApp' : 'Real people, real help'
+    })
   }
-  items.push({ icon: 'loom', title: 'Curated weaves', text: 'Fabric, colour and care shown for every piece.' })
-  return items.slice(0, 5)
+  items.push({ icon: 'loom', title: 'Curated weaves', text: 'Fabric, colour and care shown for every piece.', label: 'Curated weaves' })
+  items.push({ icon: 'sparkle', title: 'Festive edits', text: 'Collections chosen for every occasion.', label: 'Festive & wedding edits' })
+  return items.slice(0, 6)
 }
 
+const RibbonSet = ({ items, hidden = false }) => (
+  <ul className='trust-ribbon__set' aria-hidden={hidden || undefined}>
+    {items.map((item, index) => (
+      <li key={`${item.title}-${index}`} className='trust-ribbon__item'>
+        <span className='trust-ribbon__icon'><Icon name={item.icon} size={22} /></span>
+        <span className='trust-ribbon__label'>{item.label}</span>
+      </li>
+    ))}
+  </ul>
+)
+
+RibbonSet.propTypes = {
+  items: PropTypes.arrayOf(PropTypes.object).isRequired,
+  hidden: PropTypes.bool
+}
+
+// A continuously running ribbon, left to right. The set is repeated so the loop never shows a gap;
+// the copies are hidden from screen readers, and the ribbon stands still for anyone who prefers reduced motion.
 const TrustStrip = ({ settings }) => {
   const items = trustItems(settings)
+  // Short lists are repeated inside each set too, so one set is always wider than a desktop screen.
+  const set = items.length < 5 ? [...items, ...items] : items
   return (
-    <section className='trust-strip' aria-label='Shopping with us'>
-      {items.map(item => (
-        <div key={item.title} className='trust-strip__item'>
-          <span className='trust-strip__icon'><Icon name={item.icon} size={22} /></span>
-          <p className='trust-strip__title'>{item.title}</p>
-          <p className='trust-strip__text'>{item.text}</p>
-        </div>
-      ))}
+    <section className='trust-ribbon' aria-label='Shopping with us'>
+      <div className='trust-ribbon__track'>
+        <RibbonSet items={set} />
+        <RibbonSet items={set} hidden />
+      </div>
     </section>
   )
 }

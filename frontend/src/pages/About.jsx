@@ -13,7 +13,7 @@ const About = () => {
   const promises = [
     { icon: 'loom', title: 'Details you can trust', text: 'Photographs, prices, specifications and availability come straight from our live catalogue.' },
     hasSupport && { icon: 'chat', title: 'Help when you need it', text: 'Questions about a drape, a colour or an order? Our team is a message away.' },
-    checkout.codAvailable && { icon: 'cash', title: 'Cash on delivery', text: 'Available at checkout, so you can pay when your order arrives.' }
+    checkout.prepaidAvailable && { icon: 'card', title: 'Secure online payment', text: 'Pay with UPI, cards or netbanking through Razorpay, and nothing is due when your order arrives.' }
   ].filter(Boolean)
 
   return (
