@@ -1908,25 +1908,8 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .product-trust dt, .product-trust dd { line-height: 1.6; }
 
 /* =====================================================================
-   Footer: Madhubani frieze and a closing line that belongs to the footer
+   Footer: seller details in the brand column and a closing line that belongs to the footer
    ===================================================================== */
-.site-footer .madhubani-art--footer {
-  width: min(100%, 1320px);
-  height: auto;
-  aspect-ratio: 6 / 1;
-  margin: clamp(26px, 3.5vw, 40px) auto 0;
-  color: #b98a4e;
-  opacity: 1;
-}
-/* The frieze settles in with a gentle fade and rise instead of the old line-draw, which left fills floating. */
-.site-footer .madhubani-art__frame,
-.site-footer .madhubani-art__motifs { animation: madhubani-settle .9s var(--ease-out, ease) both; }
-.site-footer .madhubani-art__motifs { animation-delay: .12s; }
-@keyframes madhubani-settle { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) {
-  .site-footer .madhubani-art__frame, .site-footer .madhubani-art__motifs { animation: none; }
-}
-
 .site-footer .footer-brand .footer-legal {
   display: flex;
   flex-direction: column;
@@ -1960,29 +1943,24 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .site-footer .footer-bottom__copyright { margin: 0; color: var(--muted); font-size: 12.5px; white-space: normal; }
 @media (max-width: 767px) {
   .site-footer .footer-bottom { align-items: center; padding-top: 18px; }
-  .site-footer .madhubani-art--footer { aspect-ratio: 4.2 / 1; }
 }
-.site-footer .madhubani-art--footer { width: min(100%, 1120px); }
 
-/* Madhubani bride: an original painting that sits softly behind the footer links, fading into the page. */
+/* Folk-art border: figures, flowering plants and the paisley band sit softly along the foot of the footer. */
 .site-footer.site-footer { position: relative; isolation: isolate; overflow: hidden; }
 .site-footer::before {
   content: '';
   position: absolute;
-  right: max(-40px, calc((100vw - 1320px) / 2 - 120px));
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: -1;
-  width: clamp(300px, 40vw, 600px);
-  aspect-ratio: 1;
-  background: url('/art/footer-muse.svg') right bottom / contain no-repeat;
-  opacity: .16;
+  height: clamp(170px, 19vw, 290px);
+  background: url('/art/footer-folk-border.webp') center bottom / auto 100% repeat-x;
+  opacity: .17;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent 95%), linear-gradient(to top, #000 55%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to left, #000 35%, transparent 95%), linear-gradient(to top, #000 55%, transparent 100%);
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 45%, transparent 100%);
 }
 @media (max-width: 767px) {
-  .site-footer::before { right: -70px; width: 300px; opacity: .1; }
+  .site-footer::before { height: 150px; opacity: .14; }
 }
-.site-footer::before { opacity: .12; right: max(-110px, calc((100vw - 1320px) / 2 - 190px)); }
