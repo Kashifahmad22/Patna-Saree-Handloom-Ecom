@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import axios from 'axios'
 import { availableQuantity, isVariantAvailable } from "../utils/productDisplay";
 import { defaultSiteSettings } from "../config/siteSettings";
+import { tidySiteSettings } from "../utils/contactDisplay";
 import { clearGuestCart, loadGuestCart, mergeCarts, reconcileGuestCart, saveGuestCart } from "../utils/guestCart";
 
 export const ShopContext = createContext();
@@ -215,7 +216,7 @@ const ShopContextProvider = (props) => {
             if (!response.data.success || !response.data.settings) {
                 throw new Error(response.data.message || 'Unable to load storefront information.');
             }
-            setSiteSettings({ ...defaultSiteSettings, ...response.data.settings });
+            setSiteSettings(tidySiteSettings({ ...defaultSiteSettings, ...response.data.settings }));
             setSiteSettingsLoaded(true);
         } catch (error) {
             setSiteSettingsError(error.response?.data?.message || error.message ||
