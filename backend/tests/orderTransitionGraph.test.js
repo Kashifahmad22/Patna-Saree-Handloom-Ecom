@@ -14,11 +14,13 @@ const EXPECTED = {
     Processing: ["Packing", "Packed", "Cancelled"],
     Packing: ["Packed", "Cancelled"],
     Packed: ["Shipped", "Cancelled"],
-    Shipped: ["Out for delivery"],
-    "Out for delivery": ["Delivered"],
+    Shipped: ["Out for delivery", "Delivery Failed"],
+    "Out for delivery": ["Delivered", "Delivery Failed"],
+    "Delivery Failed": ["Out for delivery", "Returned"],
     Delivered: ["Return Requested"],
     "Return Requested": ["Return Approved", "Delivered"],
-    "Return Approved": [],
+    "Return Approved": ["Returned"],
+    Returned: [],
     Cancelled: []
 };
 
@@ -86,7 +88,7 @@ test("return flow is Delivered -> Return Requested -> Return Approved, and termi
     assert.equal(isValidFulfillmentTransition("Return Requested", "Return Approved"), true);
     assert.equal(isValidFulfillmentTransition("Return Requested", "Delivered"), true);
     assert.equal(isValidFulfillmentTransition("Packed", "Return Requested"), false);
-    for (const terminal of ["Return Approved", "Cancelled"]) {
+    for (const terminal of ["Returned", "Cancelled"]) {
         for (const to of FULFILLMENT_STATUSES.filter(status => status !== terminal)) {
             assert.equal(isValidFulfillmentTransition(terminal, to), false, `${terminal} -> ${to}`);
         }

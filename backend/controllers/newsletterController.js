@@ -76,7 +76,7 @@ export const adminUpdateSubscriber = async (req, res) => {
         if (!["subscribed", "unsubscribed"].includes(status)) {
             return res.status(400).json({ success: false, message: "Status must be subscribed or unsubscribed." });
         }
-        const updated = await subscriberModel.findByIdAndUpdate(req.params.id, { $set: { status } }, { new: true }).lean();
+        const updated = await subscriberModel.findByIdAndUpdate(req.params.id, { $set: { status } }, { returnDocument: "after" }).lean();
         if (!updated) return res.status(404).json({ success: false, message: "Subscriber not found." });
         return res.json({ success: true });
     } catch (error) {

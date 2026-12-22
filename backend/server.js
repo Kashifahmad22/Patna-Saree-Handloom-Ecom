@@ -18,6 +18,7 @@ import newsletterRouter from './routes/newsletterRoute.js'
 import { releaseExpiredRazorpayReservations } from './controllers/razorpayController.js'
 import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
+import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
 import { WEBHOOK_PATH, createGeneralApiLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
@@ -34,6 +35,9 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
     throw new Error("JWT_SECRET must be configured with at least 32 characters.");
 }
 if (process.env.NODE_ENV === 'production') {
+    if (isRazorpayConfigured() && !isRazorpayLive()) {
+        console.warn('Razorpay is in TEST mode in production: customers can check out online without paying real money.')
+    }
     const requiredProductionSettings = [
         'MONGODB_URI',
         'CLOUDINARY_NAME',

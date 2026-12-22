@@ -95,7 +95,7 @@ const Login = () => {
         </div>
         {signingIn && (
           <p className='auth-card__help'>
-            Forgot your password? <Link to='/contact'>Contact us</Link> and we will help you reset it.
+            <Link to='/forgot-password'>Forgot your password?</Link>
           </p>
         )}
         <button disabled={submitting} className='auth-card__submit'>

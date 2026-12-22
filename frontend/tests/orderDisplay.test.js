@@ -56,3 +56,15 @@ test('dates and addresses are formatted without placeholders', () => {
     ['Asha Rao', '1 MG Road', 'Patna, Bihar, 800001', 'India', 'Phone: 9876543210'])
   assert.deepEqual(addressLines(null), [])
 })
+
+test('a COD order that will not be delivered no longer says to pay on arrival', () => {
+  for (const status of ['Cancelled', 'Returned']) {
+    assert.equal(paymentStatusLabel({ paymentStatus: 'cod_pending', status }), 'Cash on delivery – nothing to pay')
+  }
+  assert.match(paymentStatusLabel({ paymentStatus: 'cod_pending', status: 'Shipped' }), /pay when your order arrives/)
+})
+
+test('fulfilment labels explain failed delivery to the customer', () => {
+  assert.equal(fulfilmentLabel({ paymentMethod: 'COD', status: 'Delivery Failed' }), 'Delivery unsuccessful')
+  assert.equal(fulfilmentLabel({ paymentMethod: 'COD', status: 'Returned' }), 'Returned to seller')
+})

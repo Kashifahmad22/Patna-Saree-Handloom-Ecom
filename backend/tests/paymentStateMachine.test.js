@@ -185,11 +185,12 @@ const replayCreate = async () => {
     return res;
 };
 
-const cancel = async () => {
+const setStatus = async (status, extra = {}) => {
     const res = jsonResponse();
-    await updateStatus({ body: { orderId: ORDER_ID, status: "Cancelled" } }, res);
+    await updateStatus({ body: { orderId: ORDER_ID, status, ...extra } }, res);
     return res;
 };
+const cancel = () => setStatus("Cancelled");
 
 const review = async (action, reason = "Checked with the customer") => {
     const res = jsonResponse();
@@ -533,6 +534,7 @@ test("cancellation racing with capture: capture first blocks the cancellation an
     const res = await cancel();
     assert.equal(res.statusCode, 409);
     assert.equal(res.body.code, "PAID_ORDER_REQUIRES_REFUND");
+    assert.match(res.body.message, /refund .*in full.*then cancel/i);
     assert.equal(order.status, "Order Placed");
     assert.equal(order.paymentStatus, "paid");
     assert.deepEqual(variants.v1, { stockOnHand: 3, reserved: 0, active: true });
@@ -766,4 +768,81 @@ test("getPaymentBlock covers every non-payable state with a stable code", () => 
     assert.equal(code({ reservationExpiresAt: PAST() }), "PAYMENT_WINDOW_EXPIRED");
     assert.equal(code({ paymentStatus: "failed", reservationHeld: false }), "PAYMENT_RESERVATION_RELEASED");
     assert.equal(getPaymentBlock(makeOrder({ paymentStatus: "failed", reservationHeld: false }), { allowReacquire: true }), null);
+});
+
+// Stock after a refund, a refused parcel or a return
+const refundedOrder = overrides => makeOrder({ paymentStatus: "refunded", reservationHeld: false, refundedPaise: 250000, ...overrides });
+const shippedCod = overrides => makeOrder({
+    paymentMethod: "COD", paymentStatus: "cod_pending", status: "Out for delivery", reservationHeld: false,
+    razorpayOrderId: undefined, shipping: { courierName: "DTDC", trackingNumber: "A1" }, ...overrides
+});
+const sold = () => { variants.v1 = { stockOnHand: 3, reserved: 0, active: true }; };
+
+test("cancelling a refunded order puts the sold stock back exactly once", async () => {
+    sold();
+    order = refundedOrder();
+    assert.equal((await cancel()).statusCode, 200);
+    assert.equal(variants.v1.stockOnHand, 5);
+    assert.equal((await cancel()).statusCode, 200);
+    assert.equal(variants.v1.stockOnHand, 5, "a repeated cancel is a no-op");
+});
+
+test("cancelling a refunded order whose stock was never deducted does not invent stock", async () => {
+    sold();
+    order = refundedOrder({ fulfillmentHold: true, paymentReviewRequired: true, paymentReviewReason: "stock_unavailable" });
+    assert.equal((await cancel()).statusCode, 200);
+    assert.equal(variants.v1.stockOnHand, 3);
+});
+
+test("a refused COD parcel goes Delivery Failed then Returned, restocking only when it is back", async () => {
+    sold();
+    order = shippedCod();
+    assert.equal((await setStatus("Delivery Failed")).statusCode, 200);
+    assert.equal(variants.v1.stockOnHand, 3, "the parcel is still with the courier");
+    assert.equal((await setStatus("Returned")).statusCode, 200);
+    assert.equal(order.status, "Returned");
+    assert.equal(variants.v1.stockOnHand, 5);
+    await setStatus("Returned");
+    assert.equal(variants.v1.stockOnHand, 5);
+});
+
+test("a refunded prepaid parcel that could not be delivered can still be returned to stock", async () => {
+    sold();
+    order = refundedOrder({ status: "Shipped" });
+    assert.equal((await setStatus("Delivery Failed")).statusCode, 200);
+    assert.equal((await setStatus("Returned")).statusCode, 200);
+    assert.equal(variants.v1.stockOnHand, 5);
+});
+
+test("an approved return restocks on receipt, not on approval", async () => {
+    sold();
+    order = shippedCod({ status: "Return Requested", paymentStatus: "paid" });
+    await setStatus("Return Approved");
+    assert.equal(variants.v1.stockOnHand, 3);
+    await setStatus("Returned");
+    assert.equal(variants.v1.stockOnHand, 5);
+});
+
+test("a damaged return can be recorded without going back on sale", async () => {
+    sold();
+    order = shippedCod({ status: "Return Approved" });
+    assert.equal((await setStatus("Returned", { restock: false })).statusCode, 200);
+    assert.equal(order.status, "Returned");
+    assert.equal(variants.v1.stockOnHand, 3);
+    assert.match(order.statusHistory.at(-1).note, /not returned to stock/i);
+});
+
+test("a non-boolean restock choice is rejected", async () => {
+    sold();
+    order = shippedCod({ status: "Return Approved" });
+    assert.equal((await setStatus("Returned", { restock: "false" })).statusCode, 400);
+    assert.equal(order.status, "Return Approved");
+});
+
+test("a return whose variant no longer exists fails clearly and changes nothing", async () => {
+    order = shippedCod({ status: "Return Approved", items: [{ variantId: "gone", productId: "p1", quantity: 1 }] });
+    const res = await setStatus("Returned");
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.code, "STOCK_NOT_RESTORED");
+    assert.equal(order.status, "Return Approved");
 });

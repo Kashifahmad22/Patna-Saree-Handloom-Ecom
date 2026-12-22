@@ -192,7 +192,7 @@ const Orders = () => {
               <ol className='mt-2 grid gap-1 border-l-2 border-amber-700 pl-4'>
                 {order.timeline.filter(entry => entry.kind === 'fulfilment').map((entry, index) => (
                   <li key={index}>
-                    {entry.status}
+                    {fulfilmentLabel({ status: entry.status })}
                     {entry.at && <span className='text-stone-500'> · {new Date(entry.at).toLocaleString('en-IN')}</span>}
                   </li>
                 ))}

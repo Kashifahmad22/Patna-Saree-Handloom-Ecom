@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { FULFILMENT_STATUSES, canChangeStatus, needsRestockChoice } from '../src/utils/orderStatus.js'
+import { FULFILLMENT_STATUSES as BACKEND_STATUSES } from '../../backend/utils/orderFulfillment.js'
+
+test('the status control follows what the server allows, including unpaid and refunded online orders', () => {
+  assert.equal(canChangeStatus({ paymentMethod: 'Razorpay', paymentStatus: 'pending', status: 'Order Placed', allowedStatuses: ['Order Placed', 'Cancelled'] }), true)
+  assert.equal(canChangeStatus({ paymentMethod: 'Razorpay', paymentStatus: 'refunded', status: 'Packed', allowedStatuses: ['Packed', 'Cancelled'] }), true)
+  assert.equal(canChangeStatus({ status: 'Cancelled', allowedStatuses: ['Cancelled'] }), false)
+  assert.equal(canChangeStatus({ status: 'Order Placed' }), false)
+})
+
+test('only receiving a parcel back asks what to do with the stock', () => {
+  assert.equal(needsRestockChoice('Returned'), true)
+  assert.equal(needsRestockChoice('Return Approved'), false)
+  assert.equal(needsRestockChoice('Cancelled'), false)
+})
+
+test('the status filter offers every status the server can store', () => {
+  assert.deepEqual([...FULFILMENT_STATUSES].sort(), [...BACKEND_STATUSES].sort())
+})

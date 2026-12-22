@@ -457,9 +457,8 @@ const Settings = ({ token }) => {
             }))} />
         </label>
         <div className='rounded bg-amber-50 p-3 text-sm text-gray-700'>
-          Checkout capabilities are fixed to the current backend: cash on delivery is available;
-          prepaid payment and online PIN-code serviceability checks are not enabled. Changing shipping
-          copy or rates does not enable those integrations.
+          Cash on delivery is always available. Online payment and PIN-code checks are switched on by the
+          server configuration, not on this page; changing shipping copy or rates does not enable them.
         </div>
       </section>
 

@@ -33,3 +33,21 @@ export const deductAvailableStock = async (items, session) => {
     }
     return true;
 };
+
+// Puts the units of a finished order back on hand. Callers run it in the same transaction as the move to a
+// terminal status (Cancelled or Returned), which is what makes it happen once.
+export const restoreDeductedStock = async (items, session) => {
+    for (const item of items) {
+        const result = await productVariantModel.updateOne(
+            { _id: item.variantId },
+            { $inc: { stockOnHand: item.quantity } },
+            { session }
+        );
+        if (result.modifiedCount !== 1) {
+            throw Object.assign(
+                new Error(`Stock could not be restored for ${item.name || "an item"} because its product option no longer exists.`),
+                { status: 409, code: "STOCK_NOT_RESTORED" }
+            );
+        }
+    }
+};

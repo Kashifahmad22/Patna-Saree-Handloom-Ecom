@@ -1,6 +1,6 @@
 # Backend catalogue and checkout
 
-The backend is an Express API backed by MongoDB/Mongoose. Checkout supports COD and optional Razorpay **test mode**. Live Razorpay credentials are deliberately rejected; online payment remains unavailable until complete test-mode configuration is present.
+The backend is an Express API backed by MongoDB/Mongoose. Checkout supports COD and optional Razorpay payments in **test** or **live** mode. Online payment stays unavailable until the configuration is complete and the mode matches the key.
 
 ## Required configuration
 
@@ -15,10 +15,10 @@ Configure these values in the backend deployment environment; never put server s
 - `ADMIN_EMAIL`
 - `ADMIN_PASSWORD_HASH` (bcrypt hash, cost 10-15; production refuses to start without it. The plaintext `ADMIN_PASSWORD` variable is no longer read and should be deleted.)
 - `TRUST_PROXY_HOPS` (**required in production**, integer 0-5; the server refuses to start without it. Optional in development, default 0. See below)
-- `RAZORPAY_MODE=test`
-- `RAZORPAY_KEY_ID` (test key ID beginning with `rzp_test_`)
+- `RAZORPAY_MODE` (`test` or `live`)
+- `RAZORPAY_KEY_ID` (`rzp_test_…` for test, `rzp_live_…` for live; a mismatch with the mode disables online payment)
 - `RAZORPAY_KEY_SECRET` (server only)
-- `RAZORPAY_WEBHOOK_SECRET` (server only; configure the same value in the Razorpay test-mode webhook)
+- `RAZORPAY_WEBHOOK_SECRET` (server only; configure the same value in the Razorpay webhook of the same mode)
 
 ### Admin password hash
 
@@ -29,6 +29,10 @@ npm run hash:admin-password
 ```
 
 Store the printed value as `ADMIN_PASSWORD_HASH`. In a local `.env` file wrap it in single quotes because it contains `$`. Admin sign-in allows 5 failed attempts per client IP per 15 minutes; the limit expires on its own, so there is no permanent lockout. Counters are held in memory, which is appropriate for a single instance.
+
+### Customer password reset
+
+`POST /api/user/forgot-password` emails a single-use link that expires after 30 minutes; only a hash of its token is stored. The reply is the same whether or not the account exists, and one email is sent per account every two minutes. `POST /api/user/reset-password` sets the password and signs out every existing session. Both need `SMTP_HOST` and `EMAIL_FROM`; without them customers are asked to contact the shop. The link uses `SITE_URL`. Render free web services block outbound ports 25, 465 and 587, so sending email from Render through those ports needs a paid instance.
 
 ### Proxy trust and rate limiting
 
@@ -48,13 +52,20 @@ Order placement uses MongoDB transactions to make inventory decrement and order 
 
 Prepaid checkout also requires MongoDB transactions. The backend reserves available SKU inventory for 15 minutes, creates the provider order using the server-calculated INR total, and confirms only captured payments with a verified checkout signature and a server-side payment lookup. Authorized payments are not treated as paid. Duplicate webhook events are deduplicated by provider event ID; payment capture and order-paid events are handled idempotently. A captured payment after its reservation has expired is put on fulfilment hold for manual review and must not be dispatched.
 
-Configure a Razorpay webhook in **test mode** for `payment.authorized`, `payment.failed`, `payment.captured`, and `order.paid`, targeting `/api/order/razorpay/webhook`. Keep automatic capture enabled in the Razorpay dashboard. COD remains available independently. Never place payment secrets in a `VITE_` variable or expose them to the browser. Do not configure live credentials in this phase.
+Configure a Razorpay webhook (test and live mode each have their own) for `payment.authorized`, `payment.failed`, `payment.captured`, `order.paid`, `refund.created`, `refund.processed`, and `refund.failed`, targeting `/api/order/razorpay/webhook`. Keep automatic capture enabled in the Razorpay dashboard. COD remains available independently. Never place payment secrets in a `VITE_` variable or expose them to the browser.
 
-The storefront requests a provider order from the authenticated backend and receives only the public test key ID, server-calculated paise amount, provider order ID, and delivery prefill. The browser callback is not treated as proof of payment: the backend verifies the callback signature and fetches the payment from Razorpay before confirming it. Captured-payment webhooks use the raw request body and are deduplicated by event ID. Failed payment attempts are recorded (`paymentStatus: failed`) but never release stock or extend the deadline: the customer may keep paying inside the same Razorpay order until the original reservation expires. Only the expiry sweeper releases an expired reservation. Retrying a failed order keeps the existing reservation; if it was already released, the retry re-reserves every SKU atomically (or fails with `INSUFFICIENT_STOCK`) and starts a fresh window. Payment and fulfilment states are visible in customer and admin order lists. See "Prepaid payment state machine" below.
+The storefront requests a provider order from the authenticated backend and receives only the public key ID, server-calculated paise amount, provider order ID, and delivery prefill. The browser callback is not treated as proof of payment: the backend verifies the callback signature and fetches the payment from Razorpay before confirming it. Captured-payment webhooks use the raw request body and are deduplicated by event ID. Failed payment attempts are recorded (`paymentStatus: failed`) but never release stock or extend the deadline: the customer may keep paying inside the same Razorpay order until the original reservation expires. Only the expiry sweeper releases an expired reservation. Retrying a failed order keeps the existing reservation; if it was already released, the retry re-reserves every SKU atomically (or fails with `INSUFFICIENT_STOCK`) and starts a fresh window. Payment and fulfilment states are visible in customer and admin order lists. See "Prepaid payment state machine" below.
 
-Use this flow only on a non-production test deployment with Razorpay test credentials. Confirm automatic capture and webhook delivery there, then verify successful, failed, duplicate, and late-capture handling without using live keys. The application intentionally rejects live-mode credentials; no production payment launch or real-charge test is supported by this phase. Adding the payment fields is additive, and existing orders remain readable without a data migration.
+### Going live with Razorpay
 
-Admins can manage manual fulfilment from the Orders page. Order transitions are validated server-side; Razorpay orders must be captured and not on review hold before processing or dispatch. Courier name and tracking number are required before marking an order shipped; a supplied tracking link must use HTTPS. Cancelling an unpaid prepaid order releases its reservation and closes it for payment. A paid prepaid cancellation is permitted only for an order already on a stock-not-deducted review hold; it takes no stock, is flagged for review and is never marked refunded. Otherwise it is blocked with `PAID_ORDER_REQUIRES_REFUND` until a refund workflow exists. COD cancellation before dispatch restores stock transactionally. Customer order history displays the supplied tracking details. Email or WhatsApp notifications are not configured and are not claimed as sent.
+1. With test keys, confirm automatic capture and webhook delivery, then try a successful, a failed and a refunded payment.
+2. In the Razorpay dashboard switch to live mode, create live keys and a live webhook with its own secret.
+3. On the server set `RAZORPAY_MODE=live` and replace all three Razorpay values together, then restart.
+4. Place one small real order and refund it from the admin Orders page.
+
+Settle, refund or cancel test-mode orders before switching: live keys cannot see test payments. Test mode in production logs a startup warning, because customers can then complete checkout without paying, and the dashboard readiness item stays open until live mode is active. Adding the payment fields is additive, and existing orders remain readable without a data migration.
+
+Admins can manage manual fulfilment from the Orders page. Order transitions are validated server-side; Razorpay orders must be captured and not on review hold before processing or dispatch. Courier name and tracking number are required before marking an order shipped; a supplied tracking link must use HTTPS. Cancelling an unpaid prepaid order releases its reservation and closes it for payment. A paid prepaid cancellation is permitted only for an order already on a stock-not-deducted review hold; it takes no stock, is flagged for review and is never marked refunded. Otherwise it is blocked with `PAID_ORDER_REQUIRES_REFUND`: refund the payment in full first, then cancel; cancelling a refunded order restores its stock. COD cancellation before dispatch also restores stock. Both happen in the same transaction as the status change. Customer order history displays the supplied tracking details. Email or WhatsApp notifications are not configured and are not claimed as sent.
 
 `GET /health` reports `200` only when the MongoDB connection is ready and `503` otherwise. The backend waits for MongoDB before opening its HTTP listener. Set `PORT` to the port assigned by the hosting platform; local development defaults to `4000`.
 
@@ -68,7 +79,7 @@ The singleton storefront settings document is created on the first successful ad
 - `GET /api/storefront/admin` â€” authenticated admin read of the same editable settings.
 - `PUT /api/storefront/admin` â€” authenticated admin update; validates content, links and field lengths.
 
-All admin routes require the existing admin token header. Public responses are explicitly allow-listed. Checkout capability is server-defined: COD is enabled, and prepaid availability is true only when complete Razorpay test-mode configuration is present; storefront settings cannot enable payment or shipping integrations. The configured shipping fee and optional threshold are public for cart previews and are always recalculated by the order API.
+All admin routes require the existing admin token header. Public responses are explicitly allow-listed. Checkout capability is server-defined: COD is enabled, and prepaid availability is true only when the Razorpay configuration is complete; storefront settings cannot enable payment or shipping integrations. The configured shipping fee and optional threshold are public for cart previews and are always recalculated by the order API.
 
 Product types `suit`, `suit-set`, and `dress` were added to the existing type enum. This is additive and requires no data migration; existing product records and SKU inventory are unchanged.
 
@@ -108,7 +119,8 @@ Legal fulfilment transitions are enforced server-side in `utils/orderFulfillment
 (`Processing` and `Packing` are optional steps; `Packing` must go through `Packed` before `Shipped`.
 `Return Requested â†’ Delivered` is allowed if the request is rejected). Cancellation is only possible before dispatch
 (`Order Placed`, `Processing`, `Packing`, `Packed`); `Shipped`, `Out for delivery` and `Delivered` orders cannot be cancelled.
-`Cancelled` and `Return Approved` are terminal. Prepaid orders cannot enter a physical status until payment is verified
+`Shipped` and `Out for delivery` can move to `Delivery Failed` (refused or undeliverable), which goes back to `Out for delivery` or on to
+`Returned`. `Return Approved` also ends in `Returned`. `Cancelled` and `Returned` are terminal. Prepaid orders cannot enter a physical status until payment is verified
 and not on review hold.
 `Shipped` never becomes `Delivered` automatically, and `Shipped` requires courier and tracking details.
 Every change is appended to `order.statusHistory` with a timestamp and actor (`admin`, `customer` or `system`; the admin
@@ -121,7 +133,8 @@ API has a single shared admin role, so individual admins are not distinguished).
   total. See *Refunds and reconciliation* below. **Subscribe the Razorpay webhook to `refund.created`, `refund.processed`
   and `refund.failed`** (a dashboard setting this code does not change).
 - There is no customer self-service return flow: the return window and eligibility are business decisions. Admins can set
-  `Return Requested` / `Return Approved`. Approving a return does not restore stock automatically.
+  `Return Requested` / `Return Approved`. Stock is restored when the parcel is
+  marked `Returned`, not on approval; `restock: false` on `POST /api/order/status` records a damaged parcel without restocking.
 
 ### Prepaid payment state machine
 

@@ -8,7 +8,7 @@ import {
     verifyCheckoutSignature,
     verifyWebhookSignature
 } from "../utils/paymentSecurity.js";
-import { getRazorpayTestConfig, isRazorpayTestConfigured } from "../utils/razorpayConfig.js";
+import { getRazorpayConfig, isRazorpayConfigured, isRazorpayLive } from "../utils/razorpayConfig.js";
 
 const sign = (message, secret) => createHmac("sha256", secret).update(message).digest("hex");
 
@@ -57,20 +57,37 @@ test("validates authorization and failure webhooks against the matching order an
     assert.equal(validateWebhookPayment({ ...failed, currency: "USD" }, order, "payment.failed"), false);
 });
 
-test("requires a UUID idempotency key and complete test-only payment configuration", () => {
+test("requires a UUID idempotency key", () => {
     assert.equal(isValidIdempotencyKey("550e8400-e29b-41d4-a716-446655440000"), true);
     assert.equal(isValidIdempotencyKey("not-a-key"), false);
-    assert.equal(isRazorpayTestConfigured({
-        RAZORPAY_MODE: "test",
-        RAZORPAY_KEY_ID: "rzp_test_public",
-        RAZORPAY_KEY_SECRET: "server-secret",
-        RAZORPAY_WEBHOOK_SECRET: "webhook-secret"
-    }), true);
-    assert.equal(isRazorpayTestConfigured({
-        RAZORPAY_MODE: "live",
-        RAZORPAY_KEY_ID: "rzp_live_public",
-        RAZORPAY_KEY_SECRET: "server-secret",
-        RAZORPAY_WEBHOOK_SECRET: "webhook-secret"
-    }), false);
-    assert.equal(getRazorpayTestConfig({ RAZORPAY_MODE: "test" }), null);
+});
+
+const razorpayEnv = (mode, keyId, rest = {}) => ({
+    RAZORPAY_MODE: mode, RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: "server-secret", RAZORPAY_WEBHOOK_SECRET: "webhook-secret", ...rest
+});
+
+test("accepts test and live Razorpay keys when the declared mode matches the key", () => {
+    assert.equal(getRazorpayConfig(razorpayEnv("test", "rzp_test_public")).mode, "test");
+    assert.equal(getRazorpayConfig(razorpayEnv("live", "rzp_live_public")).mode, "live");
+    assert.equal(isRazorpayConfigured(razorpayEnv("live", "rzp_live_public")), true);
+});
+
+test("rejects a mode that does not match the key, or an unknown mode", () => {
+    assert.equal(getRazorpayConfig(razorpayEnv("test", "rzp_live_public")), null);
+    assert.equal(getRazorpayConfig(razorpayEnv("live", "rzp_test_public")), null);
+    assert.equal(getRazorpayConfig(razorpayEnv(undefined, "rzp_live_public")), null);
+    assert.equal(getRazorpayConfig(razorpayEnv("constructor", "rzp_live_public")), null);
+});
+
+test("requires every Razorpay secret in both modes", () => {
+    for (const [mode, key] of [["test", "rzp_test_public"], ["live", "rzp_live_public"]]) {
+        for (const name of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"]) {
+            assert.equal(getRazorpayConfig(razorpayEnv(mode, key, { [name]: " " })), null, `${mode} ${name}`);
+        }
+    }
+});
+
+test("only live mode counts as taking real payments", () => {
+    assert.equal(isRazorpayLive(razorpayEnv("live", "rzp_live_public")), true);
+    assert.equal(isRazorpayLive(razorpayEnv("test", "rzp_test_public")), false);
 });

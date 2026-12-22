@@ -4,6 +4,8 @@ Disallow: /cart
 Disallow: /place-order
 Disallow: /orders
 Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
 Disallow: /verify
 
 # Update this absolute URL when the custom domain is connected.

@@ -68,7 +68,7 @@ export const createMongoNotificationStore = (Model = notificationEventModel) => 
     listForOrder: orderId => Model.find({ orderId }).sort({ createdAt: 1 }).lean()
 });
 
-const loadSettings = async () => {
+export const loadSettings = async () => {
     const settings = await storefrontSettingsModel.findOne({ key: "primary" }).lean().catch(() => null);
     return {
         brandName: settings?.brand?.publicName || undefined,
@@ -77,11 +77,13 @@ const loadSettings = async () => {
     };
 };
 
+export const emailProvider = createEmailProvider();
+
 export const notifications = createNotificationService({
     store: createMongoNotificationStore(),
     loadOrder: id => orderModel.findById(id).lean(),
     loadSettings,
-    email: createEmailProvider(),
+    email: emailProvider,
     whatsapp: createWhatsappProvider()
 });
 

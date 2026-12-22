@@ -49,6 +49,8 @@ const STATIC_TITLES = (brandName) => ({
   '/place-order': `Checkout | ${brandName}`,
   '/orders': `Your Orders | ${brandName}`,
   '/login': `Sign in | ${brandName}`,
+  '/forgot-password': `Reset your password | ${brandName}`,
+  '/reset-password': `Choose a new password | ${brandName}`,
   '/wishlist': `Wishlist | ${brandName}`,
   '/verify': `Online Payment Unavailable | ${brandName}`
 })

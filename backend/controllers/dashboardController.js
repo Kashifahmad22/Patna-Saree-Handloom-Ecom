@@ -5,16 +5,16 @@ import reviewModel from "../models/reviewModel.js";
 import userModel from "../models/userModel.js";
 import subscriberModel from "../models/subscriberModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
-import { isRazorpayTestConfigured } from "../utils/razorpayConfig.js";
+import { isRazorpayLive } from "../utils/razorpayConfig.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const OPEN_FULFILMENT = ["Order Placed", "Processing", "Packing", "Packed"];
-const IN_TRANSIT = ["Shipped", "Out for delivery"];
+const IN_TRANSIT = ["Shipped", "Out for delivery", "Delivery Failed"];
 
-// An order counts as a sale when it is not cancelled and is either cash on delivery or a confirmed online payment.
+// An order counts as a sale when it is not cancelled or returned and is either cash on delivery or a confirmed online payment.
 // Prepaid orders that are still pending, failed or expired never became sales.
 export const SALE_MATCH = {
-    status: { $ne: "Cancelled" },
+    status: { $nin: ["Cancelled", "Returned"] },
     paymentStatus: { $in: ["cod_pending", "authorized", "paid", "refunded"] }
 };
 
@@ -51,7 +51,7 @@ const readinessChecklist = ({ settings, publishedProducts, razorpayReady }) => {
         { key: "support-email", label: "Add a support email", done: Boolean(support.email), link: "/settings#support" },
         { key: "legal", label: "Add registered address and GSTIN", done: Boolean(legal.registeredAddress && legal.gstin), link: "/settings#legal" },
         { key: "hero", label: "Upload homepage banner slides", done: (settings?.heroSlides || []).length > 0, link: "/settings#hero" },
-        { key: "payments", label: "Connect Razorpay for online payments", done: razorpayReady, link: null }
+        { key: "payments", label: "Take real online payments (Razorpay live mode)", done: razorpayReady, link: null }
     ];
 };
 
@@ -187,7 +187,7 @@ export const getDashboard = async (req, res) => {
                 date: order.date
             })),
             readiness: readinessChecklist({
-                settings, publishedProducts: products.published || 0, razorpayReady: isRazorpayTestConfigured()
+                settings, publishedProducts: products.published || 0, razorpayReady: isRazorpayLive()
             })
         });
     } catch (error) {

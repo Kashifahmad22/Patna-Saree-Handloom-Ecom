@@ -26,7 +26,7 @@ import {
     validateDeliveryAddress,
     whatsappConsentFields
 } from "../utils/orderValidation.js";
-import { getRazorpayTestConfig } from "../utils/razorpayConfig.js";
+import { getRazorpayConfig } from "../utils/razorpayConfig.js";
 import { razorpayGateway } from "../utils/razorpayGateway.js";
 import {
     isValidIdempotencyKey,
@@ -107,14 +107,16 @@ const settleCapturedPayment = async (order, payment, session) => {
     let reviewReason = "";
     let note = "";
     if (order.reservationHeld && !cancelled) {
-        const reservationsValid = await Promise.all(order.items.map(item =>
-            productVariantModel.exists({
+        // One at a time: MongoDB does not support parallel operations in a transaction.
+        let reservationsValid = true;
+        for (const item of order.items) {
+            if (!await productVariantModel.exists({
                 _id: item.variantId,
                 reserved: { $gte: item.quantity },
                 stockOnHand: { $gte: item.quantity }
-            }).session(session)
-        ));
-        if (reservationsValid.every(Boolean)) {
+            }).session(session)) reservationsValid = false;
+        }
+        if (reservationsValid) {
             for (const item of order.items) {
                 const result = await productVariantModel.updateOne({
                     _id: item.variantId,
@@ -288,17 +290,17 @@ const processWebhookEvent = async (eventId, event, payload) => {
 const respondWithPaymentOrder = (res, order, status = 200, options = {}) => {
     const block = getPaymentBlock(order, options);
     if (block) return res.status(block.status).json({ success: false, code: block.code, message: block.message });
-    const config = getRazorpayTestConfig();
+    const config = getRazorpayConfig();
     return res.status(status).json(makePaymentResponse(order, config.keyId));
 };
 
 export const createRazorpayOrder = async (req, res) => {
     const body = req.body || {};
-    const config = getRazorpayTestConfig();
+    const config = getRazorpayConfig();
     if (!config) {
         return res.status(503).json({
             success: false,
-            message: "Test-mode online payment is not configured."
+            message: "Online payment is not configured."
         });
     }
     if (!isValidIdempotencyKey(body.idempotencyKey)) {
@@ -440,8 +442,8 @@ export const createRazorpayOrder = async (req, res) => {
 };
 
 export const retryRazorpayOrder = async (req, res) => {
-    if (!getRazorpayTestConfig()) {
-        return res.status(503).json({ success: false, message: "Test-mode online payment is not configured." });
+    if (!getRazorpayConfig()) {
+        return res.status(503).json({ success: false, message: "Online payment is not configured." });
     }
     const orderId = req.body?.orderId;
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
@@ -520,9 +522,9 @@ const recordPaymentAttempt = async (orderId, payment, kind) => {
 };
 
 export const verifyRazorpayPayment = async (req, res) => {
-    const config = getRazorpayTestConfig();
+    const config = getRazorpayConfig();
     if (!config) {
-        return res.status(503).json({ success: false, message: "Test-mode online payment is not configured." });
+        return res.status(503).json({ success: false, message: "Online payment is not configured." });
     }
     const { orderId, razorpay_order_id: callbackOrderId, razorpay_payment_id: paymentId, razorpay_signature: signature } =
         req.body || {};
@@ -592,11 +594,11 @@ export const verifyRazorpayPayment = async (req, res) => {
 };
 
 export const razorpayWebhook = async (req, res) => {
-    const config = getRazorpayTestConfig();
+    const config = getRazorpayConfig();
     const rawBody = req.body;
     const signature = req.get("x-razorpay-signature");
     const eventId = req.get("x-razorpay-event-id");
-    if (!config) return res.status(503).json({ success: false, message: "Test-mode webhook is not configured." });
+    if (!config) return res.status(503).json({ success: false, message: "The payment webhook is not configured." });
     if (!Buffer.isBuffer(rawBody) || !eventId || eventId.length > 255 ||
         !verifyWebhookSignature(rawBody, signature, config.webhookSecret)) {
         return res.status(400).json({ success: false, message: "Webhook signature or event identifier is invalid." });

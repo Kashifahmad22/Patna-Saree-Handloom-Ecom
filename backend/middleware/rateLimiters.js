@@ -59,6 +59,13 @@ export const createAuthLimiter = ({ limit = 10 } = {}) => rateLimit({
     message: { success: false, message: 'Too many authentication attempts. Try again later.' }
 })
 
+export const createPasswordResetLimiter = ({ limit = 10 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many password reset attempts. Try again in 15 minutes.' }
+})
+
 // Counts only failed attempts per client IP and expires after the window, so there is no
 // permanent lockout and an attacker on another IP cannot lock the real admin out.
 export const createAdminLoginLimiter = ({ limit = 5 } = {}) => rateLimit({

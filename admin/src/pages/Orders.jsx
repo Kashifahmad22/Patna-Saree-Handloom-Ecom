@@ -7,6 +7,7 @@ import { assets } from '../assets/assets'
 import OrderActivity from '../components/OrderActivity'
 import RefundPanel from '../components/RefundPanel'
 import PaymentReviewPanel from '../components/PaymentReviewPanel'
+import { FULFILMENT_STATUSES, canChangeStatus, needsRestockChoice } from '../utils/orderStatus'
 
 const PAYMENT_REVIEW_LABELS = {
   payment_mismatch: 'Razorpay captured a payment that does not match this order (amount, currency or order id)',
@@ -19,6 +20,7 @@ const PAYMENT_REVIEW_LABELS = {
 
 const Orders = ({ token }) => {
 
+  const [returningOrderId, setReturningOrderId] = useState('')
   const [orders, setOrders] = useState([])
   const [paymentFilter, setPaymentFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -57,9 +59,16 @@ const Orders = ({ token }) => {
     }
   }, [token])
 
-  const statusHandler = async ( event, orderId ) => {
+  const statusHandler = (event, orderId) => {
+    const status = event.target.value
+    if (needsRestockChoice(status)) setReturningOrderId(orderId)
+    else saveStatus(orderId, { status })
+  }
+
+  const saveStatus = async (orderId, change) => {
+    setReturningOrderId('')
     try {
-      const response = await axios.post(backendUrl + '/api/order/status' , {orderId, status:event.target.value}, { headers: {token}})
+      const response = await axios.post(backendUrl + '/api/order/status' , { orderId, ...change }, { headers: {token}})
       if (response.data.success) {
         await fetchAllOrders()
       } else {
@@ -159,8 +168,7 @@ const Orders = ({ token }) => {
           Fulfilment
           <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className='border p-2'>
             <option value='all'>All fulfilment states</option>
-            {['Order Placed', 'Processing', 'Packing', 'Packed', 'Shipped',
-              'Out for delivery', 'Delivered', 'Cancelled', 'Return Requested', 'Return Approved'].map(status => (
+            {FULFILMENT_STATUSES.map(status => (
               <option value={status} key={status}>{status}</option>
             ))}
           </select>
@@ -211,14 +219,23 @@ const Orders = ({ token }) => {
               </div>
               <p className='text-sm sm:text-[15px]'>{currency}{order.amount}</p>
               <select onChange={(event)=>statusHandler(event,order._id)} value={order.status}
-                disabled={order.paymentMethod === 'Razorpay' &&
-                  (order.paymentStatus !== 'paid' || order.fulfillmentHold)}
+                disabled={!canChangeStatus(order)}
                 aria-label='Fulfilment status'
                 className='p-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50'>
                 {(order.allowedStatuses || [order.status]).map(status => (
                   <option value={status} key={status}>{status}</option>
                 ))}
               </select>
+              {returningOrderId === order._id && (
+                <div role='group' aria-label='Parcel received back' className='col-span-full flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 p-3 text-amber-900'>
+                  <p>Is the parcel back with you, and can the items be sold again?</p>
+                  <button type='button' onClick={() => saveStatus(order._id, { status: 'Returned', restock: true })}
+                    className='min-h-10 border border-amber-900 bg-white px-4'>Yes, add back to stock</button>
+                  <button type='button' onClick={() => saveStatus(order._id, { status: 'Returned', restock: false })}
+                    className='min-h-10 border border-amber-900 bg-white px-4'>Received, but damaged</button>
+                  <button type='button' onClick={() => setReturningOrderId('')} className='min-h-10 px-4 underline'>Not yet</button>
+                </div>
+              )}
               <form onSubmit={event => saveShipping(event, order)} className='col-span-full grid gap-2 border-t pt-4 sm:grid-cols-2'>
                 <label className='grid gap-1'>Courier name
                   <input value={shippingDraft(order).courierName}

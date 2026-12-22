@@ -512,7 +512,7 @@ const updateProductStatus = async (req, res) => {
         const product = await productModel.findByIdAndUpdate(
             req.params.productId,
             { $set: { status } },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         );
         if (!product) return res.status(404).json({ success: false, message: "Product not found." });
         return res.json({ success: true, message: "Product status updated." });
@@ -529,7 +529,7 @@ const adjustStock = async (req, res) => {
         }
         const { operation, delta, reason } = parseStockAdjustment(req.body);
         const { filter, update } = buildStockAdjustment(productId, variantId, delta);
-        const updated = await productVariantModel.findOneAndUpdate(filter, update, { new: true });
+        const updated = await productVariantModel.findOneAndUpdate(filter, update, { returnDocument: "after" });
         if (!updated) {
             const exists = await productVariantModel.findOne({ _id: variantId, productId });
             if (!exists) return res.status(404).json({ success: false, message: "Variant not found." });

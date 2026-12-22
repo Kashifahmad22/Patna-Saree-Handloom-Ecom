@@ -21,8 +21,8 @@ const orderDate = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', m
 
 const STATUS_TONE = {
   'Order Placed': 'info', Processing: 'info', Packing: 'info', Packed: 'info',
-  Shipped: 'progress', 'Out for delivery': 'progress', Delivered: 'success',
-  Cancelled: 'muted', 'Return Requested': 'warning', Returned: 'muted'
+  Shipped: 'progress', 'Out for delivery': 'progress', 'Delivery Failed': 'warning', Delivered: 'success',
+  Cancelled: 'muted', 'Return Requested': 'warning', 'Return Approved': 'warning', Returned: 'muted'
 }
 
 const PAYMENT_LABEL = {

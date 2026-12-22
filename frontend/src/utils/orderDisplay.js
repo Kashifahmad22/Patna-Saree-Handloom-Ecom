@@ -34,16 +34,20 @@ export const paymentMethodLabel = order =>
 
 export const paymentStatusLabel = order => {
   const status = order?.paymentStatus
+  if (status === 'cod_pending' && ['Cancelled', 'Returned'].includes(order.status)) return 'Cash on delivery – nothing to pay'
   if (status && PAYMENT_LABELS[status]) return PAYMENT_LABELS[status]
   return order?.payment ? PAYMENT_LABELS.paid : ''
 }
+
+// Customer wording for statuses whose admin name is written from the seller's side.
+const FULFILMENT_LABELS = { 'Delivery Failed': 'Delivery unsuccessful', Returned: 'Returned to seller' }
 
 // An unpaid online order has not entered fulfilment, so its status is the payment state rather than "Order Placed".
 export const fulfilmentLabel = order => {
   if (order?.paymentMethod === 'Razorpay' && ['pending', 'failed', 'expired'].includes(order.paymentStatus)) {
     return order.paymentStatus === 'pending' ? 'Awaiting payment' : 'Not confirmed'
   }
-  return order?.status || ''
+  return FULFILMENT_LABELS[order?.status] || order?.status || ''
 }
 
 export const orderLines = order =>

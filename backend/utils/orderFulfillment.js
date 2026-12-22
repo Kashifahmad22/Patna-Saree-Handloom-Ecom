@@ -4,16 +4,19 @@ const statusTransitions = {
     Processing: ["Packing", "Packed", "Cancelled"],
     Packing: ["Packed", "Cancelled"],
     Packed: ["Shipped", "Cancelled"],
-    Shipped: ["Out for delivery"],
-    "Out for delivery": ["Delivered"],
+    Shipped: ["Out for delivery", "Delivery Failed"],
+    "Out for delivery": ["Delivered", "Delivery Failed"],
+    // Refused or undeliverable: try again, or record the parcel as back with the seller.
+    "Delivery Failed": ["Out for delivery", "Returned"],
     Delivered: ["Return Requested"],
     "Return Requested": ["Return Approved", "Delivered"],
-    "Return Approved": [],
+    "Return Approved": ["Returned"],
+    Returned: [],
     Cancelled: []
 };
 
 export const FULFILLMENT_STATUSES = Object.freeze(Object.keys(statusTransitions));
-export const SHIPPING_STATUSES = Object.freeze(["Shipped", "Out for delivery", "Delivered"]);
+export const SHIPPING_STATUSES = Object.freeze(["Shipped", "Out for delivery", "Delivery Failed", "Delivered"]);
 // Statuses that need a prepaid order to be paid and not on payment-review hold.
 export const PHYSICAL_FULFILMENT_STATUSES = Object.freeze([
     "Processing", "Packing", "Packed", "Shipped", "Out for delivery", "Delivered"
@@ -45,9 +48,9 @@ export const historyEntry = ({ kind, from, to, actor, note }) => ({
     ...(note ? { note } : {})
 });
 
-export const recordFulfilmentStatus = (order, to, actor) => {
+export const recordFulfilmentStatus = (order, to, actor, note) => {
     if (order.status === to) return false;
-    order.statusHistory.push(historyEntry({ kind: "fulfilment", from: order.status, to, actor }));
+    order.statusHistory.push(historyEntry({ kind: "fulfilment", from: order.status, to, actor, note }));
     order.status = to;
     return true;
 };
