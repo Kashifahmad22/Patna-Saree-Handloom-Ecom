@@ -2393,7 +2393,7 @@ summary:focus-visible {
 .order-totals {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 16px;
+  gap: 8px 0;
   margin: 16px 0 0;
   font-size: 14px;
 }

@@ -1899,3 +1899,11 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   .about-promises, .contact-methods, .help-links, .review-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .tile__photo { transition: none; } }
+
+/* ---------- Cancel and return requests on an order ---------- */
+.order-request { display: grid; gap: 10px; justify-items: start; margin-top: 16px; font-size: 14px; }
+.order-request p { margin: 0; color: var(--muted); }
+.order-request--open { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.order-request label { font-weight: 600; }
+.order-request input, .order-request select, .order-request textarea { width: min(100%, 460px); min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 15px; }
+.order-request__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }

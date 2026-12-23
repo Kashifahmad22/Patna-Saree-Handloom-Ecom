@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +6,7 @@ import axios from 'axios'
 import { availableQuantity, isVariantAvailable } from "../utils/productDisplay";
 import { defaultSiteSettings } from "../config/siteSettings";
 import { tidySiteSettings } from "../utils/contactDisplay";
-import { clearGuestCart, loadGuestCart, mergeCarts, reconcileGuestCart, saveGuestCart } from "../utils/guestCart";
+import { loadGuestCart, mergeCarts, reconcileGuestCart, saveGuestCart } from "../utils/guestCart";
 
 // The context and its provider are deliberately kept together: every page imports both from here.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -239,10 +239,15 @@ const ShopContextProvider = (props) => {
     }, [backendUrl]);
 
     const getUserCart = useCallback(async token => {
-        // Take the guest cart up front so it can be merged exactly once, even if this runs again.
+        // Taken from memory up front so it is merged once even if this runs again. The saved copy is kept, line by
+        // line, until the server has answered, so closing the tab or losing signal never loses a bag.
         const guestCart = guestCartRef.current
         guestCartRef.current = {}
-        clearGuestCart()
+        const unsent = structuredClone(guestCart)
+        const settle = ({ productId, variantId }) => {
+            delete unsent[productId]?.[variantId]
+            saveGuestCart(unsent)
+        }
         try {
             const response = await axios.post(`${backendUrl}/api/cart/get`, {}, { headers: { token } })
             if (!response.data.success) {
@@ -256,6 +261,7 @@ const ShopContextProvider = (props) => {
                 return isVariantAvailable(variant) ? availableQuantity(variant) : 0
             }
             const { merged, lines, dropped } = mergeCarts(response.data.cartData || {}, guestCart, limitFor)
+            dropped.forEach(settle)
             await Promise.all(lines.map(line =>
                 axios.post(`${backendUrl}/api/cart/update`, {
                     productId: line.productId,
@@ -265,20 +271,27 @@ const ShopContextProvider = (props) => {
                     if (!updateResponse.data.success) {
                         throw new Error(updateResponse.data.message || 'Unable to merge a cart item.')
                     }
+                    settle(line)
                 }).catch(error => {
+                    const status = error.response?.status
+                    const refused = status >= 400 && status < 500 && status !== 401 && status !== 429
+                    if (refused) {
+                        settle(line)
+                        dropped.push({ productId: line.productId, variantId: line.variantId })
+                    }
                     // Show what the server actually holds so the cart never disagrees with it.
                     if (line.serverQuantity > 0) merged[line.productId][line.variantId] = line.serverQuantity
                     else {
                         delete merged[line.productId][line.variantId]
                         if (Object.keys(merged[line.productId]).length === 0) delete merged[line.productId]
                     }
-                    dropped.push({ productId: line.productId, variantId: line.variantId })
                     toast.error(error.response?.data?.message || error.message || 'A cart item could not be synced. Review it before ordering.')
                 })
             ))
             if (dropped.length > 0) {
                 toast.info('Some items from your earlier bag could not be added because they are unavailable or at their stock limit.')
             }
+            guestCartRef.current = unsent
             setCartItems(merged)
         } catch (error) {
             // Nothing was merged, so keep the guest cart for the next attempt.
@@ -287,6 +300,21 @@ const ShopContextProvider = (props) => {
             toast.error(error.response?.data?.message || error.message || 'Unable to load your cart.')
         }
     }, [backendUrl])
+
+    // A rejected token (expired after 7 days, or ended by a password reset) signs the customer out everywhere at once.
+    // It runs as a layout effect so it is in place before the first page request; the caller shows the message.
+    useLayoutEffect(() => {
+        const id = axios.interceptors.response.use(response => response, error => {
+            const used = error.config?.headers?.token
+            if (error.response?.status === 401 && used && used === readStoredToken()) {
+                try { localStorage.removeItem('token') } catch { /* storage unavailable */ }
+                setToken('')
+                setCartItems(loadGuestCart())
+            }
+            return Promise.reject(error)
+        })
+        return () => axios.interceptors.response.eject(id)
+    }, [])
 
     useEffect(() => {
         getProductsData()

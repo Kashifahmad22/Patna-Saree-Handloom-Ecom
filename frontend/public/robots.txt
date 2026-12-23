@@ -6,6 +6,7 @@ Disallow: /orders
 Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /unsubscribe
 Disallow: /verify
 
 # Update this absolute URL when the custom domain is connected.

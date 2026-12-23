@@ -7,6 +7,7 @@ import { openRazorpayCheckout } from '../utils/razorpayCheckout'
 import EmptyState from '../components/EmptyState'
 import PageHeading from '../components/PageHeading'
 import OrderDetails from '../components/OrderDetails'
+import OrderRequests from '../components/OrderRequests'
 import { formatInr, formatOrderDate, formatOrderReference, fulfilmentLabel } from '../utils/orderDisplay'
 
 // Mirrors the backend payable gate; the server remains authoritative and rejects ineligible retries.
@@ -204,6 +205,7 @@ const Orders = () => {
                 {retryingOrderId === order._id ? 'Opening secure payment…' : 'Retry online payment'}
               </button>
             )}
+          <OrderRequests order={order} backendUrl={backendUrl} token={token} onChanged={loadOrderData} />
         </section>
       ))}
       {!loading && !loadError && orders.length > 0 && (

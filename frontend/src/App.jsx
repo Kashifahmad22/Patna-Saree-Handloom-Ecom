@@ -28,6 +28,7 @@ const Orders = lazy(() => import('./pages/Orders'))
 const Verify = lazy(() => import('./pages/Verify'))
 const OrderConfirmation = lazy(() => import('./pages/OrderConfirmation'))
 const Policy = lazy(() => import('./pages/Policy'))
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
 
 const PageLoading = () => (
@@ -115,6 +116,7 @@ const App = () => {
           <Route path='/orders' element={<Orders />} />
           <Route path='/verify' element={<Verify />} />
           <Route path='/order-confirmation/:orderId' element={<OrderConfirmation />} />
+          <Route path='/unsubscribe' element={<Unsubscribe />} />
           <Route path='/wishlist' element={<Wishlist />} />
           <Route path='*' element={<NotFound />} />
         </Routes>
