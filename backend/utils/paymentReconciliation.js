@@ -194,7 +194,11 @@ export const reconcilePayments = async ({ trigger = "admin", actor = "admin", li
         abortReason = String(error.message).slice(0, 100);
     } finally {
         await releaseLease(owner);
-        if (run) {
+        const idle = trigger === "scheduled" && status === "completed" && examined === 0 && !counts.refunds_updated;
+        if (run && idle) {
+            // The schedule runs all day; keeping empty runs would bury the ones that found something.
+            await reconciliationRunModel.deleteOne({ _id: run._id }).catch(() => {});
+        } else if (run) {
             await reconciliationRunModel.updateOne({ _id: run._id }, {
                 $set: { status, finishedAt: new Date(), examined, counts, results: results.slice(0, 100), abortReason }
             }).catch(() => {});

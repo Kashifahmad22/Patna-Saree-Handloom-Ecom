@@ -4,7 +4,7 @@ import {
     parseStorefrontSettings,
     toPublicStorefrontSettings
 } from "../utils/storefrontSettings.js";
-import { isRazorpayTestConfigured } from "../utils/razorpayConfig.js";
+import { isRazorpayConfigured } from "../utils/razorpayConfig.js";
 
 export const getPublicStorefrontSettings = async (req, res) => {
     try {
@@ -12,7 +12,7 @@ export const getPublicStorefrontSettings = async (req, res) => {
         return res.json({
             success: true,
             settings: toPublicStorefrontSettings(settings || defaultStorefrontSettings, {
-                prepaidAvailable: isRazorpayTestConfigured()
+                prepaidAvailable: isRazorpayConfigured()
             })
         });
     } catch (error) {
@@ -29,7 +29,7 @@ export const getAdminStorefrontSettings = async (req, res) => {
         return res.json({
             success: true,
             settings: toPublicStorefrontSettings(settings || defaultStorefrontSettings, {
-                prepaidAvailable: isRazorpayTestConfigured()
+                prepaidAvailable: isRazorpayConfigured()
             })
         });
     } catch (error) {
@@ -46,12 +46,12 @@ export const updateStorefrontSettings = async (req, res) => {
         const saved = await storefrontSettingsModel.findOneAndUpdate(
             { key: "primary" },
             { $set: settings, $setOnInsert: { key: "primary" } },
-            { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+            { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
         );
         return res.json({
             success: true,
             settings: toPublicStorefrontSettings(saved, {
-                prepaidAvailable: isRazorpayTestConfigured()
+                prepaidAvailable: isRazorpayConfigured()
             })
         });
     } catch (error) {

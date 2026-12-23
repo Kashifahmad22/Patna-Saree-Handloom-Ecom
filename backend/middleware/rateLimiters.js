@@ -21,7 +21,8 @@ const baseOptions = {
     keyGenerator: clientKey
 }
 
-export const createGeneralApiLimiter = ({ limit = 300 } = {}) => rateLimit({
+// Indian mobile networks put many shoppers behind one address, so this only stops obvious flooding.
+export const createGeneralApiLimiter = ({ limit = 1500 } = {}) => rateLimit({
     ...baseOptions,
     windowMs: 15 * 60 * 1000,
     limit,
@@ -52,11 +53,27 @@ export const createReviewLimiter = ({ limit = 10 } = {}) => rateLimit({
     message: { success: false, message: 'Too many review submissions. Please try again later.' }
 })
 
-export const createAuthLimiter = ({ limit = 10 } = {}) => rateLimit({
+// Only failed sign-ins count, so customers sharing a mobile network do not lock each other out.
+export const createAuthLimiter = ({ limit = 20 } = {}) => rateLimit({
     ...baseOptions,
     windowMs: 15 * 60 * 1000,
     limit,
+    skipSuccessfulRequests: true,
     message: { success: false, message: 'Too many authentication attempts. Try again later.' }
+})
+
+export const createRegisterLimiter = ({ limit = 30 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 60 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many new accounts from this network. Try again later.' }
+})
+
+export const createPasswordResetLimiter = ({ limit = 10 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many password reset attempts. Try again in 15 minutes.' }
 })
 
 // Counts only failed attempts per client IP and expires after the window, so there is no

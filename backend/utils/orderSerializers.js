@@ -1,5 +1,6 @@
 import { allowedNextStatuses } from "./orderFulfillment.js";
 import { adminRefundView, customerRefundStatus } from "./refunds.js";
+import { customerCancelMode, returnDeadline } from "./orderRequests.js";
 import { effectiveReviewReason } from "./paymentStateMachine.js";
 
 const plainOrder = order => (order?.toObject ? order.toObject() : order);
@@ -76,6 +77,9 @@ export const serializeCustomerOrder = order => {
         paymentIssue: customerPaymentIssue(data),
         reservationHeld: Boolean(data.reservationHeld),
         reservationExpiresAt: data.reservationExpiresAt,
+        cancelMode: customerCancelMode(data),
+        cancellationRequest: data.cancellationRequest?.status || "",
+        returnUntil: returnDeadline(data),
         shipping: {
             courierName: shipping.courierName || "",
             trackingNumber: shipping.trackingNumber || "",

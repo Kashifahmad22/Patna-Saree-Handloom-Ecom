@@ -1,6 +1,8 @@
 import { useContext, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import CartTotal from '../components/CartTotal'
 import OptimizedImage from '../components/OptimizedImage'
 import useCartLines from '../hooks/useCartLines'
@@ -28,25 +30,21 @@ const Cart = () => {
 
   return (
     <main className='shopping-page'>
-      <header className='shopping-heading'>
-        <p className='eyebrow'>PSH Sarees & Ethnic Wear</p>
-        <h1>Your shopping bag</h1>
-      </header>
+      <PageHeading eyebrow='PSH Sarees & Ethnic Wear' title='Your shopping bag'
+        intro='Review your pieces before you check out.' />
 
       {productsError && (
-        <p role='alert' className='my-5 border border-red-200 bg-red-50 p-4 text-sm text-red-900'>
+        <p role='alert' className='notice notice--error'>
           Product availability could not be refreshed. You can still remove items from your cart.
         </p>
       )}
 
       {cartData.length === 0 ? (
-        <div className='catalogue-empty text-center'>
-          <h2>Your cart is empty</h2>
-          <p>Browse the catalogue and choose an available product option.</p>
-          <button type='button' onClick={() => navigate('/collection')} className='button button--wine mt-5'>
+        <EmptyState title='Your cart is empty' text='Browse the catalogue and choose an available product option.'>
+          <button type='button' onClick={() => navigate('/collection')} className='button button--wine'>
             Shop sarees &amp; ethnic wear
           </button>
-        </div>
+        </EmptyState>
       ) : (
         <div className='shopping-layout'>
           <section aria-label='Cart items' className='cart-lines'>

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 
 const TYPE_LABELS = {
   order_placed: 'Order placed',
@@ -10,6 +10,7 @@ const TYPE_LABELS = {
   order_dispatched: 'Order dispatched',
   out_for_delivery: 'Out for delivery',
   order_delivered: 'Order delivered',
+  order_cancelled: 'Order cancelled',
   return_approved: 'Return approved',
   refund_processed: 'Refund processed'
 }
@@ -70,14 +71,14 @@ const OrderActivity = ({ order, token, onChanged }) => {
   const history = order.statusHistory || []
 
   return (
-    <div className='col-span-full border-t pt-4'>
+    <div className='order-panel'>
       {canCollectCod && (
         <button type='button' onClick={markCodCollected} disabled={busy === 'cod'}
-          className='mb-3 mr-3 min-h-10 border border-rose-950 px-4 py-2 text-rose-950 disabled:opacity-50'>
+          className='admin-button admin-button--ghost mb-3 mr-3'>
           Mark COD cash as collected
         </button>
       )}
-      <button type='button' onClick={toggle} aria-expanded={open} className='min-h-10 border px-4 py-2'>
+      <button type='button' onClick={toggle} aria-expanded={open} className='admin-button admin-button--ghost'>
         {open ? 'Hide history & notifications' : 'Show history & notifications'}
       </button>
       {open && (
@@ -114,7 +115,7 @@ const OrderActivity = ({ order, token, onChanged }) => {
                         {state.attempts > 0 && <span className='text-stone-500'>attempts {state.attempts}</span>}
                         {retryable && (
                           <button type='button' disabled={busy === `${event._id}:${channel}`}
-                            onClick={() => retry(event._id, channel)} className='border px-2 py-1 disabled:opacity-50'>
+                            onClick={() => retry(event._id, channel)} className='admin-button admin-button--ghost admin-button--small'>
                             Retry
                           </button>
                         )}

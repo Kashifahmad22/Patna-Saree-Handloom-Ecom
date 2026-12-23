@@ -3,16 +3,12 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 import PropTypes from 'prop-types'
 import { useLocation } from 'react-router-dom'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
 import AdminIcon from '../components/AdminIcon'
 
 const MAX_HERO_SLIDES = 6
 const emptySlide = { imageUrl: '', eyebrow: '', title: '', highlight: '', text: '', ctaLabel: 'Shop now', ctaUrl: '/collection' }
-
-const SECTIONS = [
-  ['brand', 'Brand'], ['hero', 'Homepage banners'], ['support', 'Support'], ['legal', 'Legal'],
-  ['policies', 'Policies'], ['footer', 'Footer & social'], ['shipping', 'Shipping & announcements']
-]
 
 const emptySettings = {
   brand: { publicName: '', tagline: '', description: '', logoUrl: '', footerArtwork: 'madhubani' },
@@ -199,20 +195,10 @@ const Settings = ({ token }) => {
 
   return (
     <form onSubmit={onSubmit} className='store-settings mx-auto grid w-full max-w-5xl gap-6'>
-      <header>
-        <p className='text-xs uppercase tracking-[.2em] text-amber-800'>PSH Sarees & Ethnic Wear</p>
-        <h1 className='mt-2 text-2xl font-semibold text-gray-900'>Storefront & Brand</h1>
-        <p className='mt-2 max-w-3xl text-sm text-gray-600'>
-          Manage public brand, support, footer and announcement content. Leave unverified details blank;
-          blank fields are omitted from the storefront.
-        </p>
-      </header>
+      <PageHeader eyebrow='Store' title='Storefront settings'
+        intro='Brand, support, policy, banner and announcement content. Anything left blank is not shown on the storefront.' />
 
-      <nav className='settings-nav' aria-label='Settings sections'>
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
-      </nav>
-
-      <section id='brand' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='brand' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Public brand</h2>
         <label className='grid gap-1 text-sm'>Brand name
           <input required maxLength='100' value={settings.brand.publicName}
@@ -239,7 +225,7 @@ const Settings = ({ token }) => {
         </label>
       </section>
 
-      <section id='hero' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='hero' className='admin-card grid gap-4'>
         <div className='flex flex-wrap items-end justify-between gap-3'>
           <div>
             <h2 className='text-lg font-medium text-gray-900'>Homepage banners</h2>
@@ -319,7 +305,7 @@ const Settings = ({ token }) => {
         </div>
       </section>
 
-      <section id='support' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='support' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Customer support</h2>
         <p className='text-sm text-gray-600'>Contact information is hidden publicly until you configure it.</p>
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -342,7 +328,7 @@ const Settings = ({ token }) => {
         </label>
       </section>
 
-      <section id='legal' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='legal' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Seller and legal details</h2>
         <p className='text-sm text-gray-600'>Enter details exactly as registered. Public brand identity does not replace the legal seller.</p>
         {[
@@ -362,7 +348,7 @@ const Settings = ({ token }) => {
         ))}
       </section>
 
-      <section id='policies' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='policies' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Store policies</h2>
         <p className='text-sm text-gray-600'>
           Plain text only; separate paragraphs with a blank line. A blank policy shows a
@@ -381,7 +367,7 @@ const Settings = ({ token }) => {
         ))}
       </section>
 
-      <section id='footer' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='footer' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Footer links</h2>
         {settings.footerLinks.map((link, index) => (
           <div key={`${index}-${link.label}`} className='grid gap-2 sm:grid-cols-[1fr_2fr_1.2fr_auto]'>
@@ -400,7 +386,7 @@ const Settings = ({ token }) => {
           onClick={() => addListItem('footerLinks', { label: '', url: '', group: 'support' })}>Add footer link</button>
       </section>
 
-      <section className='grid gap-4 rounded border bg-white p-5'>
+      <section className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Social media</h2>
         {settings.socialLinks.map((link, index) => (
           <div key={`${index}-${link.label}`} className='grid gap-2 sm:grid-cols-[1fr_2fr_auto]'>
@@ -415,7 +401,7 @@ const Settings = ({ token }) => {
           onClick={() => addListItem('socialLinks', { label: '', url: '' })}>Add social link</button>
       </section>
 
-      <section id='shipping' className='grid gap-4 rounded border bg-white p-5'>
+      <section id='shipping' className='admin-card grid gap-4'>
         <h2 className='text-lg font-medium text-gray-900'>Shipping and announcements</h2>
         <p className='text-sm text-gray-600'>
           These values are used to preview shipping in the cart and to calculate it again on the server when an order is placed.
@@ -442,7 +428,7 @@ const Settings = ({ token }) => {
         </label>
         <label className='grid gap-1 text-sm'>Announcement messages (scrolling banner; separate messages with | , up to 8)
           <input maxLength='180' value={settings.announcement.text}
-            placeholder='DIWALI SALE IS LIVE | DISCOVER THE FESTIVE COLLECTION'
+            placeholder='NEW ARRIVALS | SAREES FOR EVERY OCCASION'
             onChange={event => setNested('announcement', 'text', event.target.value)} />
         </label>
         <label className='grid gap-1 text-sm'>Announcement link (internal path or HTTPS URL)
@@ -457,15 +443,14 @@ const Settings = ({ token }) => {
             }))} />
         </label>
         <div className='rounded bg-amber-50 p-3 text-sm text-gray-700'>
-          Checkout capabilities are fixed to the current backend: cash on delivery is available;
-          prepaid payment and online PIN-code serviceability checks are not enabled. Changing shipping
-          copy or rates does not enable those integrations.
+          Cash on delivery is always available. Online payment and PIN-code checks are switched on by the
+          server configuration, not on this page; changing shipping copy or rates does not enable them.
         </div>
       </section>
 
       <div className='sticky bottom-4 flex justify-end'>
         <button type='submit' disabled={saving}
-          className='rounded bg-[#5a1f30] px-6 py-3 font-medium text-white disabled:opacity-60'>
+          className='admin-button admin-button--primary'>
           {saving ? 'Saving…' : 'Save storefront settings'}
         </button>
       </div>

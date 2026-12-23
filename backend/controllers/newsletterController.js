@@ -1,4 +1,6 @@
 import subscriberModel from "../models/subscriberModel.js";
+import { getSiteUrl } from "../utils/siteUrl.js";
+import { createUnsubscribeToken, readUnsubscribeToken } from "../utils/unsubscribeToken.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,6 +31,18 @@ export const subscribe = async (req, res) => {
     }
 };
 
+// Public: the personal link in each marketing email. Repeating it is harmless.
+export const unsubscribe = async (req, res) => {
+    try {
+        const id = readUnsubscribeToken(req.body?.token);
+        if (!id) return res.status(400).json({ success: false, message: "This unsubscribe link is not valid. Please contact us and we will remove you." });
+        await subscriberModel.updateOne({ _id: id }, { $set: { status: "unsubscribed" } });
+        return res.json({ success: true, message: "You have been unsubscribed." });
+    } catch (error) {
+        return fail(res, error);
+    }
+};
+
 const csvCell = value => {
     const text = String(value ?? "");
     // Neutralise spreadsheet formulas and quote every cell.
@@ -42,8 +56,9 @@ export const adminListSubscribers = async (req, res) => {
         const filter = { status };
         if (req.query.format === "csv") {
             const rows = await subscriberModel.find(filter).sort({ createdAt: -1 }).limit(50000).lean();
-            const csv = [["email", "status", "source", "consent_at"].join(",")]
-                .concat(rows.map(row => [row.email, row.status, row.source, row.consentAt?.toISOString?.() || ""]
+            const csv = [["email", "status", "source", "consent_at", "unsubscribe_url"].join(",")]
+                .concat(rows.map(row => [row.email, row.status, row.source, row.consentAt?.toISOString?.() || "",
+                    `${getSiteUrl()}/unsubscribe#token=${createUnsubscribeToken(row._id)}`]
                     .map(csvCell).join(",")))
                 .join("\n");
             res.setHeader("Content-Type", "text/csv; charset=utf-8");
@@ -76,7 +91,7 @@ export const adminUpdateSubscriber = async (req, res) => {
         if (!["subscribed", "unsubscribed"].includes(status)) {
             return res.status(400).json({ success: false, message: "Status must be subscribed or unsubscribed." });
         }
-        const updated = await subscriberModel.findByIdAndUpdate(req.params.id, { $set: { status } }, { new: true }).lean();
+        const updated = await subscriberModel.findByIdAndUpdate(req.params.id, { $set: { status } }, { returnDocument: "after" }).lean();
         if (!updated) return res.status(404).json({ success: false, message: "Subscriber not found." });
         return res.json({ success: true });
     } catch (error) {

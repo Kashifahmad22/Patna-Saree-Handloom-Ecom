@@ -97,7 +97,7 @@ test('shows real summary, distribution, verified badge only when flagged, and re
   assert.match(text(c), /4\.7/)
   assert.match(text(c), /3 reviews/)
   assert.equal(c.querySelectorAll('[aria-label="Rating breakdown"] li').length, 5)
-  assert.equal(c.querySelectorAll('li > div + p, li p').length > 0, true)
+  assert.equal(c.querySelectorAll('.review-card').length, 2)
   assert.equal((text(c).match(/Verified purchase/g) || []).length, 1)
   assert.ok(c.querySelector('img[alt^="Customer photo 1"]'))
   assert.ok(c.querySelector('[role="img"][aria-label="Rated 4.7 out of 5 from 3 reviews"]'))

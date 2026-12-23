@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import Navbar from './components/Navbar'
+import PageHeader from './components/PageHeader'
 import Sidebar from './components/Sidebar'
 import { Routes, Route } from 'react-router-dom'
 import Dashboard from './pages/Dashboard'
@@ -12,18 +13,15 @@ import { readAdminToken, shouldEndSession, writeAdminToken } from './utils/admin
 const Add = lazy(() => import('./pages/Add'))
 const List = lazy(() => import('./pages/List'))
 const Orders = lazy(() => import('./pages/Orders'))
+const OrderPrint = lazy(() => import('./pages/OrderPrint'))
 const PaymentExceptions = lazy(() => import('./pages/PaymentExceptions'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Reviews = lazy(() => import('./pages/Reviews'))
 const Subscribers = lazy(() => import('./pages/Subscribers'))
 
-export const backendUrl = import.meta.env.VITE_BACKEND_URL
-export const currency = '₹'
-
 const NotFound = () => (
   <div className='admin-page'>
-    <h1 className='admin-page__title'>Page not found</h1>
-    <p className='admin-page__intro'>Use the menu to choose a section.</p>
+    <PageHeader eyebrow='Store admin' title='Page not found' intro='Use the menu to choose a section.' />
   </div>
 )
 
@@ -73,6 +71,7 @@ const App = () => {
                   <Route path='/add' element={<Add token={token} />} />
                   <Route path='/list' element={<List token={token} />} />
                   <Route path='/orders' element={<Orders token={token} />} />
+                  <Route path='/orders/:orderId/print' element={<OrderPrint token={token} />} />
                   <Route path='/payment-exceptions' element={<PaymentExceptions token={token} />} />
                   <Route path='/reviews' element={<Reviews token={token} />} />
                   <Route path='/subscribers' element={<Subscribers token={token} />} />

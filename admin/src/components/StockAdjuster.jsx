@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import {
   OPERATIONS,
   availableStock,
@@ -75,7 +75,7 @@ const StockAdjuster = ({ token, productId, variant, onUpdated }) => {
           </label>
         )}
         <button type='button' onClick={apply} disabled={busy}
-          className='border px-3 py-2 disabled:opacity-40'>
+          className='admin-button admin-button--ghost'>
           {busy ? 'Updating…' : 'Apply'}
         </button>
       </div>

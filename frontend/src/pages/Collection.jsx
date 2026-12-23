@@ -1,12 +1,13 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import ProductItem from '../components/ProductItem'
-import PromotionBanner from '../components/PromotionBanner'
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import Icon from '../components/Icons'
-import { campaigns, campaignBySlug } from '../config/campaigns'
+import { campaignBySlug } from '../config/campaigns'
 import { categoryForSlug, categoryFilterOptions, collectionCategoryParams, productCategories } from '../config/productCategories'
 
 const PAGE_SIZE = 12
@@ -287,34 +288,7 @@ const Collection = ({ mode = 'all' }) => {
 
   return (
     <main className='collection-page'>
-      <nav aria-label='Breadcrumb' className='collection-breadcrumbs'>
-        <ol>
-          <li><Link to='/' className='crumb-link'>Home</Link></li>
-          {title === 'Shop sarees & ethnic wear'
-            ? <li><span aria-current='page'>Shop</span></li>
-            : <>
-              <li><Link to='/collection' className='crumb-link'>Shop</Link></li>
-              <li><span aria-current='page'>{title}</span></li>
-            </>}
-        </ol>
-      </nav>
-
-      {campaign ? (
-        <PromotionBanner
-          eyebrow={campaign.eyebrow}
-          title={campaign.name}
-          description={campaign.description}
-          image={items[0]?.images?.find(image => image.role === 'primary')?.url}
-          to='/collection'
-          actionLabel='Browse all products'
-        />
-      ) : (
-        <header className='collection-heading'>
-          <p className='eyebrow'>PSH Sarees & Ethnic Wear</p>
-          <h1>{title}</h1>
-          <p>{headingDescription}</p>
-        </header>
-      )}
+      <PageHeading eyebrow={campaign?.eyebrow || 'PSH Sarees & Ethnic Wear'} title={title} intro={headingDescription} />
 
       <div className='collection-toolbar' ref={resultsRef}>
         <p className='collection-toolbar__count' aria-live='polite'>
@@ -414,16 +388,6 @@ const Collection = ({ mode = 'all' }) => {
               <span>In-stock options only</span>
             </label>
 
-            {mode === 'campaign' && (
-              <div className='collection-filters__campaigns'>
-                <h2>Festive collections</h2>
-                <div>
-                  {campaigns.filter(item => item.slug !== campaignSlug).map(item => (
-                    <Link key={item.slug} to={`/collections/${item.slug}`}>{item.name}</Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           <div className='collection-filters__foot lg:hidden'>
@@ -436,17 +400,14 @@ const Collection = ({ mode = 'all' }) => {
         </aside>
 
         <section aria-label={`${title} products`} className='collection-results'>
-          {error && <p role='alert' className='border border-red-200 bg-red-50 p-4 text-sm text-red-900'>{error}</p>}
+          {error && <p role='alert' className='notice notice--error'>{error}</p>}
           {!error && loading && items.length === 0 && <p className='py-12 text-center text-sm text-stone-600'>Loading products…</p>}
           {!error && !loading && items.length === 0 && (
-            <div className='catalogue-empty text-center'>
-              <p className='eyebrow'>A thoughtful edit</p>
-              <h2>No products found</h2>
-              <p>{campaign
-                ? `There are no published products tagged for ${campaign.name} yet.`
-                : 'No products match these filters. Try changing your selections.'}</p>
-              <button type='button' onClick={clearFilters} className='button button--wine mt-5'>Clear filters</button>
-            </div>
+            <EmptyState icon='search' title='No products found' text={campaign
+              ? `There are no published products tagged for ${campaign.name} yet.`
+              : 'No products match these filters. Try changing your selections.'}>
+              <button type='button' onClick={clearFilters} className='button button--wine'>Clear filters</button>
+            </EmptyState>
           )}
           {!error && items.length > 0 && (
             <div className={`product-grid product-grid--collection ${loading ? 'is-updating' : ''}`} aria-busy={loading}>

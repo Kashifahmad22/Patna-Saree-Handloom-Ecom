@@ -83,7 +83,7 @@ const DeliveryChecker = ({ backendUrl }) => {
           className='h-11 min-w-0 flex-1 border border-stone-300 bg-white px-3 text-sm'
           onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))} />
         <button type='submit' disabled={state.phase === 'loading'}
-          className='min-h-11 border border-rose-950 bg-white px-4 text-sm font-semibold text-rose-950 disabled:opacity-50'>
+          className='button button--outline disabled:opacity-50'>
           {state.phase === 'loading' ? 'Checking…' : 'Check'}
         </button>
       </form>

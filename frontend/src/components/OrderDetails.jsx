@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import {
   addressLines, formatInr, orderLines, orderTotals, paymentMethodLabel, paymentStatusLabel
 } from '../utils/orderDisplay'
@@ -64,6 +65,16 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
       </div>
     </div>
   )
+}
+
+OrderDetails.propTypes = {
+  order: PropTypes.shape({
+    address: PropTypes.object,
+    status: PropTypes.string,
+    fulfillmentHold: PropTypes.bool
+  }).isRequired,
+  showStatus: PropTypes.bool,
+  fulfilment: PropTypes.string
 }
 
 export default OrderDetails

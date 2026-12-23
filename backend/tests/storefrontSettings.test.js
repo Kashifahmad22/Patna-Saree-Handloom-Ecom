@@ -44,7 +44,7 @@ test("rejects invalid Indian contact, GST and enabled announcement data", () => 
 test("announcement: enabled, disabled, empty and separator-only messages", () => {
     const enabled = parseStorefrontSettings(validSettings());
     assert.equal(enabled.announcement.enabled, true);
-    assert.equal(enabled.announcement.text.split(" | ").length, 4);
+    assert.equal(enabled.announcement.text.split(" | ").length, 3);
 
     const disabled = validSettings();
     disabled.announcement = { enabled: false, text: "", url: "" };

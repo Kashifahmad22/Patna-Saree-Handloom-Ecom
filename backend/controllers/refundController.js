@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import orderModel from "../models/orderModel.js";
 import { dispatchNotifications } from "../utils/notifications/index.js";
-import { getRazorpayTestConfig } from "../utils/razorpayConfig.js";
+import { getRazorpayConfig } from "../utils/razorpayConfig.js";
 import { classifyGatewayError, razorpayGateway, safeGatewayMessage, withTimeout } from "../utils/razorpayGateway.js";
 import { isValidIdempotencyKey } from "../utils/paymentSecurity.js";
 import { syncOrderRefunds } from "../utils/refundSync.js";
@@ -58,7 +58,7 @@ export const initiateRefund = async (req, res) => {
         if (!isValidIdempotencyKey(idempotencyKey)) {
             return res.status(400).json({ success: false, code: "IDEMPOTENCY_KEY_REQUIRED", message: "A valid refund request key is required." });
         }
-        if (!getRazorpayTestConfig()) {
+        if (!getRazorpayConfig()) {
             return res.status(503).json({ success: false, code: "PAYMENTS_NOT_CONFIGURED", message: "Razorpay is not configured." });
         }
         if (paymentId !== undefined && typeof paymentId !== "string") {
@@ -192,7 +192,7 @@ export const syncRefunds = async (req, res) => {
         if (typeof orderId !== "string" || !OBJECT_ID.test(orderId)) {
             return res.status(400).json({ success: false, code: "INVALID_ORDER", message: "A valid order is required." });
         }
-        if (!getRazorpayTestConfig()) {
+        if (!getRazorpayConfig()) {
             return res.status(503).json({ success: false, code: "PAYMENTS_NOT_CONFIGURED", message: "Razorpay is not configured." });
         }
         const summary = await syncOrderRefunds(orderId);

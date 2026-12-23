@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
 import {
   REVIEW_STATUSES, STATUS_LABELS, buildListParams, moderationActions, sourceLabel, validateImport, validateModerationInput
 } from '../utils/reviews'
@@ -41,7 +42,7 @@ const ReviewDetail = ({ id, token, onChanged }) => {
   if (!data) return <p className='p-3 text-sm'>Loading…</p>
   const { review, order } = data
   return (
-    <div className='border-t bg-gray-50 p-3 text-sm space-y-2'>
+    <div className='mt-4 border-t pt-4 text-sm space-y-2'>
       <p><span className='font-medium'>Product:</span> {review.productName || review.productId}</p>
       <p><span className='font-medium'>Origin:</span> {sourceLabel(review)}</p>
       {review.source === 'imported' && (
@@ -65,7 +66,7 @@ const ReviewDetail = ({ id, token, onChanged }) => {
         <input id={`reason-${id}`} value={reason} maxLength={500} onChange={e => setReason(e.target.value)} className='mt-1 w-full border px-2 py-1' />
         <div className='mt-2 flex flex-wrap gap-2'>
           {moderationActions(review.status).map(item => (
-            <button key={item.action} type='button' disabled={busy} onClick={() => moderate(item.action)} className='border px-3 py-1 disabled:opacity-50'>
+            <button key={item.action} type='button' disabled={busy} onClick={() => moderate(item.action)} className='admin-button admin-button--ghost admin-button--small'>
               {item.label}
             </button>
           ))}
@@ -112,7 +113,7 @@ const ImportForm = ({ token, onImported }) => {
   }
 
   return (
-    <form onSubmit={submit} className='border bg-white p-3 text-sm grid gap-2 sm:grid-cols-2' aria-label='Add genuine customer feedback'>
+    <form onSubmit={submit} className='admin-card text-sm grid gap-3 sm:grid-cols-2' aria-label='Add genuine customer feedback'>
       <p className='sm:col-span-2 text-gray-700'>Only enter genuine feedback the customer agreed to publish. It is labelled as manually imported and is never shown as a verified purchase.</p>
       <label>Product
         <select value={form.productId} onChange={set('productId')} className='mt-1 w-full border px-2 py-1'>
@@ -146,7 +147,7 @@ const ImportForm = ({ token, onImported }) => {
         The customer gave permission to publish this feedback
       </label>
       <div className='sm:col-span-2'>
-        <button type='submit' disabled={busy} className='bg-black px-4 py-2 text-white disabled:opacity-50'>{busy ? 'Saving…' : 'Add feedback'}</button>
+        <button type='submit' disabled={busy} className='admin-button admin-button--primary justify-self-start'>{busy ? 'Saving…' : 'Add feedback'}</button>
       </div>
     </form>
   )
@@ -178,16 +179,15 @@ const Reviews = ({ token }) => {
   const update = key => event => { setPage(1); setFilters({ ...filters, [key]: event.target.value }) }
 
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h1 className='text-xl font-semibold text-gray-800'>Customer reviews</h1>
-        <button type='button' onClick={() => setShowImport(!showImport)} className='border px-3 py-1 text-sm'>
+    <div className='admin-page'>
+      <PageHeader eyebrow='Sales' title='Customer reviews' intro='Approve, reply to or hide what customers write about their orders.'>
+        <button type='button' onClick={() => setShowImport(!showImport)} className='admin-button admin-button--primary'>
           {showImport ? 'Close' : 'Add genuine feedback'}
         </button>
-      </div>
+      </PageHeader>
       {showImport && <ImportForm token={token} onImported={() => { setShowImport(false); load() }} />}
 
-      <div className='flex flex-wrap gap-2 text-sm'>
+      <div className='admin-card flex flex-wrap gap-3 text-sm'>
         <select aria-label='Status' value={filters.status} onChange={update('status')} className='border px-2 py-1'>
           <option value=''>All statuses</option>
           {REVIEW_STATUSES.map(status => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
@@ -206,12 +206,12 @@ const Reviews = ({ token }) => {
 
       {error && <p className='text-sm text-red-700' role='alert'>{error}</p>}
       {loading && <p className='text-sm'>Loading…</p>}
-      {!loading && !error && list.length === 0 && <p className='text-sm'>No reviews match these filters.</p>}
-      <ul className='space-y-2'>
+      {!loading && !error && list.length === 0 && <p className='admin-card admin-empty'>No reviews match these filters.</p>}
+      <ul className='grid gap-4'>
         {list.map(review => (
-          <li key={review._id} className='border bg-white'>
+          <li key={review._id} className='admin-card'>
             <button type='button' aria-expanded={openId === review._id} onClick={() => setOpenId(openId === review._id ? '' : review._id)}
-              className='w-full p-3 text-left text-sm'>
+              className='w-full text-left text-sm'>
               <span className='font-medium'>{review.productName || review.productId}</span>
               <span className='ml-2 text-amber-700' aria-label={`${review.rating} out of 5 stars`}>{stars(review.rating)}</span>
               <span className='ml-2 rounded bg-gray-100 px-2 py-0.5'>{STATUS_LABELS[review.status]}</span>
@@ -224,9 +224,9 @@ const Reviews = ({ token }) => {
       </ul>
       {pagination.pages > 1 && (
         <div className='flex items-center justify-between text-sm'>
-          <button type='button' disabled={page <= 1} onClick={() => setPage(page - 1)} className='border px-3 py-1 disabled:opacity-40'>Previous</button>
+          <button type='button' disabled={page <= 1} onClick={() => setPage(page - 1)} className='admin-button admin-button--ghost'>Previous</button>
           <span>Page {pagination.page} of {pagination.pages} · {pagination.total} reviews</span>
-          <button type='button' disabled={page >= pagination.pages} onClick={() => setPage(page + 1)} className='border px-3 py-1 disabled:opacity-40'>Next</button>
+          <button type='button' disabled={page >= pagination.pages} onClick={() => setPage(page + 1)} className='admin-button admin-button--ghost admin-button--small'>Next</button>
         </div>
       )}
     </div>

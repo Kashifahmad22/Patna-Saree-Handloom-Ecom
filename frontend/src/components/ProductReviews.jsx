@@ -3,17 +3,15 @@ import PropTypes from 'prop-types'
 import axios from 'axios'
 import { Link, useLocation } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
+import { SectionHeading } from './ProductRail'
 import { RatingStars } from './RatingBadge'
+import ReviewCard from './ReviewCard'
 import { ratingLabel } from '../utils/ratings'
 
 const MAX_PHOTOS = 4
 const MAX_BYTES = 5 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PAGE_SIZE = 5
-const formatDate = value => {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
 const apiError = (error, fallback) => error?.response?.data?.message || fallback
 
 const Distribution = ({ summary }) => (
@@ -130,7 +128,7 @@ const ReviewForm = ({ productId, onSubmitted }) => {
       <div>
         <input ref={fileInput} type='file' accept='image/jpeg,image/png,image/webp' multiple onChange={pickFiles} className='sr-only' id='review-photos' />
         <button type='button' onClick={() => fileInput.current?.click()} disabled={files.length >= MAX_PHOTOS}
-          className='min-h-11 border border-stone-400 px-3 text-sm disabled:opacity-50'>
+          className='button button--outline disabled:opacity-50'>
           Add photos ({files.length}/{MAX_PHOTOS})
         </button>
         {previews.length > 0 && (
@@ -139,14 +137,14 @@ const ReviewForm = ({ productId, onSubmitted }) => {
               <li key={src} className='relative'>
                 <img src={src} alt={`Selected photo ${index + 1}`} className='h-16 w-16 rounded object-cover' />
                 <button type='button' aria-label={`Remove photo ${index + 1}`} onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                  className='absolute -right-2 -top-2 h-6 w-6 rounded-full bg-rose-950 text-xs text-white'>×</button>
+                  className='absolute -right-2 -top-2 h-6 w-6 rounded-full bg-[color:var(--wine)] text-xs text-white'>×</button>
               </li>
             ))}
           </ul>
         )}
       </div>
       {state.status === 'error' && <p className='text-sm text-red-700' role='alert'>{state.message}</p>}
-      <button type='submit' disabled={state.status === 'saving'} className='min-h-11 bg-rose-950 px-5 text-sm font-semibold uppercase text-white disabled:bg-stone-400'>
+      <button type='submit' disabled={state.status === 'saving'} className='button button--wine disabled:opacity-50'>
         {state.status === 'saving' ? 'Submitting…' : 'Submit review'}
       </button>
       <p className='text-xs text-stone-600'>Reviews are checked before they appear.</p>
@@ -186,8 +184,8 @@ const ProductReviews = ({ productId }) => {
   const pages = data?.pagination?.pages || 1
 
   return (
-    <section className='product-reviews' aria-labelledby='reviews-heading'>
-      <h2 id='reviews-heading' className='text-xl font-semibold text-rose-950'>Customer reviews</h2>
+    <section className='shop-section product-reviews' aria-labelledby='reviews-heading'>
+      <SectionHeading id='reviews-heading' eyebrow='From our customers' title='Customer' highlight='reviews' />
       {error && <p className='mt-3 text-sm text-red-700' role='alert'>{error}</p>}
       {!error && loading && !data && <p className='mt-3 text-sm text-stone-600' role='status'>Loading reviews…</p>}
 
@@ -206,46 +204,21 @@ const ProductReviews = ({ productId }) => {
       )}
 
       {reviews.length > 0 && (
-        <ul className='mt-5 divide-y divide-stone-200 border-y border-stone-200'>
-          {reviews.map(review => (
-            <li key={review._id} className='py-4'>
-              <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-                <RatingStars value={review.rating} label={`${review.rating} out of 5 stars`} />
-                {review.title && <h3 className='text-sm font-semibold text-stone-900'>{review.title}</h3>}
-              </div>
-              <p className='mt-1 flex flex-wrap items-center gap-x-2 text-xs text-stone-600'>
-                <span>{review.displayName}</span>
-                <span aria-hidden='true'>·</span>
-                <time dateTime={new Date(review.date).toISOString?.() || ''}>{formatDate(review.date)}</time>
-                {review.verifiedPurchase && <span className='rounded bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800'>Verified purchase</span>}
-              </p>
-              <p className='mt-2 whitespace-pre-line break-words text-sm text-stone-800'>{review.body}</p>
-              {review.images.length > 0 && (
-                <ul className='mt-3 flex flex-wrap gap-2'>
-                  {review.images.map((image, index) => (
-                    <li key={image.url}>
-                      <a href={image.url} target='_blank' rel='noopener noreferrer' aria-label={`Open customer photo ${index + 1} from ${review.displayName}'s review`}>
-                        <img src={image.url} alt={`Customer photo ${index + 1} from ${review.displayName}'s review`} loading='lazy' className='h-20 w-20 rounded object-cover' />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
+        <ul className='review-grid'>
+          {reviews.map(review => <li key={review._id}><ReviewCard review={review} /></li>)}
         </ul>
       )}
 
       {pages > 1 && (
         <nav className='mt-4 flex items-center justify-between text-sm' aria-label='Review pages'>
-          <button type='button' disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className='min-h-11 border border-stone-300 px-4 disabled:opacity-40'>Previous</button>
+          <button type='button' disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className='pagination-button'>Previous</button>
           <span>Page {page} of {pages}</span>
-          <button type='button' disabled={page >= pages || loading} onClick={() => setPage(page + 1)} className='min-h-11 border border-stone-300 px-4 disabled:opacity-40'>Next</button>
+          <button type='button' disabled={page >= pages || loading} onClick={() => setPage(page + 1)} className='pagination-button'>Next</button>
         </nav>
       )}
 
-      <div className='mt-6 border border-stone-200 p-4'>
-        <h3 className='mb-3 text-base font-semibold text-stone-900'>Write a review</h3>
+      <div className='panel product-reviews__form'>
+        <h3 className='panel__title'>Write a review</h3>
         <ReviewForm productId={productId} />
       </div>
     </section>

@@ -4,30 +4,11 @@ import { Link } from 'react-router-dom'
 import Icon from './Icons'
 import OptimizedImage from './OptimizedImage'
 import { cloudinaryUrl } from '../utils/images'
-import { getProductImage } from '../utils/productDisplay'
+import { buildHeroSlides } from '../utils/heroSlides'
 
 const ROTATE_MS = 6500
 
 const isInternal = url => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
-
-// Slides come from Storefront Settings. Until the store adds its own, the latest product photos are used.
-export const buildHeroSlides = (configured, products, brand) => {
-  if (Array.isArray(configured) && configured.length > 0) return configured.slice(0, 6)
-  return (products || [])
-    .map(product => ({ product, image: getProductImage(product) }))
-    .filter(item => item.image)
-    .slice(0, 3)
-    .map(({ product, image }, index) => ({
-      imageUrl: image.url,
-      imageAlt: image.altText || product.name,
-      eyebrow: index === 0 ? brand.tagline : 'From our collection',
-      title: index === 0 ? 'Elegance' : product.name,
-      highlight: index === 0 ? 'redefined' : '',
-      text: index === 0 ? 'Sarees and ethnic wear chosen for every celebration.' : '',
-      ctaLabel: index === 0 ? 'Shop the collection' : 'View this piece',
-      ctaUrl: index === 0 ? '/collection' : `/product/${product.slug || product._id}`
-    }))
-}
 
 const backdropUrl = url => cloudinaryUrl(url, 'f_auto,q_auto,w_900,e_blur:1200') || url
 

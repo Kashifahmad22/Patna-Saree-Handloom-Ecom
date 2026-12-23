@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
+import { PAYMENT_LABEL, STATUS_TONE } from '../utils/orderStatus'
 import AdminIcon from '../components/AdminIcon'
 
 const RANGES = [7, 30, 90]
@@ -18,17 +20,6 @@ const compactPaise = paise => {
 }
 const shortDate = key => new Date(`${key}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const orderDate = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
-
-const STATUS_TONE = {
-  'Order Placed': 'info', Processing: 'info', Packing: 'info', Packed: 'info',
-  Shipped: 'progress', 'Out for delivery': 'progress', Delivered: 'success',
-  Cancelled: 'muted', 'Return Requested': 'warning', Returned: 'muted'
-}
-
-const PAYMENT_LABEL = {
-  cod_pending: 'COD', pending: 'Awaiting payment', authorized: 'Authorised', paid: 'Paid',
-  failed: 'Failed', expired: 'Expired', refunded: 'Refunded'
-}
 
 const Change = ({ value }) => {
   if (value === null || value === undefined) return <span className='kpi-change kpi-change--flat'>No earlier data</span>
@@ -181,7 +172,8 @@ const Dashboard = ({ token }) => {
   const attention = [
     { key: 'toFulfil', label: 'Orders to pack and ship', count: actions.toFulfil, to: '/orders', icon: 'bag' },
     { key: 'inTransit', label: 'Orders in transit', count: actions.inTransit, to: '/orders', icon: 'truck' },
-    { key: 'returns', label: 'Return requests', count: actions.returnRequests, to: '/orders', icon: 'orders', urgent: true },
+    { key: 'returns', label: 'Return requests', count: actions.returnRequests, to: '/orders?status=Return+Requested', icon: 'orders', urgent: true },
+    { key: 'cancellations', label: 'Cancellation requests', count: actions.cancellationRequests, to: '/orders?attention=cancellation', icon: 'orders', urgent: true },
     { key: 'payments', label: 'Payments to review', count: actions.paymentReviews, to: '/payment-exceptions', icon: 'alert', urgent: true },
     { key: 'reviews', label: 'Reviews awaiting approval', count: actions.pendingReviews, to: '/reviews', icon: 'star' },
     { key: 'lowStock', label: 'Variants running low', count: actions.lowStock, to: '/list', icon: 'box' },
@@ -190,12 +182,7 @@ const Dashboard = ({ token }) => {
 
   return (
     <div className='admin-page dashboard' aria-busy={loading}>
-      <header className='admin-page__header'>
-        <div>
-          <p className='admin-page__eyebrow'>Overview</p>
-          <h1 className='admin-page__title'>Store dashboard</h1>
-          <p className='admin-page__intro'>Sales exclude cancelled and failed orders, and are shown net of refunds.</p>
-        </div>
+      <PageHeader eyebrow='Overview' title='Store dashboard' intro='Sales exclude cancelled and failed orders, and are shown net of refunds.'>
         <div className='segmented' role='group' aria-label='Date range'>
           {RANGES.map(range => (
             <button key={range} type='button' aria-pressed={days === range}
@@ -204,7 +191,7 @@ const Dashboard = ({ token }) => {
             </button>
           ))}
         </div>
-      </header>
+      </PageHeader>
 
       {!data ? (
         <div className='dashboard-skeleton' aria-label='Loading dashboard'>

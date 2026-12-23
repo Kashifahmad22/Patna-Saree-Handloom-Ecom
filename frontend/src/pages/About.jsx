@@ -19,7 +19,6 @@ const About = () => {
   return (
     <InfoPageLayout
       className='about-page'
-      section='Help'
       eyebrow={brand.tagline}
       title={brand.publicName}
       intro='Sarees and ethnic wear, chosen with care and presented honestly.'

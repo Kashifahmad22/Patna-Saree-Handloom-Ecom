@@ -1,6 +1,6 @@
 # PSH Sarees & Ethnic Wear
 
-PSH is an online catalogue and ecommerce application for sarees and ethnic wear. The storefront uses published products and variant inventory from MongoDB; it does not use sample catalogue data. Cash on delivery is available. Razorpay Standard Checkout is restricted to test mode and is shown only when complete test credentials and webhook configuration are present. Live payments and shipping-provider integrations are not enabled.
+PSH is an online catalogue and ecommerce application for sarees and ethnic wear. The storefront uses published products and variant inventory from MongoDB; it does not use sample catalogue data. Cash on delivery is available. Razorpay Standard Checkout works in test or live mode and is shown only when complete, matching credentials and webhook configuration are present.
 
 ## Applications
 
@@ -31,7 +31,7 @@ The default development URLs are `http://localhost:4000` for the API, `http://lo
 
 ## Catalogue and storefront configuration
 
-Administrators can edit public brand, customer-support, seller/legal, social-link, footer, shipping-message, announcement, and upcoming-category details under **Storefront Settings**. Unconfigured optional information is omitted from the public site. Checkout capability is not editable there: COD remains available, while online checkout is test-mode-only and requires complete backend Razorpay configuration.
+Administrators can edit public brand, customer-support, seller/legal, social-link, footer, shipping-message, announcement, and upcoming-category details under **Storefront Settings**. Unconfigured optional information is omitted from the public site. Checkout capability is not editable there: COD remains available, while online checkout requires complete backend Razorpay configuration.
 
 New product types (`suit`, `suit-set`, `dress`) are additive; existing product documents and variant SKUs require no migration. Categories appear in storefront navigation when published catalogue products use them.
 

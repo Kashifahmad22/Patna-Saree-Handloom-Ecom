@@ -26,7 +26,7 @@ const CatalogueItem = ({ product, currency, busy, onStatus }) => {
   const price = priceInfo(product)
   const badges = merchandisingBadges(product)
   return (
-    <article data-testid='catalogue-item' className={`grid ${ITEM_GRID} items-start gap-x-3 gap-y-2 border bg-white p-3 text-sm`}>
+    <article data-testid='catalogue-item' className={`grid ${ITEM_GRID} items-start gap-x-3 gap-y-2 admin-card text-sm`}>
       <img className='h-16 w-14 object-cover md:h-14 md:w-12' src={product.images?.[0]?.url} alt='' />
       <div className='min-w-0'>
         <p className='break-words font-medium text-gray-800'>{product.name}</p>
@@ -57,11 +57,11 @@ const CatalogueItem = ({ product, currency, busy, onStatus }) => {
       <div className='col-span-2 flex flex-wrap items-center gap-2 md:col-span-5'>
         <Pill tone={STATUS_TONE[product.status] || 'slate'}>{statusLabel(product.status)}</Pill>
         <Link to={`/add?id=${product._id}`}
-          className='inline-flex min-h-[44px] items-center border px-3 underline'>Edit product</Link>
+          className='admin-button admin-button--ghost min-h-[44px]'>Edit product</Link>
         {statusButtons(product.status).map(button => (
           <button key={button.action} type='button' disabled={busy}
             onClick={() => onStatus(product, button)}
-            className='min-h-[44px] border px-3 underline disabled:opacity-40'>
+            className='admin-button admin-button--ghost min-h-[44px]'>
             {busy ? 'Working…' : button.label}
           </button>
         ))}

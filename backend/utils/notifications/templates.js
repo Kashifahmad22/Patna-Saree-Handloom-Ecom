@@ -37,7 +37,9 @@ const httpsUrl = value => {
 };
 
 export const paymentMethodLabel = order => PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "";
-export const paymentStatusLabel = order => PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
+export const paymentStatusLabel = order => order.status === "Cancelled" && order.paymentStatus === "cod_pending"
+    ? "Nothing to pay"
+    : PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
 export const orderReference = order => String(order._id);
 
 const plain = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -77,6 +79,16 @@ const CONTENT = {
         heading: "Order delivered",
         lead: () => "Your order has been marked as delivered."
     },
+    order_cancelled: {
+        subject: brand => `Your ${brand} order has been cancelled`,
+        heading: "Order cancelled",
+        lead: order => {
+            if (order.paymentStatus === "refunded") return "Your order has been cancelled and your payment has been refunded.";
+            return ["paid", "authorized"].includes(order.paymentStatus)
+                ? "Your order has been cancelled. Our team is reviewing your payment and will contact you."
+                : "Your order has been cancelled. There is nothing to pay.";
+        }
+    },
     return_approved: {
         subject: brand => `Your ${brand} return has been approved`,
         heading: "Return approved",
@@ -87,6 +99,7 @@ const CONTENT = {
         heading: "Refund processed",
         lead: order => {
             const amount = formatRupees(latestRefundPaise(order));
+            if (order.paymentMethod === "COD") return `A refund of ${amount} has been sent to you.`;
             return amount
                 ? `A refund of ${amount} has been processed to your original payment method.`
                 : "A refund has been processed to your original payment method.";
@@ -182,6 +195,27 @@ ${support$.length ? `<p style="margin:20px 0 0;font-size:13px;color:#6b5a4e"><st
     return { subject, text, html };
 };
 
+export const buildPasswordResetEmail = ({ name, resetUrl, brandName, minutes }) => {
+    const brand = plain(brandName);
+    const greeting = plain(name) ? `Hello ${plain(name)},` : "Hello,";
+    const lead = `We received a request to reset the password for your ${brand} account. This link works once and expires in ${minutes} minutes.`;
+    const ignore = "If you did not ask for this, ignore this email. Your password has not been changed.";
+    const subject = `Reset your ${brand} password`;
+    const text = [greeting, "", lead, "", resetUrl, "", ignore, "", brand].join("\n");
+    const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:16px 8px;background:#f8f1e4;font-family:Arial,Helvetica,sans-serif;color:#2b1d17">
+<table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e6d6b8">
+<tr><td style="background:#5b1424;padding:20px 24px;color:#f8f1e4;font-size:18px;font-weight:bold;border-bottom:3px solid #b8923a">${escapeHtml(brand)}</td></tr>
+<tr><td style="padding:24px;font-size:15px;line-height:1.5">
+<h1 style="margin:0 0 12px;font-size:22px;color:#5b1424">Reset your password</h1>
+<p style="margin:0 0 16px">${escapeHtml(greeting)} ${escapeHtml(lead)}</p>
+<p style="margin:0 0 16px"><a href="${escapeHtml(resetUrl)}" style="display:inline-block;background:#5b1424;color:#ffffff;text-decoration:none;padding:10px 18px;font-size:14px">Choose a new password</a></p>
+<p style="margin:0;font-size:13px;color:#6b5a4e">${escapeHtml(ignore)}</p>
+</td></tr></table></body></html>`;
+    return { subject, text, html };
+};
+
 // Positional body parameters for the approved Meta templates; the mapping is documented in backend/README.md.
 export const buildWhatsappParams = (type, order) => {
     const name = plain(order.address?.firstName) || "Customer";
@@ -193,6 +227,7 @@ export const buildWhatsappParams = (type, order) => {
         order_dispatched: [name, reference, plain(shipping.courierName), plain(shipping.trackingNumber)],
         out_for_delivery: [name, reference],
         order_delivered: [name, reference],
+        order_cancelled: [name, reference],
         return_approved: [name, reference],
         refund_processed: [name, reference, formatRupees(latestRefundPaise(order))]
     }[type];

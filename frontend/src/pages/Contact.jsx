@@ -26,7 +26,6 @@ const Contact = () => {
   return (
     <InfoPageLayout
       className='contact-page'
-      section='Help'
       eyebrow={siteSettings.brand.publicName}
       title='How can we help?'
       intro='For product questions or help with an order, reach us using the details below.'

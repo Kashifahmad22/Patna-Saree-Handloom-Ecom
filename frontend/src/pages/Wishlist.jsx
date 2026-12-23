@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
 import ProductItem from '../components/ProductItem'
-import Icon from '../components/Icons'
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import { useWishlist } from '../utils/wishlist'
 
 const Wishlist = () => {
@@ -28,25 +29,17 @@ const Wishlist = () => {
 
   return (
     <main className='wishlist-page'>
-      <div className='page-title'>
-        <p className='page-title__eyebrow'>Saved for later</p>
-        <h1>My <span>Wishlist</span></h1>
-        <p className='page-title__text'>
-          {ids.length === 0 ? 'Tap the heart on any piece to save it here.' : `${items.length} ${items.length === 1 ? 'piece' : 'pieces'} saved on this device.`}
-        </p>
-      </div>
+      <PageHeading eyebrow='Saved for later' title='Your wishlist'
+        intro={ids.length === 0 ? 'Tap the heart on any piece to save it here.' : `${items.length} ${items.length === 1 ? 'piece' : 'pieces'} saved on this device.`} />
 
       {ids.length === 0 && (
-        <div className='empty-state'>
-          <span className='empty-state__icon'><Icon name='heart' size={30} /></span>
-          <h2>Your wishlist is empty</h2>
-          <p>Save sarees you love and come back to them any time.</p>
+        <EmptyState icon='heart' title='Your wishlist is empty' text='Save sarees you love and come back to them any time.'>
           <Link to='/collection?sort=newest' className='button button--wine'>Browse new arrivals</Link>
-        </div>
+        </EmptyState>
       )}
 
       {items.length > 0 && (
-        <div className='product-grid product-grid--collection wishlist-grid'>
+        <div className='product-grid product-grid--collection'>
           {items.map(product => (
             <div key={product._id} className='wishlist-grid__item'>
               <ProductItem product={product} />

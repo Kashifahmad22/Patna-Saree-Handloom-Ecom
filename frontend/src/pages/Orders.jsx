@@ -4,7 +4,10 @@ import { ShopContext } from '../context/ShopContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { openRazorpayCheckout } from '../utils/razorpayCheckout'
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import OrderDetails from '../components/OrderDetails'
+import OrderRequests from '../components/OrderRequests'
 import { formatInr, formatOrderDate, formatOrderReference, fulfilmentLabel } from '../utils/orderDisplay'
 
 // Mirrors the backend payable gate; the server remains authoritative and rejects ineligible retries.
@@ -121,41 +124,35 @@ const Orders = () => {
 
   return (
     <main className='shopping-page'>
-      <header className='shopping-heading'>
-        <p className='eyebrow'>PSH Sarees & Ethnic Wear</p>
-        <h1>Your orders</h1>
-      </header>
+      <PageHeading eyebrow='PSH Sarees & Ethnic Wear' title='Your orders'
+        intro='Payment, delivery and tracking details for every order on your account.' />
 
       {loading && <p role='status' className='py-10 text-center text-sm text-stone-600'>Loading your order history…</p>}
       {!loading && !token && (
-        <div className='catalogue-empty text-center'>
-          <h2>Sign in to see your orders</h2>
-          <p>Your order history is available once you are signed in.</p>
-          <Link to='/login' className='button button--wine mt-5'>Sign in</Link>
-        </div>
+        <EmptyState title='Sign in to see your orders' text='Your order history is available once you are signed in.'>
+          <Link to='/login' className='button button--wine'>Sign in</Link>
+        </EmptyState>
       )}
       {!loading && token && loadError && (
-        <div role='alert' className='border border-red-200 bg-red-50 p-4 text-sm text-red-900'>
+        <div role='alert' className='notice notice--error'>
           <p>{loadError}</p>
           <button type='button' onClick={loadOrderData} className='button button--wine mt-3'>Try again</button>
         </div>
       )}
       {!loading && token && !loadError && orders.length === 0 && (
-        <div className='catalogue-empty text-center'>
-          <h2>No orders to show</h2>
-          <p>Orders placed with this account will appear here.</p>
-          <Link to='/collection' className='button button--wine mt-5'>Browse the collection</Link>
-        </div>
+        <EmptyState title='No orders to show' text='Orders placed with this account will appear here.'>
+          <Link to='/collection' className='button button--wine'>Browse the collection</Link>
+        </EmptyState>
       )}
       {!loading && token && !loadError && orders.map(order => (
-        <section key={order._id} className='mb-8 border-t border-stone-200 pt-5' aria-label={`Order ${formatOrderReference(order)}`}>
+        <section key={order._id} className='panel order-card' aria-label={`Order ${formatOrderReference(order)}`}>
           <div className='mb-4'>
-            <h2 className='text-base font-semibold'>Order {formatOrderReference(order) || 'reference unavailable'}</h2>
+            <h2 className='panel__title'>Order {formatOrderReference(order) || 'reference unavailable'}</h2>
             {formatOrderDate(order) && <p className='mt-1 text-sm text-stone-600'>Placed on {formatOrderDate(order)}</p>}
           </div>
           <OrderDetails order={order} fulfilment={fulfilmentLabel(order)} />
           {order.shipping?.courierName && (
-            <div className='mt-3 border-l-2 border-amber-700 pl-4 text-sm text-stone-700'>
+            <div className='order-note'>
               <p className='font-medium'>Shipping updates</p>
               <p className='mt-1'>Courier: {order.shipping.courierName}</p>
               {order.shipping.trackingNumber && <p>Tracking number: {order.shipping.trackingNumber}</p>}
@@ -192,7 +189,7 @@ const Orders = () => {
               <ol className='mt-2 grid gap-1 border-l-2 border-amber-700 pl-4'>
                 {order.timeline.filter(entry => entry.kind === 'fulfilment').map((entry, index) => (
                   <li key={index}>
-                    {entry.status}
+                    {fulfilmentLabel({ status: entry.status })}
                     {entry.at && <span className='text-stone-500'> · {new Date(entry.at).toLocaleString('en-IN')}</span>}
                   </li>
                 ))}
@@ -200,7 +197,7 @@ const Orders = () => {
             </details>
           )}
           {paymentNotice(order) && (
-            <p className='mt-3 border-l-2 border-amber-700 pl-4 text-sm text-stone-700'>{paymentNotice(order)}</p>
+            <p className='order-note'>{paymentNotice(order)}</p>
           )}
           {canRetryPayment(order) && (
               <button type='button' disabled={Boolean(retryingOrderId)}
@@ -208,6 +205,7 @@ const Orders = () => {
                 {retryingOrderId === order._id ? 'Opening secure payment…' : 'Retry online payment'}
               </button>
             )}
+          <OrderRequests order={order} backendUrl={backendUrl} token={token} onChanged={loadOrderData} />
         </section>
       ))}
       {!loading && !loadError && orders.length > 0 && (

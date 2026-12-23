@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
 import { formatPaise } from '../utils/refunds'
 import {
   ANOMALY_STATUS_LABELS,
@@ -19,7 +20,7 @@ const when = value => value ? new Date(value).toLocaleString('en-IN') : '—'
 const RunRow = ({ run }) => {
   const s = summarizeRun(run)
   return (
-    <li className='border p-2'>
+    <li className='rounded-xl border p-3'>
       <p>{when(s.startedAt)} · {s.trigger} · <span className='font-medium'>{s.outcome}</span></p>
       <p>Examined {s.examined} · Settled {s.settled} · Mismatches {s.mismatches} · Needs review {s.needsReview} · Gateway errors {s.gatewayErrors}</p>
       {s.rateLimited && <p className='text-amber-900'>Stopped because Razorpay rate-limited the run.</p>}
@@ -49,7 +50,7 @@ const AnomalyRow = ({ anomaly, token, onChanged }) => {
     }
   }
   return (
-    <li className='border p-3'>
+    <li className='rounded-xl border p-3'>
       <p className='font-medium'>{anomalyKindLabel(anomaly.kind)} · {ANOMALY_STATUS_LABELS[anomaly.investigationStatus] || anomaly.investigationStatus}</p>
       <p>Anomaly ID : {anomaly.id}</p>
       <p>Order : {anomaly.orderId || 'not linked'} · Razorpay order : {anomaly.razorpayOrderId || '—'}</p>
@@ -72,7 +73,7 @@ const AnomalyRow = ({ anomaly, token, onChanged }) => {
         <div className='flex flex-wrap gap-2'>
           {anomalyActions(anomaly).map(action => (
             <button key={action.status} type='button' disabled={busy} onClick={() => change(action.status)}
-              className='min-h-10 border px-3 py-2 disabled:opacity-50'>{action.label}</button>
+              className='admin-button admin-button--ghost'>{action.label}</button>
           ))}
         </div>
       </div>
@@ -140,16 +141,16 @@ const PaymentExceptions = ({ token }) => {
   const last = lastRunSummary(runs)
 
   return (
-    <div>
-      <h3>Payment exceptions</h3>
-      <section className='my-4 border p-3 text-sm' aria-label='Reconciliation history'>
-        <p className='font-medium'>Reconciliation</p>
+    <div className='admin-page'>
+      <PageHeader eyebrow='Sales' title='Payment exceptions' intro='Online payments that need a person to look at them.' />
+      <section className='admin-card text-sm' aria-label='Reconciliation history'>
+        <div className='admin-card__header'><h2>Check payments with Razorpay</h2></div>
         <button type='button' onClick={runReconciliation} disabled={running}
-          className='mt-2 min-h-10 border px-4 py-2 disabled:opacity-50'>
+          className='admin-button admin-button--primary'>
           {running ? 'Reconciling…' : 'Run reconciliation now'}
         </button>
         <p className='mt-2 text-stone-600'>
-          Runs only when started here or by an external job. No automatic scheduler is configured.
+          Looks for payments Razorpay took that this store never recorded. It runs by itself every 30 minutes; checks that find nothing are not listed.
         </p>
         {last
           ? <p className='mt-2'>Last attempt : {when(last.startedAt)} · outcome : {last.outcome}</p>
@@ -157,7 +158,7 @@ const PaymentExceptions = ({ token }) => {
         <ul className='mt-2 grid gap-2'>{runs.map(run => <RunRow key={run.id} run={run} />)}</ul>
       </section>
 
-      <section className='text-sm' aria-label='Payment anomalies'>
+      <section className='admin-card text-sm' aria-label='Payment anomalies'>
         <label className='flex items-center gap-2'>Show
           <select value={filter} onChange={event => setFilter(event.target.value)} className='border p-2'>
             <option value='open'>Open</option>
@@ -171,7 +172,7 @@ const PaymentExceptions = ({ token }) => {
         <ul className='mt-3 grid gap-3'>
           {anomalies.map(anomaly => <AnomalyRow key={anomaly.id} anomaly={anomaly} token={token} onChanged={load} />)}
         </ul>
-        {hasMore && <button type='button' onClick={loadMore} className='mt-3 min-h-10 border px-4 py-2'>Load more</button>}
+        {hasMore && <button type='button' onClick={loadMore} className='admin-button admin-button--ghost mt-3'>Load more</button>}
       </section>
     </div>
   )

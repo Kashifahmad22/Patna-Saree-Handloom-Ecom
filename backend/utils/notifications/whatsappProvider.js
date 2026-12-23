@@ -6,6 +6,7 @@ const TEMPLATE_ENV = {
     order_dispatched: "WHATSAPP_TEMPLATE_ORDER_DISPATCHED",
     out_for_delivery: "WHATSAPP_TEMPLATE_OUT_FOR_DELIVERY",
     order_delivered: "WHATSAPP_TEMPLATE_ORDER_DELIVERED",
+    order_cancelled: "WHATSAPP_TEMPLATE_ORDER_CANCELLED",
     return_approved: "WHATSAPP_TEMPLATE_RETURN_APPROVED",
     refund_processed: "WHATSAPP_TEMPLATE_REFUND_PROCESSED"
 };

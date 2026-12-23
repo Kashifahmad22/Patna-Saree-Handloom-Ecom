@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = [
     "order_dispatched",
     "out_for_delivery",
     "order_delivered",
+    "order_cancelled",
     "return_approved",
     "refund_processed"
 ];

@@ -1,12 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { getRazorpayTestConfig } from "../utils/razorpayConfig.js";
+import { getRazorpayConfig } from "../utils/razorpayConfig.js";
 import { reconcilePayments } from "../utils/paymentReconciliation.js";
 
 const MIN_TOKEN_LENGTH = 32;
 const digest = value => createHash("sha256").update(String(value)).digest();
 
 const run = async (res, options) => {
-    if (!getRazorpayTestConfig()) {
+    if (!getRazorpayConfig()) {
         return res.status(503).json({ success: false, code: "PAYMENTS_NOT_CONFIGURED", message: "Razorpay is not configured." });
     }
     try {

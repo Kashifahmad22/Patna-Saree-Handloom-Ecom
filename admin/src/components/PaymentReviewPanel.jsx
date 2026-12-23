@@ -2,7 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import { formatPaise, refundIdempotencyKey, rupeesToPaise } from '../utils/refunds'
 import {
   anomalyKindLabel,
@@ -91,10 +91,10 @@ const PaymentReviewPanel = ({ order, token, onChanged }) => {
   }
 
   return (
-    <div className='col-span-full border-t pt-4' aria-label='Payment review'>
-      <p className='font-medium'>Payment review</p>
+    <div className='order-panel' aria-label='Payment review'>
+      <h3>Payment review</h3>
       {!detail && (
-        <button type='button' onClick={load} disabled={Boolean(busy)} className='mt-2 min-h-10 border px-4 py-2 disabled:opacity-50'>
+        <button type='button' onClick={load} disabled={Boolean(busy)} className='admin-button admin-button--ghost mt-2'>
           {busy === 'load' ? 'Loading…' : 'Open review details'}
         </button>
       )}
@@ -119,7 +119,7 @@ const PaymentReviewPanel = ({ order, token, onChanged }) => {
             {detail.anomalies.length === 0 && <p className='text-stone-500'>None recorded.</p>}
             <ul className='grid gap-1'>
               {detail.anomalies.map(anomaly => (
-                <li key={anomaly.id} className='border p-2'>
+                <li key={anomaly.id} className='rounded-xl border p-3'>
                   {anomalyKindLabel(anomaly.kind)} · {anomaly.paymentId || 'no payment id'} · {anomaly.investigationStatus}
                 </li>
               ))}
@@ -174,7 +174,7 @@ const PaymentReviewPanel = ({ order, token, onChanged }) => {
               <label className='grid gap-1 sm:col-span-2'>Reason (5–120 characters)
                 <input value={refundReason} maxLength={120} onChange={event => setRefundReason(event.target.value)} className='border p-2' />
               </label>
-              <button type='submit' disabled={Boolean(busy)} className='min-h-10 border px-4 py-2 disabled:opacity-50'>
+              <button type='submit' disabled={Boolean(busy)} className='admin-button admin-button--ghost'>
                 {busy === 'refund' ? 'Submitting…' : 'Request payment refund'}
               </button>
             </form>

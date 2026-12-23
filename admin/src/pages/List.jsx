@@ -2,7 +2,8 @@ import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link, useSearchParams } from 'react-router-dom'
-import { backendUrl, currency } from '../App'
+import { backendUrl, currency } from '../config'
+import PageHeader from '../components/PageHeader'
 import { toast } from 'react-toastify'
 import { statusConfirmMessage, statusLabel } from '../utils/productStatus'
 import { PAGE_SIZE, correctedPage, createLatestGate, loadErrorMessage, pageSummary, parsePageParam } from '../utils/catalogueList'
@@ -118,18 +119,17 @@ const List = ({ token }) => {
   const filtered = hasActiveFilters(filters)
 
   return (
-    <section>
-      <div className='flex justify-between items-center mb-4'>
-        <h1 className='font-medium'>Product catalogue</h1>
-        <Link to='/add' className='inline-flex min-h-[44px] items-center border px-4'>Add product</Link>
-      </div>
+    <section className='admin-page'>
+      <PageHeader eyebrow='Catalogue' title='Products' intro='Everything in the store, including drafts and archived pieces.'>
+        <Link to='/add' className='admin-button admin-button--primary'>Add product</Link>
+      </PageHeader>
       <CatalogueToolbar filters={filters} categories={categories} onChange={changeFilter} onClear={clearFilters} />
       {loading && !summary && !loadError && <p role='status' className='py-6 text-gray-500'>Loading products…</p>}
       {loadError && (
         <div role='alert' className='border border-red-300 bg-red-50 p-4 text-sm'>
           <p className='text-red-700'>{loadError}</p>
           <button type='button' onClick={fetchList} disabled={loading}
-            className='mt-3 border px-4 py-2 disabled:opacity-40'>
+            className='admin-button admin-button--ghost mt-3'>
             {loading ? 'Retrying…' : 'Retry'}
           </button>
         </div>
@@ -137,7 +137,7 @@ const List = ({ token }) => {
       {showTable && (
       <div className={`flex flex-col gap-2 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
         {list.length > 0 && (
-          <div className={`hidden md:grid ${ITEM_GRID} items-center gap-x-3 border bg-gray-100 p-3 text-sm`}>
+          <div className={`hidden md:grid ${ITEM_GRID} items-center gap-x-3 px-5 text-sm`}>
             <b>Image</b><b>Product</b><b>Type</b><b>Price</b><b>Stock</b>
           </div>
         )}
@@ -146,9 +146,9 @@ const List = ({ token }) => {
             busy={busyId === product._id} onStatus={updateStatus} />
         ))}
         {list.length === 0 && filtered && (
-          <div className='border bg-white p-4 text-sm' data-testid='no-results'>
+          <div className='admin-card text-sm' data-testid='no-results'>
             <p className='text-gray-700'>No products match your search or filters.</p>
-            <button type='button' onClick={clearFilters} className='mt-2 min-h-[44px] border px-4'>Clear all filters</button>
+            <button type='button' onClick={clearFilters} className='admin-button admin-button--ghost mt-2'>Clear all filters</button>
           </div>
         )}
         {list.length === 0 && !filtered && <p className='py-6 text-gray-500'>No products yet.</p>}
@@ -164,10 +164,10 @@ const List = ({ token }) => {
           <div className='flex gap-2'>
             <button type='button' onClick={() => goToPage(page - 1)}
               disabled={loading || !summary.hasPrevious}
-              className='border px-4 py-2 min-h-[44px] disabled:opacity-40'>Previous</button>
+              className='admin-button admin-button--ghost'>Previous</button>
             <button type='button' onClick={() => goToPage(page + 1)}
               disabled={loading || !summary.hasNext}
-              className='border px-4 py-2 min-h-[44px] disabled:opacity-40'>Next</button>
+              className='admin-button admin-button--ghost'>Next</button>
           </div>
         </nav>
       )}

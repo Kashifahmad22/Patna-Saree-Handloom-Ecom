@@ -25,7 +25,7 @@ const addToCart = async (req, res) => {
         const user = await userModel.findByIdAndUpdate(
             req.auth.userId,
             { $inc: { [path]: 1 } },
-            { new: true }
+            { returnDocument: "after" }
         );
         if (!user) return res.status(404).json({ success: false, message: "Customer account not found." });
         return res.json({ success: true, message: "Added to cart." });
@@ -54,7 +54,7 @@ const updateCart = async (req, res) => {
         const update = quantity === 0
             ? { $unset: { [path]: 1 } }
             : { $set: { [path]: quantity } };
-        const user = await userModel.findByIdAndUpdate(req.auth.userId, update, { new: true });
+        const user = await userModel.findByIdAndUpdate(req.auth.userId, update, { returnDocument: "after" });
         if (!user) return res.status(404).json({ success: false, message: "Customer account not found." });
         return res.json({ success: true, message: "Cart updated." });
     } catch (error) {

@@ -7,7 +7,6 @@ import { parsePolicyDocument, splitInline, splitLabel } from '../utils/policyFor
 import InfoPageLayout from '../components/InfoPageLayout'
 import Icon from '../components/Icons'
 
-const sectionId = index => `policy-section-${index + 1}`
 const pad = n => String(n).padStart(2, '0')
 
 // Inline text: bold runs, email and phone links. Everything is React text, never HTML.
@@ -37,7 +36,6 @@ const Policy = ({ policyKey }) => {
   return (
     <InfoPageLayout
       className='policy-page'
-      section='Policies'
       eyebrow={siteSettings.brand.publicName}
       title={page.label}
       intro={page.description}
@@ -51,27 +49,11 @@ const Policy = ({ policyKey }) => {
           </p>
         )}
 
-        {!loading && sections.length >= 3 && (
-          <nav className='policy-toc' aria-label='On this page'>
-            <p className='policy-toc__title'>On this page</p>
-            <ol>
-              {sections.map((section, order) => (
-                <li key={section.index}>
-                  <a href={`#${sectionId(order)}`}>
-                    <span className='policy-toc__num' aria-hidden='true'>{pad(order + 1)}</span>
-                    <span>{section.text}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        )}
-
         {!loading && blocks.map((block, index) => {
           if (block.type === 'heading' && block.level === 2) {
             const order = sectionNumber.get(index)
             return (
-              <h2 key={index} id={sectionId(order)} className='policy-doc__h2'>
+              <h2 key={index} className='policy-doc__h2'>
                 <span className='policy-doc__num' aria-hidden='true'>{pad(order + 1)}</span>
                 <span>{block.text}</span>
               </h2>

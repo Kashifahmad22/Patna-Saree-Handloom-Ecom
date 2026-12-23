@@ -2,6 +2,8 @@ import { useContext, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { ShopContext } from '../context/ShopContext'
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import OrderDetails from '../components/OrderDetails'
 import { formatOrderDate, formatOrderReference } from '../utils/orderDisplay'
 
@@ -41,35 +43,32 @@ const OrderConfirmation = () => {
 
   return (
     <main className='shopping-page' data-testid='order-confirmation'>
-      <header className='shopping-heading'>
-        <p className='eyebrow'>PSH Sarees &amp; Ethnic Wear</p>
-        <h1>{order ? (isCod ? 'Thank you, your order is placed' : 'Your order') : 'Order details'}</h1>
-      </header>
+      <PageHeading eyebrow='PSH Sarees & Ethnic Wear'
+        title={order ? (isCod ? 'Thank you, your order is placed' : 'Your order') : 'Order details'}
+        intro={reference ? <>Order reference: <strong>{reference}</strong></> : undefined} />
 
       {loading && <p role='status' className='py-10 text-center text-sm text-stone-600'>Loading your order…</p>}
       {!loading && !token && !order && (
-        <div className='catalogue-empty text-center'>
-          <h2>Sign in to view this order</h2>
-          <Link to='/login' className='button button--wine mt-5'>Sign in</Link>
-        </div>
+        <EmptyState title='Sign in to view this order'>
+          <Link to='/login' className='button button--wine'>Sign in</Link>
+        </EmptyState>
       )}
       {!loading && error && !order && (
-        <div role='alert' className='border border-red-200 bg-red-50 p-4 text-sm text-red-900'>
+        <div role='alert' className='notice notice--error'>
           <p>{error}</p>
           <div className='mt-3 flex flex-wrap gap-3'>
             <button type='button' onClick={() => setAttempt(value => value + 1)} className='button button--wine'>Try again</button>
-            <Link to='/orders' className='button button--wine'>View your orders</Link>
+            <Link to='/orders' className='button button--outline'>View your orders</Link>
           </div>
         </div>
       )}
       {order && (
-        <section className='order-confirmation'>
+        <section className='panel order-card'>
           <div className='order-confirmation__summary'>
-            {reference && <p>Order reference: <strong>{reference}</strong></p>}
             {formatOrderDate(order) && <p>Placed on {formatOrderDate(order)}</p>}
             {isCod && (
               <p>
-                You chose Cash on Delivery.                 No payment is needed now. Please pay the order total
+                You chose Cash on Delivery. No payment is needed now. Please pay the order total
                 when your order is delivered.
               </p>
             )}
@@ -77,7 +76,7 @@ const OrderConfirmation = () => {
           <OrderDetails order={order} />
           <div className='mt-6 flex flex-wrap gap-3'>
             <Link to='/collection' className='button button--wine'>Continue shopping</Link>
-            <Link to='/orders' className='button button--wine'>View your orders</Link>
+            <Link to='/orders' className='button button--outline'>View your orders</Link>
           </div>
         </section>
       )}

@@ -11,13 +11,13 @@ const middlewareFor = path => {
 };
 
 test("order management and notification endpoints require admin authentication", () => {
-    for (const path of ["/list", "/status", "/shipping", "/cod-collected", "/payment-review", "/refund", "/refund/sync", "/reconcile", "/reconcile/history", "/payment-review/detail", "/anomalies", "/anomalies/status", "/notifications", "/notifications/retry"]) {
+    for (const path of ["/list", "/status", "/shipping", "/cod-collected", "/payment-review", "/refund", "/refund/sync", "/reconcile", "/reconcile/history", "/payment-review/detail", "/anomalies", "/anomalies/status", "/notifications", "/notifications/retry", "/refund/cod", "/cancellation/decline"]) {
         assert.equal(middlewareFor(path)[0], adminAuth, path);
     }
 });
 
 test("customer order endpoints require customer authentication, never the admin one", () => {
-    for (const path of ["/place", "/userorders", "/razorpay", "/razorpay/retry", "/verifyRazorpay"]) {
+    for (const path of ["/place", "/userorders", "/razorpay", "/razorpay/retry", "/verifyRazorpay", "/cancel", "/return"]) {
         assert.equal(middlewareFor(path)[0], authUser, path);
     }
 });

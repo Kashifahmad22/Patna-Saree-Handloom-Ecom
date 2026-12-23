@@ -1,8 +1,9 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
+import PageHeading from '../components/PageHeading'
 import CheckoutSummary from '../components/CheckoutSummary'
 import Icon from '../components/Icons'
-import { trustItems } from '../components/TrustStrip'
+import { trustItems } from '../utils/trustItems'
 import { ShopContext } from '../context/ShopContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
@@ -294,12 +295,11 @@ const PlaceOrder = () => {
 
     return (
         <main className='shopping-page'>
+        <PageHeading eyebrow='Secure checkout' title={paymentMethod === 'Razorpay' ? 'Checkout: pay online' : 'Checkout: cash on delivery'}
+            intro='Tell us where to deliver, then choose how you would like to pay.' />
         <form onSubmit={onSubmitHandler} noValidate className='checkout-form'>
             <div className='checkout-form__fields'>
-                <h1 className='checkout-heading'>
-                    {paymentMethod === 'Razorpay' ? 'Checkout: pay online' : 'Checkout: cash on delivery'}
-                </h1>
-                <p className='checkout-subheading'>Delivery information</p>
+                <h2 className='checkout-heading'>Delivery information</h2>
                 <div className='checkout-row'>
                     <Field label='First name' name='firstName' value={formData.firstName} error={errors.firstName}
                         onChange={onChangeHandler} autoComplete='given-name' maxLength={80} />
@@ -380,7 +380,7 @@ const PlaceOrder = () => {
                     )}
                     <div className='mt-6'>
                         <button disabled={submitting || (summaryState === 'issues' && !pendingPaymentOrder)} type='submit' aria-busy={submitting}
-                            className='min-h-12 w-full bg-rose-950 px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white disabled:opacity-50'>
+                            className='button button--wine w-full disabled:cursor-not-allowed disabled:opacity-50'>
                             {submitting
                                 ? 'Processing…'
                                 : paymentMethod === 'COD'
