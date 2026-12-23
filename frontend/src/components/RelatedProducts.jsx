@@ -14,6 +14,7 @@ const RelatedProducts = ({ product }) => {
   return (
     <ProductRail
       id='related-products'
+      eyebrow='More to explore'
       title='You may'
       highlight='also like'
       products={related}

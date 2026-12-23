@@ -105,7 +105,7 @@ test('unknown routes render a branded not-found page with navigation and noindex
   const container = await mount(withContext({}, h(mods.NotFound)))
   assert.equal(container.querySelector('h1').textContent, 'Page not found')
   const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'))
-  assert.deepEqual(hrefs, ['/', '/category/sarees', '/collection'])
+  assert.deepEqual(hrefs, ['/category/sarees', '/collection', '/'])
   assert.equal(document.head.querySelector('meta[name="robots"]').getAttribute('content'), 'noindex')
   assert.match(document.title, /^Page not found \|/)
   assert.equal(container.querySelectorAll('main').length, 1)

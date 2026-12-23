@@ -1,4 +1,4 @@
-// Rendered tests for the Product page trust block and breadcrumb (real components in jsdom, compiled through
+// Rendered tests for the Product page trust block (real components in jsdom, compiled through
 // Vite's SSR loader). Store settings and the product are MOCKED context values: these tests prove what the page
 // renders for a given settings payload. They do not call the backend, MongoDB or the real settings endpoint.
 import test, { before, after, afterEach } from 'node:test'
@@ -190,34 +190,6 @@ test('a settings load failure shows a neutral notice and only static policy link
 test('zero shipping fee is reported as no charge only because the setting says so', async () => {
   const { container } = await render({ siteSettings: settings({ shipping: { feePaise: 0, freeShippingThresholdPaise: null, message: '' } }) })
   assert.match(text(row(container, 'Shipping')), /No shipping charge\./)
-})
-
-test('breadcrumb is an accessible list whose parent category links to the canonical category URL', async () => {
-  const { container } = await render({ siteSettings: configured })
-  const nav = container.querySelector('nav[aria-label="Breadcrumb"]')
-  assert.ok(nav)
-  assert.equal(nav.querySelector('ol') !== null, true)
-  const links = [...nav.querySelectorAll('a')].map(a => [text(a), a.getAttribute('href')])
-  assert.deepEqual(links, [['Home', '/'], ['Shop', '/collection'], ['Sarees', '/category/sarees']])
-  assert.equal(text(nav.querySelector('[aria-current="page"]')), 'Red Silk Saree')
-})
-
-test('legacy suit product types link to the canonical Suit Pieces parent, never a legacy or subcategory URL', async () => {
-  for (const productType of ['suit', 'suit-set']) {
-    const { container } = await render({ product: makeProduct({ productType, category: 'Suits' }) })
-    const hrefs = [...container.querySelectorAll('nav[aria-label="Breadcrumb"] a')].map(a => a.getAttribute('href'))
-    assert.deepEqual(hrefs, ['/', '/collection', '/category/suit-pieces'], productType)
-    await act(async () => { mounted.reactRoot.unmount() })
-    mounted.container.remove()
-    mounted = null
-  }
-})
-
-test('unresolved categories are shown as plain text rather than a non-canonical link', async () => {
-  const { container } = await render({ product: makeProduct({ productType: 'dress', category: 'Dresses' }) })
-  const nav = container.querySelector('nav[aria-label="Breadcrumb"]')
-  assert.deepEqual([...nav.querySelectorAll('a')].map(a => a.getAttribute('href')), ['/', '/collection'])
-  assert.match(text(nav), /Dresses/)
 })
 
 test('trust block is labelled by its heading and every control is a native, keyboard-focusable element', async () => {

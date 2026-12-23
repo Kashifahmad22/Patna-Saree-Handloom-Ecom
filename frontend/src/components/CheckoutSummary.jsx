@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
@@ -70,7 +71,7 @@ const CheckoutSummary = ({ onStatusChange }) => {
         <p role='status' className='mb-3 text-sm text-amber-800'>Some prices have changed since you added items. The amounts below are current.</p>
       )}
       {state === 'issues' && (
-        <p role='alert' className='mb-3 border border-red-200 bg-red-50 p-3 text-sm text-red-900'>
+        <p role='alert' className='notice notice--error'>
           Some items are no longer available in the quantity you chose. <Link to='/cart' className='underline'>Review your bag</Link> before placing the order.
         </p>
       )}
@@ -104,6 +105,10 @@ const CheckoutSummary = ({ onStatusChange }) => {
       </dl>
     </div>
   )
+}
+
+CheckoutSummary.propTypes = {
+  onStatusChange: PropTypes.func
 }
 
 export default CheckoutSummary

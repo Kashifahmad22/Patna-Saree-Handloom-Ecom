@@ -1,3 +1,5 @@
+import EmptyState from '../components/EmptyState'
+import PageHeading from '../components/PageHeading'
 import { useContext, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
@@ -29,18 +31,13 @@ const NotFound = () => {
 
   return (
     <main className='shopping-page' data-testid='not-found'>
-      <header className='shopping-heading'>
-        <p className='eyebrow'>{brandName}</p>
-        <h1>Page not found</h1>
-      </header>
-      <div className='catalogue-empty'>
-        <p>We could not find the page you were looking for. It may have moved, or the link may be incorrect.</p>
-        <p className='mt-4 flex flex-wrap justify-center gap-3'>
-          <Link to='/' className='button button--wine'>Back to home</Link>
-          <Link to='/category/sarees' className='button button--wine'>Shop sarees</Link>
-          <Link to='/collection' className='button button--wine'>Browse all products</Link>
-        </p>
-      </div>
+      <PageHeading eyebrow={brandName} title='Page not found'
+        intro='We could not find the page you were looking for. It may have moved, or the link may be incorrect.' />
+      <EmptyState icon='search' title='Let us help you find something'>
+        <Link to='/category/sarees' className='button button--wine'>Shop sarees</Link>
+        <Link to='/collection' className='button button--outline'>Browse all products</Link>
+        <Link to='/' className='button button--outline'>Back to home</Link>
+      </EmptyState>
     </main>
   )
 }

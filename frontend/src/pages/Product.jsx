@@ -12,8 +12,8 @@ import QuantitySelector from '../components/QuantitySelector'
 import DeliveryChecker from '../components/DeliveryChecker'
 import WishlistButton from '../components/WishlistButton'
 import Icon from '../components/Icons'
-import { trustItems } from '../components/TrustStrip'
-import { resolveProductCategory } from '../config/canonicalCategories'
+import EmptyState from '../components/EmptyState'
+import { trustItems } from '../utils/trustItems'
 import { getWhatsAppProductUrl } from '../config/support'
 import { imagesForVariant, isVariantAvailable, remainingQuantity, validatePurchaseQuantity } from '../utils/productDisplay'
 import { applyPageMeta, buildProductJsonLd, buildProductMeta, normaliseSiteUrl, setJsonLd } from '../utils/seo'
@@ -156,14 +156,16 @@ const Product = () => {
   if (loading) return <p className='py-20 text-center text-sm text-stone-600'>Loading product details…</p>
   if (error || !product) {
     return (
-      <div className='catalogue-empty my-10 text-center'>
-        <p role='alert' className='text-stone-700'>{error || 'Product not found.'}</p>
-        <Link to='/collection' className='button button--wine mt-5'>Browse all products</Link>
-      </div>
+      <main className='shopping-page'>
+        <div role='alert'>
+          <EmptyState title='This product is not available' text={error || 'Product not found.'}>
+            <Link to='/collection' className='button button--wine'>Browse all products</Link>
+          </EmptyState>
+        </div>
+      </main>
     )
   }
 
-  const parentCategory = resolveProductCategory(product).category
   const activeVariants = (product.variants || []).filter(variant => variant.active !== false)
   // A single option with no named attributes (a free-size saree) has nothing to choose, so no selector.
   const showVariantPicker = activeVariants.length > 1 ||
@@ -216,16 +218,6 @@ const Product = () => {
         <ProductGallery key={`${product._id}-${selectedVariant?.sku || ''}`} images={productImages} productName={product.name} />
 
         <section className='product-info pb-20 md:pb-0'>
-          <nav aria-label='Breadcrumb' className='product-breadcrumbs'>
-            <ol>
-              <li><Link to='/' className='product-breadcrumb'>Home</Link></li>
-              <li><Link to='/collection' className='product-breadcrumb'>Shop</Link></li>
-              {parentCategory
-                ? <li><Link to={`/category/${parentCategory.slug}`} className='product-breadcrumb'>{parentCategory.label}</Link></li>
-                : product.category && <li><span className='product-breadcrumb'>{product.category}</span></li>}
-              <li><span aria-current='page' className='product-breadcrumbs__current'>{product.name}</span></li>
-            </ol>
-          </nav>
           <p className='product-kicker'>
             {product.productType === 'saree' ? 'Saree' : product.category}
           </p>

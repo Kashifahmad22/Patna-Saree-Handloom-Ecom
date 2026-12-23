@@ -1,13 +1,14 @@
 import { useContext, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext'
-import CampaignCard from '../components/CampaignCard'
+import EmptyState from '../components/EmptyState'
 import Hero from '../components/Hero'
 import OccasionGrid from '../components/OccasionGrid'
 import OptimizedImage from '../components/OptimizedImage'
-import ProductRail, { ScrollRail } from '../components/ProductRail'
+import ProductRail, { ScrollRail, SectionHeading } from '../components/ProductRail'
 import ReviewsStrip from '../components/ReviewsStrip'
 import ShopByPrice from '../components/ShopByPrice'
+import Tile from '../components/Tile'
 import TrustStrip from '../components/TrustStrip'
 import { campaigns } from '../config/campaigns'
 import { getProductImage } from '../utils/productDisplay'
@@ -57,12 +58,7 @@ const Home = () => {
       <Hero slides={siteSettings.heroSlides} products={products} brand={siteSettings.brand} />
 
       <section className='shop-section shop-section--categories' aria-labelledby='home-categories-heading'>
-        <div className='shop-heading shop-heading--center'>
-          <div>
-            <p className='shop-heading__kicker'>Celebrate every occasion in style</p>
-            <h2 id='home-categories-heading'>Shop by <span>Category</span></h2>
-          </div>
-        </div>
+        <SectionHeading id='home-categories-heading' eyebrow='Celebrate every occasion in style' title='Shop by' highlight='Category' />
         <ScrollRail label='Shop by category' className='scroll-rail--circles'>
           {categories.map(({ name, slug, status, path, product }) => {
             if (status === 'upcoming') {
@@ -114,35 +110,28 @@ const Home = () => {
 
       <ShopByPrice products={products} />
 
-      <ProductRail id='home-new-heading' title='New' highlight='Arrivals' products={newArrivals}
+      <ProductRail id='home-new-heading' eyebrow='Just in' title='New' highlight='Arrivals' products={newArrivals}
         to='/collection?sort=newest' linkLabel='View all products' />
 
       {campaignProducts.length > 0 && (
         <section className='shop-section' aria-labelledby='home-festive-heading'>
-          <div className='shop-heading shop-heading--split'>
-            <div>
-              <p className='shop-heading__eyebrow'>Made for the season</p>
-              <h2 id='home-festive-heading'>Festive <span>Collections</span></h2>
-            </div>
-          </div>
-          <div className='campaign-grid'>
+          <SectionHeading id='home-festive-heading' eyebrow='Made for the season' title='Festive' highlight='Collections' />
+          <ul className='tile-grid'>
             {campaignProducts.map(({ campaign, product }) => (
-              <CampaignCard key={campaign.slug} campaign={campaign} product={product} />
+              <Tile key={campaign.slug} to={`/collections/${campaign.slug}`} product={product}
+                note={campaign.eyebrow} title={campaign.name} />
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
-      <ProductRail id='home-featured-heading' title='Our Featured' highlight='Collection' products={featured}
+      <ProductRail id='home-featured-heading' eyebrow='Selected by our team' title='Our Featured' highlight='Collection' products={featured}
         to='/collection' linkLabel='View all products' />
 
       {!productsLoading && !productsError && products.length === 0 && (
-        <div className='catalogue-empty'>
-          <p className='eyebrow'>{siteSettings.brand.publicName}</p>
-          <h2>Our online collection is taking shape.</h2>
-          <p>Our catalogue is being updated. Please check back soon.</p>
+        <EmptyState icon='loom' title='Our online collection is taking shape.' text='Our catalogue is being updated. Please check back soon.'>
           <Link to='/contact' className='button button--wine'>Contact us</Link>
-        </div>
+        </EmptyState>
       )}
 
       {productsLoading && (

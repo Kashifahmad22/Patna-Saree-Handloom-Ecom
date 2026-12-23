@@ -6,14 +6,11 @@ export const REVEAL_SELECTOR = [
   '[data-reveal]',
   '.shop-heading',
   '.product-card',
-  '.occasion-tile',
-  '.campaign-card',
-  '.price-band',
+  '.tile',
   '.category-circle',
   '.review-card',
   '.trust-strip',
-  '.product-reviews',
-  '.promotion-banner'
+  '.product-reviews'
 ].join(',')
 
 const MAX_STAGGER_STEPS = 5

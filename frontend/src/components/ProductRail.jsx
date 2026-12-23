@@ -5,8 +5,8 @@ import Icon from './Icons'
 import ProductItem from './ProductItem'
 
 // Section title in the "plain + highlighted word" style used across the storefront.
-export const SectionHeading = ({ id, title, highlight, eyebrow, to, linkLabel, align = 'split' }) => (
-  <div className={`shop-heading shop-heading--${align}`}>
+export const SectionHeading = ({ id, title, highlight, eyebrow, to, linkLabel }) => (
+  <div className='shop-heading shop-heading--split'>
     <div>
       {eyebrow && <p className='shop-heading__eyebrow'>{eyebrow}</p>}
       <h2 id={id}>{title}{highlight && <> <span>{highlight}</span></>}</h2>
@@ -21,8 +21,7 @@ SectionHeading.propTypes = {
   highlight: PropTypes.string,
   eyebrow: PropTypes.string,
   to: PropTypes.string,
-  linkLabel: PropTypes.string,
-  align: PropTypes.oneOf(['split', 'center'])
+  linkLabel: PropTypes.string
 }
 
 // Horizontally scrolling row with previous/next controls. The controls are hidden at either end, and the

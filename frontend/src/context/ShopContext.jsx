@@ -8,6 +8,8 @@ import { defaultSiteSettings } from "../config/siteSettings";
 import { tidySiteSettings } from "../utils/contactDisplay";
 import { clearGuestCart, loadGuestCart, mergeCarts, reconcileGuestCart, saveGuestCart } from "../utils/guestCart";
 
+// The context and its provider are deliberately kept together: every page imports both from here.
+// eslint-disable-next-line react-refresh/only-export-components
 export const ShopContext = createContext();
 
 const readStoredToken = () => {
