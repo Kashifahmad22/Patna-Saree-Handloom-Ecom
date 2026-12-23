@@ -46,6 +46,8 @@ To establish the hop count, count the proxies between the internet and Node (for
 
 Rate-limit keys are IPv6-aware (`express-rate-limit` v8 `ipKeyGenerator`): IPv6 clients are grouped by /56 subnet, so rotating addresses inside a subnet does not bypass limits. IPv4-mapped IPv6 addresses share a bucket with the IPv4 address. Counters are in memory per instance and reset on restart.
 
+General API limit: 1,500 requests per 15 minutes per client. Sign-in: 20 failed attempts per 15 minutes (successful sign-ins do not count). Registration: 30 per hour.
+
 The Razorpay webhook (`POST /api/order/razorpay/webhook`) is excluded from the general `/api` limiter and has its own limit of 120 requests per minute per client IP, applied before the body is read. Signature verification on the raw body and event-ID deduplication are unchanged.
 
 Order placement uses MongoDB transactions to make inventory decrement and order creation atomic. Use a replica-set-enabled MongoDB deployment. If transaction support is unavailable, the API fails the order rather than risking a partial stock/order update.
@@ -69,15 +71,15 @@ Admins can manage manual fulfilment from the Orders page. Order transitions are 
 
 `GET /health` reports `200` only when the MongoDB connection is ready and `503` otherwise. The backend waits for MongoDB before opening its HTTP listener. Set `PORT` to the port assigned by the hosting platform; local development defaults to `4000`.
 
-The existing â‚¹50 delivery charge remains the default. Authenticated administrators can configure the shipping fee and an optional free-shipping threshold in Storefront Settings; the backend recalculates both against the order subtotal when creating an order. Confirm the actual shipping policy before accepting production orders.
+The existing ₹50 delivery charge remains the default. Authenticated administrators can configure the shipping fee and an optional free-shipping threshold in Storefront Settings; the backend recalculates both against the order subtotal when creating an order. Confirm the actual shipping policy before accepting production orders.
 
 ## Storefront brand settings API
 
 The singleton storefront settings document is created on the first successful admin save; no migration is required. The model stores only customer-facing settings. Server credentials and other private configuration are not part of this document or either settings response.
 
-- `GET /api/storefront/public` â€” public, read-only settings used by the storefront.
-- `GET /api/storefront/admin` â€” authenticated admin read of the same editable settings.
-- `PUT /api/storefront/admin` â€” authenticated admin update; validates content, links and field lengths.
+- `GET /api/storefront/public` — public, read-only settings used by the storefront.
+- `GET /api/storefront/admin` — authenticated admin read of the same editable settings.
+- `PUT /api/storefront/admin` — authenticated admin update; validates content, links and field lengths.
 
 All admin routes require the existing admin token header. Public responses are explicitly allow-listed. Checkout capability is server-defined: COD is enabled, and prepaid availability is true only when the Razorpay configuration is complete; storefront settings cannot enable payment or shipping integrations. The configured shipping fee and optional threshold are public for cart previews and are always recalculated by the order API.
 
@@ -91,10 +93,10 @@ Search and social metadata is derived from published products and the public sto
 
 - `SITE_URL` (optional, Render env var) is the canonical storefront origin used in the sitemap, crawler HTML and canonical URLs. It must be an `https://` origin (http is accepted only for localhost). If it is missing or invalid, the fallback in `utils/siteUrl.js` (the current Vercel URL) is used and an invalid value logs a warning. It is also returned to the storefront as `siteUrl` in `GET /api/storefront/public`.
 - `GET /seo/product/:productId` returns lightweight HTML with Open Graph, Twitter, canonical and Product JSON-LD tags for a **published** product (by slug or ObjectId). Unknown, unpublished or malformed identifiers return a `noindex` 404 page, and database errors return 503 with `Retry-After`. Responses are `no-store`; only public product fields are used.
-- `GET /sitemap.xml` lists the home page, public storefront pages, configured policy pages, category/collection pages and published products, with `lastmod` from `updatedAt`. Every published product is included: when there are more than 5,000 URLs, `/sitemap.xml` becomes a sitemap index pointing to `/sitemaps/1`, `/sitemaps/2`, â€¦ (5,000 URLs each, well under the 50,000 protocol limit); `/sitemaps/:page` returns 404 otherwise. Responses are cached briefly in memory. Database errors return 503, never a partial or empty sitemap.
+- `GET /sitemap.xml` lists the home page, public storefront pages, configured policy pages, category/collection pages and published products, with `lastmod` from `updatedAt`. Every published product is included: when there are more than 5,000 URLs, `/sitemap.xml` becomes a sitemap index pointing to `/sitemaps/1`, `/sitemaps/2`, … (5,000 URLs each, well under the 50,000 protocol limit); `/sitemaps/:page` returns 404 otherwise. Responses are cached briefly in memory. Database errors return 503, never a partial or empty sitemap.
 - `frontend/vercel.json` proxies `/sitemap.xml`, `/sitemaps/:page` and, only for known social-crawler user agents (Facebook/Meta, WhatsApp, Twitter, LinkedIn, Telegram, Slack, Pinterest's crawler, Discord, Skype), `/product/:productId` to the routes above. Human visitors, in-app browsers and Googlebot continue to receive the React app (Googlebot renders JavaScript and reads the client-side tags and JSON-LD). The SPA catch-all must stay the last rewrite.
 
-**Custom-domain checklist** â€” when the final domain is connected:
+**Custom-domain checklist** — when the final domain is connected:
 
 1. Set `SITE_URL` on Render to the new origin and redeploy the backend.
 2. Update the `Sitemap:` line in `frontend/public/robots.txt`.
@@ -115,9 +117,9 @@ Then check a real product URL in the Facebook Sharing Debugger and by sending it
 
 **Fulfilment status** (`order.status`) and **payment status** (`order.paymentStatus`) are independent.
 Legal fulfilment transitions are enforced server-side in `utils/orderFulfillment.js`:
-`Order Placed â†’ Processing â†’ Packing â†’ Packed â†’ Shipped â†’ Out for delivery â†’ Delivered â†’ Return Requested â†’ Return Approved`
+`Order Placed → Processing → Packing → Packed → Shipped → Out for delivery → Delivered → Return Requested → Return Approved`
 (`Processing` and `Packing` are optional steps; `Packing` must go through `Packed` before `Shipped`.
-`Return Requested â†’ Delivered` is allowed if the request is rejected). Cancellation is only possible before dispatch
+`Return Requested → Delivered` is allowed if the request is rejected). Cancellation is only possible before dispatch
 (`Order Placed`, `Processing`, `Packing`, `Packed`); `Shipped`, `Out for delivery` and `Delivered` orders cannot be cancelled.
 `Shipped` and `Out for delivery` can move to `Delivery Failed` (refused or undeliverable), which goes back to `Out for delivery` or on to
 `Returned`. `Return Approved` also ends in `Returned`. `Cancelled` and `Returned` are terminal. Prepaid orders cannot enter a physical status until payment is verified
@@ -152,7 +154,7 @@ expiry sweeper) goes through it and an illegal move throws `INVALID_PAYMENT_TRAN
 
 - **Failed payment:** recorded, but stock stays reserved and the deadline is unchanged. A late or out-of-order `failed`
   event never overrides `paid`, or a newer authorised attempt. Duplicate events are no-ops.
-- **Expiry:** only the sweeper releases an expired reservation (`pending`/`failed` â†’ `expired`).
+- **Expiry:** only the sweeper releases an expired reservation (`pending`/`failed` → `expired`).
 - **Late capture:** amount, currency, Razorpay order and payment id are revalidated. A held reservation is settled
   atomically. If it was released, stock is re-acquired only by a conditional atomic update in the same transaction;
   if that fails the order is `paid` but on a review hold (`stock_unavailable`) and is not fulfilled. A capture on a
@@ -166,7 +168,7 @@ expiry sweeper) goes through it and an illegal move throws `INVALID_PAYMENT_TRAN
 - **Admin resolution (`POST /api/order/payment-review`, admin token required):** `release` needs a captured payment with a
   payment id, an uncancelled `Order Placed` order and a stock-not-deducted reason; it re-acquires stock atomically and
   fails with `STOCK_UNAVAILABLE` (hold kept) otherwise. `acknowledge` is refused for stock holds on live orders. Both
-  need a 5â€“120 character reason and are written to the status history with the actor. A repeat call returns
+  need a 5–120 character reason and are written to the status history with the actor. A repeat call returns
   `NO_REVIEW_PENDING`, so stock cannot be deducted twice. Resolving a hold never issues a refund; refunds are a separate
   admin action (below). The admin
   Orders page shows review details read-only; the resolve action is API-only (UI is an outstanding Phase 9.8 item).
@@ -175,7 +177,7 @@ expiry sweeper) goes through it and an illegal move throws `INVALID_PAYMENT_TRAN
 ### Refunds and reconciliation (Phase 9.7)
 
 **Refund states** (per refund record, integer paise): `requested` (stored, Razorpay has not acknowledged it, or the outcome
-is unknown after a timeout) â†’ `pending` (Razorpay acknowledged) â†’ `processed` | `failed`. A record only moves forward;
+is unknown after a timeout) → `pending` (Razorpay acknowledged) → `processed` | `failed`. A record only moves forward;
 `processed` is terminal and never downgraded by a late or duplicate event; `failed` may become `processed` because
 Razorpay is the authority. Records written before this phase have no status and count as `processed`.
 Requested and pending amounts count against the refundable balance, so refunds cannot exceed the captured amount in total.
@@ -208,24 +210,42 @@ the run. Gateway errors and incomplete evidence leave the order unchanged. Each 
 (`reconciliation`) and each run in `reconciliationruns`. A lease lock (`reconciliationlocks`, 5 min) stops overlapping runs.
 It also re-checks a bounded number of in-flight refunds.
 
-- **Admin:** *Reconcile payments with Razorpay* on the Orders page (`POST /api/order/reconcile`, admin token; optional
+- **Admin:** *Reconcile payments with Razorpay* on the Payment exceptions page (`POST /api/order/reconcile`, admin token; optional
   `orderId` targets one order for recovery).
-- **External scheduler (not active):** `POST /api/order/reconcile/scheduled` with header `x-reconcile-token` equal to the
+- **Automatic:** the server runs the same check every 30 minutes while it is awake. `RECONCILIATION_INTERVAL_MINUTES` changes the
+  interval (minimum 5; `0` turns it off). Automatic runs that find nothing are not kept in the history.
+- **External scheduler (optional):** `POST /api/order/reconcile/scheduled` with header `x-reconcile-token` equal to the
   `RECONCILIATION_JOB_TOKEN` environment variable (at least 32 characters). Until that variable is set the endpoint returns 503.
-  No scheduler is configured by this repository; use e.g. a Render cron job or an external HTTP scheduler. The existing 60 s
-  in-process interval only releases expired reservations.
-- **Manual recovery:** an unconfirmed (`requested`) refund â†’ *Check refund status*; a `payment_mismatch`, duplicate or
-  cancelled-order late capture â†’ refund the specific payment from the Payment review panel (Phase 9.8).
+  Useful on a plan where the server sleeps, because the call also wakes it.
+- **Manual recovery:** an unconfirmed (`requested`) refund → *Check refund status*; a `payment_mismatch`, duplicate or
+  cancelled-order late capture → refund the specific payment from the Payment review panel (Phase 9.8).
 - **Not verified here:** all tests use mocks. Real MongoDB transaction behaviour, Razorpay event ordering and the exact refund
   response/webhook shapes still need test-mode verification.
+
+### Customer cancellations, returns and cash refunds
+
+- `POST /api/order/cancel` `{ orderId, reason? }` (customer): an unpaid or COD order that has not shipped is cancelled at once and its
+  stock released. For a paid order it opens a cancellation request instead; the order cannot be shipped until an admin refunds and
+  cancels it, or declines with `POST /api/order/cancellation/decline` `{ orderId }`.
+- `POST /api/order/return` `{ orderId, reason, details }` (customer): allowed for 48 hours after delivery. `reason` is `damaged`,
+  `defective`, `wrong_item` or `not_as_described`.
+- `POST /api/order/refund/cod` (admin) `{ orderId, amountPaise, method, reference, reason, idempotencyKey }`: records money the store has
+  already sent back for a collected COD order (`method` is `upi`, `bank` or `cash`). It moves no money itself.
+- `POST /api/order/list` (admin) is paginated, newest first: `{ page, limit (max 100), search, status, paymentStatus, attention }`, and
+  returns `pagination { page, limit, total, pages }`. Deploy the admin panel and the API together.
+
+### Newsletter unsubscribe
+
+The subscriber CSV has an `unsubscribe_url` for each person. Put it in every marketing email. The page posts the signed token to
+`POST /api/newsletter/unsubscribe`.
 
 ### Payment exceptions and admin recovery (Phase 9.8)
 
 - **Payment Exceptions page (admin):** lists `paymentanomalies` (open / under investigation / resolved) and the ten most
   recent reconciliation runs, with a manual *Run reconciliation now* button that stays disabled while a run is in progress.
-  No automatic scheduler is configured. Endpoints (all admin-authenticated `POST`): `/api/order/anomalies`,
+  Endpoints (all admin-authenticated `POST`): `/api/order/anomalies`,
   `/api/order/anomalies/status`, `/api/order/reconcile/history`, `/api/order/payment-review/detail`.
-- **Anomaly status:** `open â†’ investigating | resolved`, `investigating â†’ open | resolved`, `resolved â†’ open`. A reason of 5â€“120
+- **Anomaly status:** `open → investigating | resolved`, `investigating → open | resolved`, `resolved → open`. A reason of 5–120
   characters is required and each change appends an audit entry. A concurrent change returns 409 `STATUS_CHANGED`. Changing an
   anomaly status never touches payment status, stock, refunds or fulfilment.
 - **Review resolution (`POST /api/order/payment-review`):** `release` re-reserves stock atomically and deducts it once;
@@ -292,7 +312,7 @@ appear in emails only if configured in storefront settings. No email address is 
 No WhatsApp integration existed before this phase. Set `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, optionally
 `WHATSAPP_API_VERSION` and `WHATSAPP_TEMPLATE_LANGUAGE`, plus one **approved utility template name** per event
 (`WHATSAPP_TEMPLATE_ORDER_PLACED`, `_PAYMENT_SUCCESS`, `_ORDER_DISPATCHED`, `_OUT_FOR_DELIVERY`, `_ORDER_DELIVERED`,
-`_RETURN_APPROVED`, `_REFUND_PROCESSED`). Only template messages are sent. An event with no template is skipped.
+`_RETURN_APPROVED`, `_ORDER_CANCELLED`, `_REFUND_PROCESSED`). Only template messages are sent. An event with no template is skipped.
 Body parameters, in order:
 
 | Template | `{{1}}` | `{{2}}` | `{{3}}` | `{{4}}` |
@@ -300,7 +320,7 @@ Body parameters, in order:
 | order_placed | customer name | order reference | total | payment method |
 | payment_success | customer name | order reference | amount paid | |
 | order_dispatched | customer name | order reference | courier | tracking number |
-| out_for_delivery, order_delivered, return_approved | customer name | order reference | | |
+| out_for_delivery, order_delivered, return_approved, order_cancelled | customer name | order reference | | |
 | refund_processed | customer name | order reference | refund amount | |
 
 Use these only for transactional (utility) templates, never marketing. WhatsApp is sent **only** to customers who ticked the

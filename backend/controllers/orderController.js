@@ -31,11 +31,10 @@ import paymentAnomalyModel from "../models/paymentAnomalyModel.js";
 import { deductAvailableStock, restoreDeductedStock } from "../utils/orderStock.js";
 import {
     REVIEW_REASONS,
-    STOCK_NOT_DEDUCTED_REASONS,
-    effectiveReviewReason,
-    flagReview,
-    transitionPayment
+    effectiveReviewReason
 } from "../utils/paymentStateMachine.js";
+import { buildOrderQuery } from "../utils/adminOrderQuery.js";
+import { closeCancellationRequest, releaseCancelledOrder } from "../utils/orderCancellation.js";
 import { serializeAdminOrder, serializeCustomerOrder } from "../utils/orderSerializers.js";
 import { dispatchNotifications, notifications, stageNotification } from "../utils/notifications/index.js";
 
@@ -44,6 +43,7 @@ const STATUS_NOTIFICATIONS = {
     Shipped: "order_dispatched",
     "Out for delivery": "out_for_delivery",
     Delivered: "order_delivered",
+    Cancelled: "order_cancelled",
     "Return Approved": "return_approved"
 };
 
@@ -300,8 +300,16 @@ const paymentUnavailable = (req, res) => res.status(503).json({
 
 const allOrders = async (req, res) => {
     try {
-        const orders = await orderModel.find({}).sort({ date: -1 }).limit(500);
-        return res.json({ success: true, orders: orders.map(serializeAdminOrder) });
+        const { filter, page, limit } = buildOrderQuery(req.body);
+        const [orders, total] = await Promise.all([
+            orderModel.find(filter).sort({ date: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+            orderModel.countDocuments(filter)
+        ]);
+        return res.json({
+            success: true,
+            orders: orders.map(serializeAdminOrder),
+            pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) }
+        });
     } catch (error) {
         console.error("Admin order list failed:", { name: error.name || "Error" });
         return res.status(500).json({ success: false, message: "Unable to load orders." });
@@ -319,52 +327,6 @@ const userOrders = async (req, res) => {
 };
 
 const statusError = (message, status, code) => Object.assign(new Error(message), { status, code });
-
-// Cancels a prepaid order without leaving it payable and without discarding evidence of a payment.
-// It never marks anything refunded: only a Razorpay-confirmed refund event does that.
-const cancelPrepaidOrder = async (order, session) => {
-    const stockNotDeducted = order.fulfillmentHold &&
-        STOCK_NOT_DEDUCTED_REASONS.includes(effectiveReviewReason(order));
-    if (order.paymentStatus === "paid") {
-        if (!stockNotDeducted) {
-            throw statusError(
-                "This order is paid. Refund the payment in full first, then cancel the order once the refund is processed.",
-                409,
-                "PAID_ORDER_REQUIRES_REFUND"
-            );
-        }
-        // Paid, no stock was ever deducted: cancelling changes no stock and keeps the payment under review.
-        flagReview(order, REVIEW_REASONS.ORDER_CANCELLED, {
-            note: "Order cancelled while its payment was under review. The payment has not been refunded."
-        });
-        return;
-    }
-    if (order.paymentStatus === "refunded") {
-        if (!stockNotDeducted) await restoreDeductedStock(order.items, session);
-        return;
-    }
-
-    if (order.reservationHeld) {
-        for (const item of order.items) {
-            const result = await productVariantModel.updateOne({
-                _id: item.variantId,
-                reserved: { $gte: item.quantity }
-            }, { $inc: { reserved: -item.quantity } }, { session });
-            if (result.modifiedCount !== 1) {
-                throw new Error("Unable to safely release stock for the cancelled prepaid order.");
-            }
-        }
-        order.reservationHeld = false;
-    }
-    if (order.paymentStatus === "authorized") {
-        // The gateway may still capture this payment, so the evidence stays visible and the order stays flagged.
-        flagReview(order, REVIEW_REASONS.AUTHORIZED_ON_CLOSED_ORDER, {
-            note: "Order cancelled while a payment was authorized; check Razorpay before any refund."
-        });
-    } else if (order.paymentStatus === "pending" || order.paymentStatus === "failed") {
-        transitionPayment(order, "expired", { actor: "admin", note: "Order cancelled; payment no longer accepted." });
-    }
-};
 
 const updateStatus = async (req, res) => {
     const body = req.body || {};
@@ -397,6 +359,12 @@ const updateStatus = async (req, res) => {
                     { status: 409 }
                 );
             }
+            if (status === "Shipped" && order.cancellationRequest?.status === "open") {
+                throw Object.assign(
+                    new Error("The customer has asked to cancel this order. Refund and cancel it, or decline the request before shipping."),
+                    { status: 409 }
+                );
+            }
             if (status === "Shipped" && !hasDispatchDetails(order.shipping)) {
                 throw Object.assign(
                     new Error("Add the courier name and tracking number before marking this order shipped."),
@@ -404,11 +372,8 @@ const updateStatus = async (req, res) => {
                 );
             }
             if (status === "Cancelled") {
-                if (order.paymentMethod === "Razorpay") {
-                    await cancelPrepaidOrder(order, session);
-                } else if (order.paymentMethod === "COD") {
-                    await restoreDeductedStock(order.items, session);
-                }
+                await releaseCancelledOrder(order, session, "admin");
+                if (order.cancellationRequest?.status === "open") closeCancellationRequest(order, "completed");
             }
             // Stock comes back when the parcel does, unless the admin records it as unfit to sell again.
             if (status === "Returned" && restock) await restoreDeductedStock(order.items, session);

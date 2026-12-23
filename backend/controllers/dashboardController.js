@@ -64,7 +64,7 @@ export const getDashboard = async (req, res) => {
 
         const [
             current, previous, daily, statusRows, topProducts, recentOrders,
-            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews,
+            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews, cancellationRequests,
             customers, subscribers, settings
         ] = await Promise.all([
             orderModel.aggregate([
@@ -126,6 +126,7 @@ export const getDashboard = async (req, res) => {
             ]),
             reviewModel.countDocuments({ status: { $in: ["pending", "flagged"] } }),
             orderModel.countDocuments({ paymentReviewRequired: true }),
+            orderModel.countDocuments({ "cancellationRequest.status": "open" }),
             userModel.estimatedDocumentCount(),
             subscriberModel.countDocuments({ status: "subscribed" }),
             storefrontSettingsModel.findOne({ key: "primary" }).lean()
@@ -159,6 +160,7 @@ export const getDashboard = async (req, res) => {
                 toFulfil: OPEN_FULFILMENT.reduce((sum, status) => sum + (statusCounts[status] || 0), 0),
                 inTransit: IN_TRANSIT.reduce((sum, status) => sum + (statusCounts[status] || 0), 0),
                 returnRequests: statusCounts["Return Requested"] || 0,
+                cancellationRequests,
                 pendingReviews,
                 paymentReviews,
                 lowStock: lowStock.length,

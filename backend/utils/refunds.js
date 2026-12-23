@@ -251,6 +251,8 @@ export const publicRefund = (order, record) => ({
     reason: record.reason || "",
     initiatedBy: record.initiatedBy || "gateway",
     failureReason: record.failureReason || "",
+    method: record.method || "",
+    reference: record.reference || "",
     requestedAt: record.requestedAt || null,
     updatedAt: record.updatedAt || record.processedAt || null,
     processedAt: record.processedAt || null

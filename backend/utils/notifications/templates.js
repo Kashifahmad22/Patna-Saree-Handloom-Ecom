@@ -37,7 +37,9 @@ const httpsUrl = value => {
 };
 
 export const paymentMethodLabel = order => PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "";
-export const paymentStatusLabel = order => PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
+export const paymentStatusLabel = order => order.status === "Cancelled" && order.paymentStatus === "cod_pending"
+    ? "Nothing to pay"
+    : PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
 export const orderReference = order => String(order._id);
 
 const plain = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -77,6 +79,16 @@ const CONTENT = {
         heading: "Order delivered",
         lead: () => "Your order has been marked as delivered."
     },
+    order_cancelled: {
+        subject: brand => `Your ${brand} order has been cancelled`,
+        heading: "Order cancelled",
+        lead: order => {
+            if (order.paymentStatus === "refunded") return "Your order has been cancelled and your payment has been refunded.";
+            return ["paid", "authorized"].includes(order.paymentStatus)
+                ? "Your order has been cancelled. Our team is reviewing your payment and will contact you."
+                : "Your order has been cancelled. There is nothing to pay.";
+        }
+    },
     return_approved: {
         subject: brand => `Your ${brand} return has been approved`,
         heading: "Return approved",
@@ -87,6 +99,7 @@ const CONTENT = {
         heading: "Refund processed",
         lead: order => {
             const amount = formatRupees(latestRefundPaise(order));
+            if (order.paymentMethod === "COD") return `A refund of ${amount} has been sent to you.`;
             return amount
                 ? `A refund of ${amount} has been processed to your original payment method.`
                 : "A refund has been processed to your original payment method.";
@@ -214,6 +227,7 @@ export const buildWhatsappParams = (type, order) => {
         order_dispatched: [name, reference, plain(shipping.courierName), plain(shipping.trackingNumber)],
         out_for_delivery: [name, reference],
         order_delivered: [name, reference],
+        order_cancelled: [name, reference],
         return_approved: [name, reference],
         refund_processed: [name, reference, formatRupees(latestRefundPaise(order))]
     }[type];

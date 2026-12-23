@@ -16,6 +16,8 @@ import reviewRouter from './routes/reviewRoute.js'
 import adminRouter from './routes/adminRoute.js'
 import newsletterRouter from './routes/newsletterRoute.js'
 import { releaseExpiredRazorpayReservations } from './controllers/razorpayController.js'
+import { reconcilePayments } from './utils/paymentReconciliation.js'
+import { reconcileIntervalMs, startReconciliationScheduler } from './utils/reconciliationScheduler.js'
 import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
 import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
@@ -166,6 +168,11 @@ const reservationReaper = setInterval(() => {
 }, 60 * 1000)
 reservationReaper.unref()
 const notificationWorker = startNotificationWorker()
+const reconciliationScheduler = startReconciliationScheduler({
+    intervalMs: reconcileIntervalMs(process.env.RECONCILIATION_INTERVAL_MINUTES),
+    isConfigured: isRazorpayConfigured,
+    run: () => reconcilePayments({ trigger: 'scheduled', actor: 'scheduler' })
+})
 const server = app.listen(port, () => console.log(`Server started on PORT : ${port}`))
 
 server.on('error', async error => {
@@ -182,6 +189,7 @@ const shutdown = signal => {
     console.log(`${signal} received; closing the backend.`)
     clearInterval(reservationReaper)
     notificationWorker.stop()
+    reconciliationScheduler?.stop()
     server.close(async error => {
         if (error) console.error('Failed to close the HTTP server:', { name: error.name || 'Error' })
         await mongoose.disconnect()

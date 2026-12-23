@@ -34,7 +34,7 @@ export const allowedNextStatuses = order => {
     return next.filter(status => {
         if (status === current) return true;
         if (PHYSICAL_FULFILMENT_STATUSES.includes(status) && !isEligibleForPrepaidFulfillment(order)) return false;
-        if (status === "Shipped" && !hasDispatchDetails(order?.shipping)) return false;
+        if (status === "Shipped" && (!hasDispatchDetails(order?.shipping) || order.cancellationRequest?.status === "open")) return false;
         return true;
     });
 };

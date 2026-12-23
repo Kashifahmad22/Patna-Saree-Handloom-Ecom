@@ -73,6 +73,10 @@ const registerUser = async (req, res) => {
             return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." })
         }
 
+        if (passwordExceedsBcryptLimit(password)) {
+            return res.status(400).json({ success: false, message: "This password is too long. Please use a shorter one." })
+        }
+
         const exists = await userModel.findOne({ email: normalizedEmail });
         if (exists) {
             return res.status(409).json({ success: false, message: "User already exists." })

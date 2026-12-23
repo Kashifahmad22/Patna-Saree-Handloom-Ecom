@@ -26,6 +26,8 @@ import {
     reconciliationHistory,
     setAnomalyStatus
 } from "../controllers/anomalyController.js";
+import { cancelOrder, declineCancellation, requestReturn } from "../controllers/orderRequestController.js";
+import { recordCodRefund } from "../controllers/codRefundController.js";
 import { reconcileNow, reconcileScheduled } from "../controllers/reconciliationController.js";
 import authUser from "../middleware/auth.js";
 
@@ -38,6 +40,8 @@ orderRouter.post("/cod-collected", adminAuth, collectCod);
 orderRouter.post("/payment-review", adminAuth, resolvePaymentReview);
 orderRouter.post("/refund", adminAuth, initiateRefund);
 orderRouter.post("/refund/sync", adminAuth, syncRefunds);
+orderRouter.post("/refund/cod", adminAuth, recordCodRefund);
+orderRouter.post("/cancellation/decline", adminAuth, declineCancellation);
 orderRouter.post("/reconcile", adminAuth, reconcileNow);
 orderRouter.post("/reconcile/history", adminAuth, reconciliationHistory);
 orderRouter.post("/payment-review/detail", adminAuth, paymentReviewDetail);
@@ -50,6 +54,8 @@ orderRouter.post("/notifications/retry", adminAuth, retryNotification);
 orderRouter.post("/place", authUser, placeOrder);
 orderRouter.post("/quote", authUser, quoteOrder);
 orderRouter.post("/userorders", authUser, userOrders);
+orderRouter.post("/cancel", authUser, cancelOrder);
+orderRouter.post("/return", authUser, requestReturn);
 
 orderRouter.post("/stripe", paymentUnavailable);
 orderRouter.post("/razorpay/webhook", razorpayWebhook);

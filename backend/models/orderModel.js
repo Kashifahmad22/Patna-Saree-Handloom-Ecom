@@ -42,6 +42,9 @@ const refundSchema = new mongoose.Schema({
     initiatedBy: { type: String, enum: ["admin", "gateway"] },
     idempotencyKey: { type: String },
     failureReason: { type: String, maxlength: 200 },
+    // Only for refunds the store sent itself on a cash-on-delivery order.
+    method: { type: String, enum: ["upi", "bank", "cash"] },
+    reference: { type: String, maxlength: 60 },
     requestedAt: { type: Date },
     updatedAt: { type: Date },
     processedAt: { type: Date }
@@ -62,6 +65,20 @@ const reconciliationSchema = new mongoose.Schema({
     lastAttemptAt: { type: Date },
     lastOutcome: { type: String, maxlength: 40 },
     lastDetail: { type: String, maxlength: 200 }
+}, { _id: false });
+
+// A paid online order cannot be cancelled until its refund is sent, so the customer's wish is kept here meanwhile.
+const cancellationRequestSchema = new mongoose.Schema({
+    status: { type: String, enum: ["open", "declined", "completed"], required: true },
+    reason: { type: String, maxlength: 120, default: "" },
+    requestedAt: { type: Date },
+    decidedAt: { type: Date }
+}, { _id: false });
+
+const returnRequestSchema = new mongoose.Schema({
+    reason: { type: String, enum: ["damaged", "defective", "wrong_item", "not_as_described"], required: true },
+    details: { type: String, maxlength: 500, default: "" },
+    requestedAt: { type: Date }
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({
@@ -107,12 +124,15 @@ const orderSchema = new mongoose.Schema({
     // Explicit checkout consent to receive order updates on WhatsApp; absent on older orders, which means "no".
     whatsappOptIn: { type: Boolean, default: false, immutable: true },
     whatsappOptInAt: { type: Date, immutable: true },
+    cancellationRequest: { type: cancellationRequestSchema },
+    returnRequest: { type: returnRequestSchema },
     shipping: { type: shippingSchema, default: () => ({}) },
     date: { type: Number, required: true, default: Date.now }
 }, { timestamps: true });
 
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ paymentMethod: 1, paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ date: -1, _id: -1 });
 orderSchema.index({ razorpayOrderId: 1 }, { unique: true, sparse: true });
 orderSchema.index(
     { userId: 1, idempotencyKey: 1 },
