@@ -53,7 +53,7 @@ const CatalogueToolbar = ({ filters, categories, onChange, onClear }) => {
   const chips = activeFilterChips(filters)
 
   return (
-    <div className='mb-4 grid gap-3' role='search' aria-label='Filter products'>
+    <div className='admin-card grid gap-3' role='search' aria-label='Filter products'>
       <label className='grid gap-1 text-xs text-gray-600'>Search products
         <input type='search' value={searchInput} onChange={onSearchInput} maxLength={MAX_SEARCH_LENGTH}
           placeholder='Name, SKU, category or type' className={controlClass} />
@@ -81,7 +81,7 @@ const CatalogueToolbar = ({ filters, categories, onChange, onClear }) => {
           {chips.map(chip => (
             <button key={chip.key} type='button' onClick={() => onChange(chip.key, '')}
               aria-label={`Remove filter ${chip.label}`}
-              className='inline-flex min-h-[44px] max-w-full items-center gap-2 border bg-white px-3 text-xs'>
+              className='admin-button admin-button--ghost'>
               <span className='break-words text-left'>{chip.label}</span><span aria-hidden='true'>×</span>
             </button>
           ))}

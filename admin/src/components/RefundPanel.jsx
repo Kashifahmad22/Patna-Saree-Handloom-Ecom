@@ -2,7 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import {
   REFUND_STATUS_LABELS,
   canShowRefundForm,
@@ -62,13 +62,13 @@ const RefundPanel = ({ order, token, onChanged }) => {
   }
 
   return (
-    <div className='col-span-full border-t pt-4' aria-label='Refunds'>
-      <p className='font-medium'>Refunds</p>
+    <div className='order-panel' aria-label='Refunds'>
+      <h3>Refunds</h3>
       <p>Captured : {formatPaise(summary.capturedPaise || 0)} · Refunded : {formatPaise(summary.processedPaise || 0)} · In progress : {formatPaise(summary.inFlightPaise || 0)} · Refundable : {formatPaise(summary.remainingPaise || 0)}</p>
       {refunds.length === 0 && <p className='text-stone-500'>No refunds recorded.</p>}
       <ul className='mt-2 grid gap-2'>
         {refunds.map((refund, index) => (
-          <li key={refund.internalId || refund.refundId || index} className='border p-2'>
+          <li key={refund.internalId || refund.refundId || index} className='rounded-xl border p-3'>
             <p><span className='font-medium'>{formatPaise(refund.amountPaise)}</span> – {REFUND_STATUS_LABELS[refund.status] || refund.status}</p>
             {refund.reason && <p>Reason : {refund.reason}</p>}
             {refund.refundId && <p>Razorpay refund : {refund.refundId}</p>}
@@ -78,7 +78,7 @@ const RefundPanel = ({ order, token, onChanged }) => {
         ))}
       </ul>
       {refunds.some(refund => ['requested', 'pending'].includes(refund.status)) && (
-        <button type='button' onClick={sync} disabled={Boolean(busy)} className='mt-2 min-h-10 border px-4 py-2 disabled:opacity-50'>
+        <button type='button' onClick={sync} disabled={Boolean(busy)} className='admin-button admin-button--ghost mt-2'>
           {busy === 'sync' ? 'Checking…' : 'Check refund status'}
         </button>
       )}

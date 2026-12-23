@@ -8,3 +8,14 @@ export const FULFILMENT_STATUSES = Object.freeze([
 export const canChangeStatus = order => (order?.allowedStatuses || []).some(status => status !== order.status)
 
 export const needsRestockChoice = status => status === 'Returned'
+
+export const STATUS_TONE = {
+  'Order Placed': 'info', Processing: 'info', Packing: 'info', Packed: 'info',
+  Shipped: 'progress', 'Out for delivery': 'progress', 'Delivery Failed': 'warning', Delivered: 'success',
+  Cancelled: 'muted', 'Return Requested': 'warning', 'Return Approved': 'warning', Returned: 'muted'
+}
+
+export const PAYMENT_LABEL = {
+  cod_pending: 'COD', pending: 'Awaiting payment', authorized: 'Authorised', paid: 'Paid',
+  failed: 'Failed', expired: 'Expired', refunded: 'Refunded'
+}

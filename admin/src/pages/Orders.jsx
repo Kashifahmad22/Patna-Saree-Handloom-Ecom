@@ -1,287 +1,117 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
-import { backendUrl, currency } from '../App'
-import { toast } from 'react-toastify'
-import { assets } from '../assets/assets'
-import OrderActivity from '../components/OrderActivity'
-import RefundPanel from '../components/RefundPanel'
-import PaymentReviewPanel from '../components/PaymentReviewPanel'
-import { FULFILMENT_STATUSES, canChangeStatus, needsRestockChoice } from '../utils/orderStatus'
+import { useSearchParams } from 'react-router-dom'
+import { backendUrl } from '../config'
+import OrderCard from '../components/OrderCard'
+import PageHeader from '../components/PageHeader'
+import { buildOrderListRequest } from '../utils/orderRequests'
+import { FULFILMENT_STATUSES, PAYMENT_LABEL } from '../utils/orderStatus'
 
-const PAYMENT_REVIEW_LABELS = {
-  payment_mismatch: 'Razorpay captured a payment that does not match this order (amount, currency or order id)',
-  stock_unavailable: 'Payment captured but stock is unavailable',
-  inventory_conflict: 'Payment captured but the reservation was invalid',
-  order_cancelled: 'Payment captured on a cancelled order',
-  duplicate_payment: 'A second, different payment was captured',
-  authorized_on_closed_order: 'Payment authorised after the order closed'
-}
+const SEARCH_DELAY_MS = 350
 
 const Orders = ({ token }) => {
-
-  const [returningOrderId, setReturningOrderId] = useState('')
+  // Filters live in the address, so the dashboard can link to a view and the browser's back button works.
+  const [params, setParams] = useSearchParams()
+  const filters = {
+    search: params.get('search') || '', status: params.get('status') || 'all',
+    paymentStatus: params.get('payment') || 'all', attention: params.get('attention') || ''
+  }
+  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1)
+  const request = JSON.stringify(buildOrderListRequest(filters, page))
+  const [searchText, setSearchText] = useState(filters.search)
   const [orders, setOrders] = useState([])
-  const [paymentFilter, setPaymentFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [shippingDrafts, setShippingDrafts] = useState({})
-  const [savingShippingOrderId, setSavingShippingOrderId] = useState('')
-  const [reconciling, setReconciling] = useState(false)
-  const [reconcileSummary, setReconcileSummary] = useState(null)
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const latest = useRef(0)
 
-  const reconcile = async () => {
-    setReconciling(true)
+  const load = useCallback(async () => {
+    const id = ++latest.current
+    setLoading(true)
     try {
-      const response = await axios.post(backendUrl + '/api/order/reconcile', {}, { headers: { token } })
-      setReconcileSummary(response.data)
-      await fetchAllOrders()
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Reconciliation failed.')
+      const response = await axios.post(`${backendUrl}/api/order/list`, JSON.parse(request), { headers: { token } })
+      if (id !== latest.current) return
+      if (!response.data.success) throw new Error(response.data.message)
+      setOrders(response.data.orders)
+      setPagination(response.data.pagination)
+      setError('')
+    } catch (failure) {
+      if (id === latest.current) setError(failure.response?.data?.message || failure.message || 'Unable to load orders.')
     } finally {
-      setReconciling(false)
+      if (id === latest.current) setLoading(false)
     }
-  }
+  }, [token, request])
 
-  const fetchAllOrders = useCallback(async () => {
-    if (!token) return
+  useEffect(() => { load() }, [load])
 
-    try {
-
-      const response = await axios.post(backendUrl + '/api/order/list', {}, { headers: { token } })
-      if (response.data.success) {
-        setOrders(response.data.orders.reverse())
-      } else {
-        toast.error(response.data.message)
-      }
-
-    } catch (error) {
-      toast.error(error.message)
-    }
-  }, [token])
-
-  const statusHandler = (event, orderId) => {
-    const status = event.target.value
-    if (needsRestockChoice(status)) setReturningOrderId(orderId)
-    else saveStatus(orderId, { status })
-  }
-
-  const saveStatus = async (orderId, change) => {
-    setReturningOrderId('')
-    try {
-      const response = await axios.post(backendUrl + '/api/order/status' , { orderId, ...change }, { headers: {token}})
-      if (response.data.success) {
-        await fetchAllOrders()
-      } else {
-        toast.error(response.data.message || 'Unable to update order status.')
-        await fetchAllOrders()
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || error.message || 'Unable to update order status.')
-      await fetchAllOrders()
-    }
-  }
-
-  const shippingDraft = order => shippingDrafts[order._id] || {
-    courierName: order.shipping?.courierName || '',
-    trackingNumber: order.shipping?.trackingNumber || '',
-    trackingUrl: order.shipping?.trackingUrl || '',
-    notes: order.shipping?.notes || ''
-  }
-
-  const updateShippingDraft = (orderId, field, value) => {
-    const order = orders.find(item => item._id === orderId)
-    setShippingDrafts(current => {
-      const existing = current[orderId] || {
-        courierName: order?.shipping?.courierName || '',
-        trackingNumber: order?.shipping?.trackingNumber || '',
-        trackingUrl: order?.shipping?.trackingUrl || '',
-        notes: order?.shipping?.notes || ''
-      }
-      return { ...current, [orderId]: { ...existing, [field]: value } }
-    })
-  }
-
-  const saveShipping = async (event, order) => {
-    event.preventDefault()
-    if (savingShippingOrderId) return
-    setSavingShippingOrderId(order._id)
-    try {
-      const response = await axios.post(
-        `${backendUrl}/api/order/shipping`,
-        { orderId: order._id, shipping: shippingDraft(order) },
-        { headers: { token } }
-      )
-      if (!response.data.success) throw new Error(response.data.message || 'Unable to save shipping details.')
-      toast.success(response.data.message || 'Shipping details saved.')
-      setShippingDrafts(current => {
-        const next = { ...current }
-        delete next[order._id]
-        return next
-      })
-      await fetchAllOrders()
-    } catch (error) {
-      toast.error(error.response?.data?.message || error.message || 'Unable to save shipping details.')
-    } finally {
-      setSavingShippingOrderId('')
-    }
-  }
-
-  const filteredOrders = orders.filter(order =>
-    (paymentFilter === 'all' || (order.paymentStatus || (order.payment ? 'paid' : 'pending')) === paymentFilter) &&
-    (statusFilter === 'all' || order.status === statusFilter)
-  )
+  const update = useCallback((key, value) => setParams(current => {
+    const next = new URLSearchParams(current)
+    if (value && value !== 'all') next.set(key, value)
+    else next.delete(key)
+    if (key !== 'page') next.delete('page')
+    return next
+  }, { replace: key === 'search' }), [setParams])
 
   useEffect(() => {
-    fetchAllOrders()
-  }, [fetchAllOrders])
+    if (searchText.trim() === filters.search) return undefined
+    const timer = setTimeout(() => update('search', searchText.trim()), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [searchText, filters.search, update])
+
+  const goTo = next => { update('page', next > 1 ? String(next) : ''); window.scrollTo(0, 0) }
+  const clear = () => { setSearchText(''); setParams({}) }
+  const filtered = [...params.keys()].some(key => key !== 'page')
 
   return (
-    <div>
-      <h3>Order management</h3>
-      <div className='my-3 border p-3 text-sm'>
-        <button type='button' onClick={reconcile} disabled={reconciling} className='min-h-10 border px-4 py-2 disabled:opacity-50'>
-          {reconciling ? 'Reconciling…' : 'Reconcile payments with Razorpay'}
-        </button>
-        <span className='ml-3 text-stone-600'>Checks recent unpaid orders for payments Razorpay captured but this store never settled. Run manually; no automatic scheduler is configured.</span>
-        {reconcileSummary && (
-          <p className='mt-2'>
-            Examined {reconcileSummary.examined} · {Object.entries(reconcileSummary.counts || {}).map(([name, count]) => `${name.replace(/_/g, ' ')}: ${count}`).join(' · ') || 'nothing to settle'}
-            {reconcileSummary.abortReason ? ` · stopped early (${reconcileSummary.abortReason.replace(/_/g, ' ')})` : ''}
-          </p>
-        )}
-      </div>
-      <div className='my-4 flex flex-wrap gap-3'>
-        <label className='flex items-center gap-2 text-sm'>
-          Payment
-          <select value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)} className='border p-2'>
-            <option value='all'>All payment states</option>
-            <option value='cod_pending'>COD due</option>
-            <option value='pending'>Pending</option>
-            <option value='authorized'>Authorized</option>
-            <option value='paid'>Paid</option>
-            <option value='failed'>Failed</option>
-            <option value='expired'>Expired</option>
-            <option value='refunded'>Refunded</option>
+    <div className='admin-page' aria-busy={loading}>
+      <PageHeader eyebrow='Sales' title='Orders' intro='Newest first. Search, pack, ship, print and refund from here.' />
+
+      <section className='admin-card order-filters' aria-label='Find orders'>
+        <label className='admin-field order-filters__search'>Search
+          <input type='search' value={searchText} maxLength={80} onChange={event => setSearchText(event.target.value)}
+            placeholder='Order number, name, phone, email, SKU or tracking number' />
+        </label>
+        <label className='admin-field'>Order status
+          <select value={filters.status} onChange={event => update('status', event.target.value)}>
+            <option value='all'>All</option>
+            {FULFILMENT_STATUSES.map(status => <option value={status} key={status}>{status}</option>)}
           </select>
         </label>
-        <label className='flex items-center gap-2 text-sm'>
-          Fulfilment
-          <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className='border p-2'>
-            <option value='all'>All fulfilment states</option>
-            {FULFILMENT_STATUSES.map(status => (
-              <option value={status} key={status}>{status}</option>
-            ))}
+        <label className='admin-field'>Payment
+          <select value={filters.paymentStatus} onChange={event => update('payment', event.target.value)}>
+            <option value='all'>All</option>
+            {Object.entries(PAYMENT_LABEL).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-      </div>
-      <div>
-        {
-          filteredOrders.map((order, index) => (
-            <div className='grid grid-cols-1 sm:grid-cols-[0.5fr_2fr_1fr] lg:grid-cols-[0.5fr_2fr_1fr_1fr_1fr] gap-3 items-start border-2 border-gray-200 p-5 md:p-8 my-3 md:my-4 text-xs sm:text-sm text-gray-700' key={index}>
-              <img className='w-12' src={assets.parcel_icon} alt="" />
-              <div>
-                <div>
-                  {order.items.map((item, index) => {
-                    if (index === order.items.length - 1) {
-                      return <p className='py-0.5' key={index}> {item.name} x {item.quantity} <span> {item.sku || item.size} </span> </p>
-                    }
-                    else {
-                      return <p className='py-0.5' key={index}> {item.name} x {item.quantity} <span> {item.sku || item.size} </span> ,</p>
-                    }
-                  })}
-                </div>
-                <p className='mt-3 mb-2 font-medium'>{order.address.firstName + " " + order.address.lastName}</p>
-                <p>{order.address.email}</p>
-                <div>
-                  <p>{order.address.street + ","}</p>
-                  <p>{order.address.city + ", " + order.address.state + ", " + order.address.country + ", " + order.address.zipcode}</p>
-                </div>
-                <p>{order.address.phone}</p>
-              </div>
-              <div>
-                <p className='text-sm sm:text-[15px]'>Items : {order.items.length}</p>
-                <p className='mt-3'>Method : {order.paymentMethod}</p>
-                <p>Payment : {order.paymentStatus || (order.payment ? 'paid' : 'pending')}</p>
-                {order.refundedPaise > 0 && <p>Refunded : {currency}{order.refundedPaise / 100}</p>}
-                {order.razorpayOrderId && <p>Razorpay order : {order.razorpayOrderId}</p>}
-                {order.razorpayPaymentId && <p>Payment reference : {order.razorpayPaymentId}</p>}
-                {(order.paymentReviewRequired || order.fulfillmentHold) && (
-                  <div role='note' className='mt-2 border border-amber-300 bg-amber-50 p-2 text-amber-900'>
-                    <p className='font-medium'>Payment review required – manual intervention</p>
-                    <p>Reason : {PAYMENT_REVIEW_LABELS[order.paymentReviewReason] || 'Reason not recorded (legacy hold)'}</p>
-                    <p>Payment captured : {['paid', 'refunded'].includes(order.paymentStatus) ? 'Yes' : 'No / not confirmed'}</p>
-                    <p>Stock deducted : {['stock_unavailable', 'inventory_conflict', 'order_cancelled'].includes(order.paymentReviewReason)
-                      ? 'No' : order.paymentReviewReason ? 'Yes' : 'Unknown'}</p>
-                    <p>Not refunded unless the refund shows above.</p>
-                  </div>
-                )}
-                <p>Date : {new Date(order.date).toLocaleDateString()}</p>
-              </div>
-              <p className='text-sm sm:text-[15px]'>{currency}{order.amount}</p>
-              <select onChange={(event)=>statusHandler(event,order._id)} value={order.status}
-                disabled={!canChangeStatus(order)}
-                aria-label='Fulfilment status'
-                className='p-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50'>
-                {(order.allowedStatuses || [order.status]).map(status => (
-                  <option value={status} key={status}>{status}</option>
-                ))}
-              </select>
-              {returningOrderId === order._id && (
-                <div role='group' aria-label='Parcel received back' className='col-span-full flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 p-3 text-amber-900'>
-                  <p>Is the parcel back with you, and can the items be sold again?</p>
-                  <button type='button' onClick={() => saveStatus(order._id, { status: 'Returned', restock: true })}
-                    className='min-h-10 border border-amber-900 bg-white px-4'>Yes, add back to stock</button>
-                  <button type='button' onClick={() => saveStatus(order._id, { status: 'Returned', restock: false })}
-                    className='min-h-10 border border-amber-900 bg-white px-4'>Received, but damaged</button>
-                  <button type='button' onClick={() => setReturningOrderId('')} className='min-h-10 px-4 underline'>Not yet</button>
-                </div>
-              )}
-              <form onSubmit={event => saveShipping(event, order)} className='col-span-full grid gap-2 border-t pt-4 sm:grid-cols-2'>
-                <label className='grid gap-1'>Courier name
-                  <input value={shippingDraft(order).courierName}
-                    onChange={event => updateShippingDraft(order._id, 'courierName', event.target.value)}
-                    maxLength={100} className='border p-2' />
-                </label>
-                <label className='grid gap-1'>AWB / tracking number
-                  <input value={shippingDraft(order).trackingNumber}
-                    onChange={event => updateShippingDraft(order._id, 'trackingNumber', event.target.value)}
-                    maxLength={100} className='border p-2' />
-                </label>
-                <label className='grid gap-1 sm:col-span-2'>Tracking URL (HTTPS)
-                  <input type='url' value={shippingDraft(order).trackingUrl}
-                    onChange={event => updateShippingDraft(order._id, 'trackingUrl', event.target.value)}
-                    maxLength={2048} className='border p-2' placeholder='https://...' />
-                </label>
-                <label className='grid gap-1 sm:col-span-2'>Internal shipping notes (never shown to customers)
-                  <textarea value={shippingDraft(order).notes}
-                    onChange={event => updateShippingDraft(order._id, 'notes', event.target.value)}
-                    maxLength={1000} rows={2} className='border p-2' />
-                </label>
-                {order.shipping?.dispatchDate && (
-                  <p className='self-center text-stone-600'>
-                    Dispatched: {new Date(order.shipping.dispatchDate).toLocaleDateString('en-IN')}
-                  </p>
-                )}
-                <button type='submit' disabled={savingShippingOrderId === order._id}
-                  className='min-h-10 bg-rose-950 px-4 py-2 text-white disabled:opacity-50'>
-                  {savingShippingOrderId === order._id ? 'Saving…' : 'Save shipping details'}
-                </button>
-              </form>
-              <OrderActivity order={order} token={token} onChanged={fetchAllOrders} />
-              <RefundPanel order={order} token={token} onChanged={fetchAllOrders} />
-              {(order.paymentReviewRequired || order.fulfillmentHold) && (
-                <PaymentReviewPanel order={order} token={token} onChanged={fetchAllOrders} />
-              )}
-              {order.reconciliation?.lastAttemptAt && (
-                <p className='col-span-full text-stone-500'>
-                  Last payment reconciliation : {new Date(order.reconciliation.lastAttemptAt).toLocaleString('en-IN')} – {order.reconciliation.lastOutcome}
-                </p>
-              )}
-            </div>
-          ))
-        }
-        {filteredOrders.length === 0 && <p className='py-8 text-center'>No orders match these filters.</p>}
-      </div>
+        <label className='admin-field'>Requests
+          <select value={filters.attention} onChange={event => update('attention', event.target.value)}>
+            <option value=''>All</option>
+            <option value='cancellation'>Cancellation requested</option>
+          </select>
+        </label>
+        <p className='order-filters__count' role='status'>
+          {loading ? 'Loading…' : `${pagination.total} order${pagination.total === 1 ? '' : 's'}`}
+          {filtered && <button type='button' className='admin-link' onClick={clear}>Clear filters</button>}
+        </p>
+      </section>
+
+      {error && (
+        <div role='alert' className='admin-alert'><p>{error}</p>
+          <button type='button' className='admin-button admin-button--ghost' onClick={load}>Try again</button></div>
+      )}
+      {!loading && !error && orders.length === 0 && (
+        <p className='admin-card admin-empty'>{filtered ? 'No orders match this search.' : 'No orders yet. They appear here as soon as customers check out.'}</p>
+      )}
+      {!error && orders.map(order => <OrderCard key={order._id} order={order} token={token} onChanged={load} />)}
+
+      {!error && pagination.pages > 1 && (
+        <nav className='admin-pagination' aria-label='Order pages'>
+          <button type='button' className='admin-button admin-button--ghost' disabled={page <= 1 || loading} onClick={() => goTo(page - 1)}>Previous</button>
+          <span>Page {pagination.page} of {pagination.pages}</span>
+          <button type='button' className='admin-button admin-button--ghost' disabled={page >= pagination.pages || loading} onClick={() => goTo(page + 1)}>Next</button>
+        </nav>
+      )}
     </div>
   )
 }

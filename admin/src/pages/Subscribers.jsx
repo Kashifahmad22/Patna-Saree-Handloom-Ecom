@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
 import AdminIcon from '../components/AdminIcon'
 
 const TABS = [
@@ -88,16 +89,11 @@ const Subscribers = ({ token }) => {
 
   return (
     <div className='admin-page'>
-      <header className='admin-page__header'>
-        <div>
-          <p className='admin-page__eyebrow'>Marketing</p>
-          <h1 className='admin-page__title'>Newsletter subscribers</h1>
-          <p className='admin-page__intro'>People who ticked the consent box in the storefront footer. Only email people on the Subscribed list.</p>
-        </div>
+      <PageHeader eyebrow='Marketing' title='Newsletter subscribers' intro='People who ticked the consent box in the storefront footer. Only email people on the Subscribed list.'>
         <button type='button' className='admin-button admin-button--primary' onClick={exportCsv} disabled={exporting || !pagination.total}>
           <AdminIcon name='download' size={16} /> {exporting ? 'Preparing…' : 'Export CSV'}
         </button>
-      </header>
+      </PageHeader>
 
       <section className='admin-card'>
         <div className='admin-tabs' role='tablist' aria-label='Subscriber status'>

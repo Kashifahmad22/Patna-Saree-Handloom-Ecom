@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useState } from 'react'
 import PropTypes from 'prop-types'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import { toast } from 'react-toastify'
 import BrandMark from './BrandMark'
 

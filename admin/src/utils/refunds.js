@@ -33,3 +33,13 @@ export const hasInFlightRefund = order =>
   (order.refunds || []).some(refund => ['requested', 'pending'].includes(refund.status))
 
 export const refundIdempotencyKey = () => crypto.randomUUID()
+
+
+// Cash orders have no gateway payment: the store sends the money itself and records it here.
+export const COD_REFUND_METHODS = Object.freeze({ upi: 'UPI', bank: 'Bank transfer', cash: 'Cash' })
+
+export const canRecordCodRefund = order =>
+  order.paymentMethod === 'COD' && order.paymentStatus === 'paid' && (order.refundSummary?.remainingPaise || 0) > 0
+
+export const codRefundError = ({ method, reference }) =>
+  method !== 'cash' && String(reference ?? '').trim().length < 4 ? 'Enter the UPI or bank reference number (at least 4 characters).' : ''

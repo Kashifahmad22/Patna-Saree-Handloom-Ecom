@@ -2,7 +2,7 @@ import PropTypes from 'prop-types'
 import { useLocation } from 'react-router-dom'
 import { confirmLeave } from '../utils/unsavedChanges'
 import AdminIcon from './AdminIcon'
-import { ADMIN_NAV } from './Sidebar'
+import { ADMIN_NAV } from '../utils/adminNav'
 
 const STORE_URL = import.meta.env.VITE_STORE_URL || ''
 

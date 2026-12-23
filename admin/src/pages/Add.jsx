@@ -3,7 +3,8 @@ import axios from 'axios'
 import PropTypes from 'prop-types'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
+import PageHeader from '../components/PageHeader'
 import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../utils/productHighlight'
 import StockAdjuster from '../components/StockAdjuster'
 import { isArchived, statusLabel } from '../utils/productStatus'
@@ -100,7 +101,7 @@ const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole,
   const error = altTextError(position, image.altText)
   const isPrimary = image.role === 'primary'
   return (
-    <div className='flex w-full min-w-0 flex-col gap-3 border p-3 sm:flex-row' data-testid='image-row'>
+    <div className='flex w-full min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row' data-testid='image-row'>
       <img className='h-32 w-24 shrink-0 bg-gray-100 object-cover' src={src} alt={image.altText || ''} />
       <div className='grid min-w-0 flex-1 gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
@@ -128,16 +129,16 @@ const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole,
             </select>
           </label>
           {!isPrimary && (
-            <button type='button' onClick={() => onRole(kind, index, 'primary')} className='border px-3 py-2'>
+            <button type='button' onClick={() => onRole(kind, index, 'primary')} className='admin-button admin-button--ghost'>
               Make primary
             </button>
           )}
           <button type='button' disabled={index === 0} onClick={() => onMove(index, index - 1)}
-            aria-label={`Move up (image ${position})`} className='border px-3 py-2 disabled:opacity-40'>Move up</button>
+            aria-label={`Move up (image ${position})`} className='admin-button admin-button--ghost'>Move up</button>
           <button type='button' disabled={index === total - 1} onClick={() => onMove(index, index + 1)}
-            aria-label={`Move down (image ${position})`} className='border px-3 py-2 disabled:opacity-40'>Move down</button>
+            aria-label={`Move down (image ${position})`} className='admin-button admin-button--ghost'>Move down</button>
           <button type='button' onClick={() => onRemove(index)} aria-label={`Remove (image ${position})`}
-            className='border px-3 py-2'>Remove</button>
+            className='admin-button admin-button--ghost'>Remove</button>
         </div>
       </div>
     </div>
@@ -571,9 +572,9 @@ const Add = ({ token }) => {
             <p className='text-red-700'>{loadMessage}</p>
             <div className='mt-3 flex gap-2'>
               {loadState === 'error' && (
-                <button type='button' onClick={() => setReloadKey(key => key + 1)} className='border px-4 py-2'>Retry</button>
+                <button type='button' onClick={() => setReloadKey(key => key + 1)} className='admin-button admin-button--ghost'>Retry</button>
               )}
-              <button type='button' onClick={() => navigate('/list')} className='border px-4 py-2'>Back to catalogue</button>
+              <button type='button' onClick={() => navigate('/list')} className='admin-button admin-button--ghost'>Back to catalogue</button>
             </div>
           </div>
         )}
@@ -582,10 +583,10 @@ const Add = ({ token }) => {
   }
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex flex-col w-full items-start gap-5'>
-      <h1 className='text-xl font-medium'>{editId ? 'Edit product' : 'Add product'}</h1>
+    <form onSubmit={onSubmitHandler} className='admin-page'>
+      <PageHeader eyebrow='Catalogue' title={editId ? 'Edit product' : 'Add product'} intro='Photos, details, price and stock for one product.' />
 
-      <section className='w-full grid gap-3'>
+      <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product basics</h2>
         <input required value={product.name} onChange={event => setField('name', event.target.value)}
           className='w-full max-w-[600px] px-3 py-2' placeholder='Product name' />
@@ -628,7 +629,7 @@ const Add = ({ token }) => {
               <div className='flex flex-wrap items-center gap-2'>
                 <span className='px-3 py-2 border bg-gray-100'>{statusLabel('archived')}</span>
                 <button type='button' onClick={restoreToDraft} disabled={restoring || saving}
-                  className='border px-3 py-2 disabled:opacity-40'>
+                  className='admin-button admin-button--ghost'>
                   {restoring ? 'Restoring…' : 'Restore to Draft'}
                 </button>
                 <span className='text-xs text-gray-500'>Restoring keeps the product hidden until you publish it.</span>
@@ -643,7 +644,7 @@ const Add = ({ token }) => {
         </div>
       </section>
 
-      <section className='w-full grid gap-3'>
+      <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Fabric and colour</h2>
         <p className='text-sm text-gray-600'>
           Optional. Shown on product cards when filled in. Enter only what is true for this product; leave blank if
@@ -667,7 +668,7 @@ const Add = ({ token }) => {
       </section>
 
       {product.productType === 'saree' && (
-        <section className='w-full grid grid-cols-1 gap-3'>
+        <section className='admin-card grid grid-cols-1 gap-3'>
           <h2 className='font-medium'>Saree details</h2>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
             {[
@@ -731,13 +732,13 @@ const Add = ({ token }) => {
         </section>
       )}
 
-      <section className='w-full grid gap-3'>
+      <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Inventory and SKU</h2>
         {product.variants.map((variant, index) => {
           const saved = Boolean(variant._id)
           const inactive = variant.active === false
           return (
-          <div key={variant._id || index} className={`grid gap-2 border p-2 ${inactive ? 'bg-gray-50' : ''}`}>
+          <div key={variant._id || index} className={`grid gap-2 rounded-xl border p-3 ${inactive ? 'bg-gray-50' : ''}`}>
           <div className='flex flex-wrap gap-3 items-end'>
             <label className='grid gap-1'>SKU
               <input required readOnly={saved} value={variant.sku} onChange={event => setVariant(index, 'sku', event.target.value)}
@@ -770,15 +771,15 @@ const Add = ({ token }) => {
             {saved ? (
               inactive ? (
                 <button type='button' onClick={() => setVariant(index, 'active', true)}
-                  className='border px-3 py-2'>Reactivate SKU</button>
+                  className='admin-button admin-button--ghost'>Reactivate SKU</button>
               ) : (
                 <button type='button' onClick={() => deactivateVariant(index)}
-                  className='border px-3 py-2'>Deactivate SKU</button>
+                  className='admin-button admin-button--ghost'>Deactivate SKU</button>
               )
             ) : (
               <button type='button' disabled={product.variants.length === 1}
                 onClick={() => setProduct(current => ({ ...current, variants: current.variants.filter((_, i) => i !== index) }))}
-                className='border px-3 py-2 disabled:opacity-40'>Remove new SKU</button>
+                className='admin-button admin-button--ghost'>Remove new SKU</button>
             )}
           </div>
           {saved && editId && (
@@ -790,10 +791,10 @@ const Add = ({ token }) => {
         <button type='button' onClick={() => setProduct(current => ({
           ...current,
           variants: [...current.variants, { sku: '', stockOnHand: 0, options: {} }]
-        }))} className='border px-3 py-2 w-fit'>Add SKU / variant</button>
+        }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
       </section>
 
-      <section className='w-full grid gap-3'>
+      <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Additional specifications</h2>
         <p className='text-sm text-gray-500'>Add only product facts you have verified. Leave irrelevant fields blank.</p>
         {(product.details.specifications || []).map((specification, index) => (
@@ -808,7 +809,7 @@ const Add = ({ token }) => {
                 ...current.details,
                 specifications: current.details.specifications.filter((_, itemIndex) => itemIndex !== index)
               }
-            }))} className='border px-3 py-2'>Remove</button>
+            }))} className='admin-button admin-button--ghost'>Remove</button>
           </div>
         ))}
         <button type='button' onClick={() => setProduct(current => ({
@@ -817,10 +818,10 @@ const Add = ({ token }) => {
             ...current.details,
             specifications: [...(current.details.specifications || []), { label: '', value: '' }]
           }
-        }))} className='border px-3 py-2 w-fit'>Add specification</button>
+        }))} className='admin-button admin-button--ghost w-fit'>Add specification</button>
       </section>
 
-      <section className='w-full grid gap-3'>
+      <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product images</h2>
         <p className='text-sm text-gray-500'>
           JPG, PNG, or WebP; up to 12 images, 8 MB each. Exactly one image is the primary image shown on cards and
@@ -853,7 +854,7 @@ const Add = ({ token }) => {
         <input type='file' accept='image/jpeg,image/png,image/webp' multiple onChange={addUploads} className='w-full min-w-0 max-w-full' />
       </section>
 
-      <section className='w-full grid gap-2'>
+      <section className='admin-card grid gap-2'>
         <h2 className='font-medium'>Product highlights</h2>
         <label className='grid gap-1 sm:max-w-xs'>
           <span className='text-sm font-medium'>Product badge</span>
@@ -871,7 +872,7 @@ const Add = ({ token }) => {
           It cannot be switched on by hand, and customers never see the exact number.
         </p>
       </section>
-      <button disabled={saving} type='submit' className='px-6 py-3 bg-black text-white disabled:opacity-50'>
+      <button disabled={saving} type='submit' className='admin-button admin-button--primary justify-self-start'>
         {saving ? 'Saving…' : editId ? 'Save changes' : 'Save product'}
       </button>
     </form>

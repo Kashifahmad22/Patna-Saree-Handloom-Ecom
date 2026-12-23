@@ -1,0 +1,58 @@
+import { formatPaise } from './refunds.js'
+
+// Same reference the customer sees (backend/utils/orderSerializers.js); a test keeps the two in step.
+export const orderReference = id => {
+  const value = String(id ?? '')
+  return /^[0-9a-f]{12,}$/i.test(value) ? `PSH-${value.slice(-12).toUpperCase()}` : value
+}
+
+const PAYMENT_TEXT = {
+  cod_pending: 'Cash on delivery', pending: 'Awaiting online payment', authorized: 'Online payment authorised',
+  paid: 'Paid', failed: 'Payment failed', expired: 'Payment expired', refunded: 'Refunded'
+}
+
+const toPaise = rupees => Math.round(Number(rupees || 0) * 100)
+
+// Everything the printed invoice and packing slip show. Details the store has not filled in are left out, never guessed.
+export const buildOrderDocument = (order, settings) => {
+  const { brand = {}, legal = {}, support = {} } = settings || {}
+  const address = order.address || {}
+  const totalPaise = Number.isSafeInteger(order.totalPaise) ? order.totalPaise : toPaise(order.amount)
+  const totals = []
+  if (Number.isSafeInteger(order.subtotalPaise)) totals.push(['Subtotal', formatPaise(order.subtotalPaise)])
+  if (Number.isSafeInteger(order.shippingPaise)) totals.push(['Shipping', order.shippingPaise ? formatPaise(order.shippingPaise) : 'Free'])
+  totals.push(['Total', formatPaise(totalPaise)])
+  if (order.refundedPaise > 0) totals.push(['Refunded', formatPaise(order.refundedPaise)])
+
+  const awaitingCash = order.paymentMethod === 'COD' && order.paymentStatus === 'cod_pending' &&
+    !['Cancelled', 'Returned'].includes(order.status)
+  return {
+    reference: orderReference(order._id),
+    date: new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+    payment: order.paymentMethod === 'COD' && order.paymentStatus === 'paid' ? 'Cash on delivery, collected' : PAYMENT_TEXT[order.paymentStatus] || '',
+    seller: [
+      legal.businessName || brand.publicName || 'PSH Sarees & Ethnic Wear',
+      legal.registeredAddress,
+      legal.gstin && `GSTIN: ${legal.gstin}`,
+      support.phone && `Phone: ${support.phone}`,
+      support.email && `Email: ${support.email}`
+    ].filter(Boolean),
+    shipTo: [
+      [address.firstName, address.lastName].filter(Boolean).join(' '),
+      address.street,
+      [[address.city, address.state].filter(Boolean).join(', '), address.zipcode].filter(Boolean).join(' '),
+      address.country,
+      address.phone && `Phone: ${address.phone}`
+    ].filter(Boolean),
+    lines: (order.items || []).map(item => {
+      const unit = Number.isSafeInteger(item.unitPricePaise) ? item.unitPricePaise : toPaise(item.price)
+      return {
+        name: item.name || 'Item', sku: item.sku || item.size || '', quantity: item.quantity || 1,
+        unit: formatPaise(unit), total: formatPaise(unit * (item.quantity || 1))
+      }
+    }),
+    totals,
+    collect: awaitingCash ? formatPaise(totalPaise) : '',
+    courier: [order.shipping?.courierName, order.shipping?.trackingNumber].filter(Boolean).join(' · ')
+  }
+}
