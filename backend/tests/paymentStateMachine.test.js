@@ -540,6 +540,40 @@ test("cancellation racing with capture: capture first blocks the cancellation an
     assert.deepEqual(variants.v1, { stockOnHand: 3, reserved: 0, active: true });
 });
 
+const captureCalls = [];
+const withCapture = capture => mock.method(razorpayGateway, "client", () => ({
+    payments: { fetch: async () => gatewayPayment, capture: async (...args) => { captureCalls.push(args); return capture(); } }
+}));
+
+test("a payment the bank has only approved is collected at once, so the order is really paid", async () => {
+    captureCalls.length = 0;
+    withCapture(() => payment());
+    const res = await verify(payment({ status: "authorized" }));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(captureCalls, [[PAY_A, payment().amount, "INR"]]);
+    assert.equal(order.paymentStatus, "paid");
+});
+
+test("when Razorpay collected the payment first, its own record decides", async () => {
+    withCapture(() => { gatewayPayment = payment(); throw new Error("already captured"); });
+    assert.equal((await verify(payment({ status: "authorized" }))).statusCode, 200);
+    assert.equal(order.paymentStatus, "paid");
+});
+
+test("a payment that cannot be collected stays authorized", async () => {
+    withCapture(() => { throw new Error("network down"); });
+    assert.equal((await verify(payment({ status: "authorized" }))).statusCode, 202);
+    assert.equal(order.paymentStatus, "authorized");
+});
+
+test("money is never collected for an order that is already cancelled", async () => {
+    captureCalls.length = 0;
+    await cancel();
+    withCapture(() => payment());
+    assert.equal((await verify(payment({ status: "authorized" }))).statusCode, 202);
+    assert.equal(captureCalls.length, 0);
+});
+
 test("cancelling while a payment is authorized flags it for review instead of hiding it", async () => {
     await sendWebhook("payment.authorized", payment({ status: "authorized" }), "evt_auth");
     assert.equal(order.paymentStatus, "authorized");

@@ -355,6 +355,39 @@ test("cancelling gives back exactly the stock the order holds", async () => {
     assert.deepEqual(stockUpdates, [], "an expired order holds no stock");
 });
 
+test("a cancelled order says what is still to be refunded, at every step", () => {
+    const view = target => {
+        const { refundStatus, refundDuePaise } = serializeCustomerOrder(target);
+        return [refundStatus, refundDuePaise, serializeAdminOrder(target).refundDuePaise];
+    };
+    assert.deepEqual(view(advancePaid()), ["none", 0, 0], "a live order owes nothing");
+    const target = advancePaid({ status: "Cancelled" });
+    assert.deepEqual(view(target), ["due", ADVANCE, ADVANCE]);
+    applyRefund(target, gatewayRefund(ADVANCE, { status: "pending" }));
+    assert.deepEqual(view(target), ["pending", 0, 0]);
+    assert.equal(serializeCustomerOrder(target).refundPendingPaise, ADVANCE);
+    applyRefund(target, gatewayRefund(ADVANCE));
+    assert.deepEqual(view(target), ["refunded", 0, 0]);
+    assert.ok(serializeCustomerOrder(target).refundedAt);
+
+    const half = advancePaid({ status: "Cancelled" });
+    applyRefund(half, gatewayRefund(ADVANCE - 500));
+    assert.deepEqual(view(half), ["due", 500, 500]);
+    assert.deepEqual(view(makeOrder({ status: "Cancelled", paymentStatus: "expired" })), ["none", 0, 0], "never paid");
+    const failed = advancePaid({ status: "Cancelled" });
+    applyRefund(failed, gatewayRefund(ADVANCE, { status: "failed" }));
+    assert.deepEqual(view(failed), ["failed", ADVANCE, ADVANCE], "the store still has to send it");
+});
+
+test("a payment the bank approved but nobody collected is explained as such", () => {
+    const target = makeOrder({
+        status: "Cancelled", paymentStatus: "authorized", reservationHeld: false,
+        paymentReviewRequired: true, fulfillmentHold: true, paymentReviewReason: "authorized_on_closed_order"
+    });
+    assert.equal(serializeCustomerOrder(target).paymentIssue, "uncollected");
+    assert.equal(serializeCustomerOrder(target).refundStatus, "none");
+});
+
 // Refunds
 const ask = (target, amountPaise) => validateRefundRequest(target, { amountPaise, reason: "Customer cancelled" });
 
@@ -436,7 +469,7 @@ test("the confirmation message states what was paid and what is due", () => {
     assert.equal(buildWhatsappParams("payment_success", advancePaid())[2], "₹765.00");
 
     const cancelled = buildEmail("order_cancelled", advancePaid({ status: "Cancelled" })).text;
-    assert.match(cancelled, /reviewing your payment/);
+    assert.match(cancelled, /We will refund ₹765\.00 to the payment method you used/);
     assert.doesNotMatch(cancelled, /nothing to pay\./i);
     assert.doesNotMatch(cancelled, /To pay on delivery/);
 

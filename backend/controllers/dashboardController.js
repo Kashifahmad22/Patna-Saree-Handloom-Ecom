@@ -7,6 +7,7 @@ import userModel from "../models/userModel.js";
 import subscriberModel from "../models/subscriberModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import { isRazorpayLive } from "../utils/razorpayConfig.js";
+import { REFUND_DUE_FILTER } from "../utils/refunds.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const OPEN_FULFILMENT = ["Order Placed", "Processing", "Packing", "Packed"];
@@ -66,7 +67,7 @@ export const getDashboard = async (req, res) => {
 
         const [
             current, previous, daily, statusRows, topProducts, recentOrders,
-            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews, cancellationRequests, openComplaints,
+            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews, cancellationRequests, refundsDue, openComplaints,
             customers, subscribers, settings
         ] = await Promise.all([
             orderModel.aggregate([
@@ -129,6 +130,7 @@ export const getDashboard = async (req, res) => {
             reviewModel.countDocuments({ status: { $in: ["pending", "flagged"] } }),
             orderModel.countDocuments({ paymentReviewRequired: true }),
             orderModel.countDocuments({ "cancellationRequest.status": "open" }),
+            orderModel.countDocuments(REFUND_DUE_FILTER),
             complaintModel.countDocuments({ status: { $ne: "resolved" } }),
             userModel.estimatedDocumentCount(),
             subscriberModel.countDocuments({ status: "subscribed" }),
@@ -164,6 +166,7 @@ export const getDashboard = async (req, res) => {
                 inTransit: IN_TRANSIT.reduce((sum, status) => sum + (statusCounts[status] || 0), 0),
                 returnRequests: statusCounts["Return Requested"] || 0,
                 cancellationRequests,
+                refundsDue,
                 openComplaints,
                 pendingReviews,
                 paymentReviews,

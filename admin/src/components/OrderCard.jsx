@@ -7,11 +7,12 @@ import { backendUrl } from '../config'
 import CodRefundPanel from './CodRefundPanel'
 import OrderActivity from './OrderActivity'
 import PaymentReviewPanel from './PaymentReviewPanel'
+import RefundDue from './RefundDue'
 import RefundPanel from './RefundPanel'
 import { orderReference } from '../utils/orderDocument'
 import { RETURN_REASONS } from '../utils/orderRequests'
 import { STATUS_TONE, canChangeStatus, hasAdvance, isAdvancePaid, needsRestockChoice, paymentLabel } from '../utils/orderStatus'
-import { formatPaise } from '../utils/refunds'
+import { canCheckPayment, formatPaise, paymentCheckMessage } from '../utils/refunds'
 
 const PAYMENT_REVIEW_LABELS = {
   payment_mismatch: 'Razorpay captured a payment that does not match this order (amount, currency or order id)',
@@ -71,6 +72,18 @@ const OrderCard = ({ order, token, onChanged }) => {
     event.preventDefault()
     if (await send('shipping', 'shipping', { shipping })) setDraft(null)
   }
+  const checkPayment = async () => {
+    setBusy('check')
+    try {
+      const { data } = await axios.post(`${backendUrl}/api/order/reconcile`, { orderId: order._id }, { headers: { token } })
+      toast.info(paymentCheckMessage(data.results?.[0]?.outcome), { autoClose: 12000 })
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to check this payment.')
+    } finally {
+      setBusy('')
+      await onChanged()
+    }
+  }
   const setShipping = field => event => setDraft({ ...shipping, [field]: event.target.value })
 
   return (
@@ -91,11 +104,12 @@ const OrderCard = ({ order, token, onChanged }) => {
         <div role='note' className='order-alert'>
           <p><strong>The customer asked to cancel this order</strong> on {when(order.cancellationRequest.requestedAt)}
             {order.cancellationRequest.reason && <>: “{order.cancellationRequest.reason}”</>}</p>
-          <p>To accept, refund the payment below, wait until it is processed, then set the status to Cancelled. It cannot be shipped until you decide.</p>
+          <p>To accept, refund the payment, wait until it is processed, then set the status to Cancelled. It cannot be shipped until you decide.</p>
           <button type='button' className='admin-button admin-button--ghost' disabled={Boolean(busy)}
             onClick={() => send('decline', 'cancellation/decline', {})}>Decline request</button>
         </div>
       )}
+      <RefundDue order={order} token={token} onChanged={onChanged} />
       {order.returnRequest?.requestedAt && (
         <div role='note' className='order-alert'>
           <p><strong>Return requested: {RETURN_REASONS[order.returnRequest.reason]}</strong>, {when(order.returnRequest.requestedAt)}</p>
@@ -108,7 +122,9 @@ const OrderCard = ({ order, token, onChanged }) => {
           <p><strong>Payment needs your review:</strong> {PAYMENT_REVIEW_LABELS[order.paymentReviewReason] || 'reason not recorded'}</p>
           <p>Payment captured: {isAdvancePaid(order) || ['paid', 'refunded'].includes(order.paymentStatus) ? 'yes' : 'not confirmed'} · Stock deducted: {
             NOT_DEDUCTED.includes(order.paymentReviewReason) ? 'no' : order.paymentReviewReason ? 'yes' : 'unknown'}</p>
-          <p>Nothing has been refunded unless a refund is shown below.</p>
+          <p>{order.status === 'Cancelled' && order.paymentStatus === 'authorized'
+            ? 'The bank approved this payment but Razorpay has not collected it, so there is nothing to refund yet. Use “Check payment with Razorpay” below; uncollected money goes back to the customer on its own.'
+            : 'Nothing has been refunded unless a refund is shown below.'}</p>
         </div>
       )}
 
@@ -142,6 +158,11 @@ const OrderCard = ({ order, token, onChanged }) => {
           {order.refundedPaise > 0 && <p>Refunded: {formatPaise(order.refundedPaise)}</p>}
           {order.razorpayPaymentId && <p><small>{order.razorpayPaymentId}</small></p>}
           {order.razorpayOrderId && <p><small>{order.razorpayOrderId}</small></p>}
+          {canCheckPayment(order) && (
+            <button type='button' className='admin-link' disabled={Boolean(busy)} onClick={checkPayment}>
+              {busy === 'check' ? 'Checking…' : 'Check payment with Razorpay'}
+            </button>
+          )}
         </section>
         <section>
           <h3>Next step</h3>

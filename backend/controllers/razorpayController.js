@@ -38,7 +38,7 @@ import {
     whatsappConsentFields
 } from "../utils/orderValidation.js";
 import { getRazorpayConfig } from "../utils/razorpayConfig.js";
-import { razorpayGateway } from "../utils/razorpayGateway.js";
+import { razorpayGateway, withTimeout } from "../utils/razorpayGateway.js";
 import {
     isValidIdempotencyKey,
     validateCapturedPayment,
@@ -557,6 +557,22 @@ const recordPaymentAttempt = async (orderId, payment, kind) => {
     return current;
 };
 
+// Razorpay collects approved payments by itself only when that is switched on in its dashboard. Otherwise the money
+// is never taken, so it is collected here. Never for a closed order: Razorpay then returns the money on its own.
+const collectAuthorizedPayment = async (client, payment, order) => {
+    if (payment.status !== "authorized" || order.status === "Cancelled" || !order.reservationHeld) return payment;
+    try {
+        return await withTimeout(client.payments.capture(payment.id, payment.amount, payment.currency));
+    } catch {
+        // Razorpay may have collected it a moment earlier; its own record decides.
+        try {
+            return await withTimeout(client.payments.fetch(payment.id));
+        } catch {
+            return payment;
+        }
+    }
+};
+
 export const verifyRazorpayPayment = async (req, res) => {
     const config = getRazorpayConfig();
     if (!config) {
@@ -582,10 +598,12 @@ export const verifyRazorpayPayment = async (req, res) => {
             !verifyCheckoutSignature(order.razorpayOrderId, paymentId, signature, config.keySecret)) {
             return res.status(400).json({ success: false, message: "Payment signature could not be verified." });
         }
-        const payment = await razorpayGateway.client().payments.fetch(paymentId);
-        if (!paymentMatchesOrder(payment, order)) {
+        const client = razorpayGateway.client();
+        const found = await client.payments.fetch(paymentId);
+        if (!paymentMatchesOrder(found, order)) {
             return res.status(409).json({ success: false, message: "Payment amount or currency does not match this order." });
         }
+        const payment = await collectAuthorizedPayment(client, found, order);
         if (payment.status === "captured") {
             await processCapturedPayment(payment);
             const updated = await orderModel.findById(order._id);

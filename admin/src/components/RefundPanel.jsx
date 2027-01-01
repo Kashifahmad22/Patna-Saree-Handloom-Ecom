@@ -7,10 +7,10 @@ import {
   REFUND_STATUS_LABELS,
   canShowRefundForm,
   formatPaise,
-  refundIdempotencyKey,
   validateRefundForm
 } from '../utils/refunds'
 import { hasAdvance, isAdvancePaid } from '../utils/orderStatus'
+import { useRefund } from '../utils/useRefund'
 
 const formatDate = value => value ? new Date(value).toLocaleString('en-IN') : ''
 
@@ -18,47 +18,30 @@ const formatDate = value => value ? new Date(value).toLocaleString('en-IN') : ''
 const RefundPanel = ({ order, token, onChanged }) => {
   const [amountText, setAmountText] = useState('')
   const [reason, setReason] = useState('')
-  const [formKey, setFormKey] = useState(refundIdempotencyKey)
-  const [busy, setBusy] = useState('')
+  const [syncing, setSyncing] = useState(false)
+  const { send, sending, error } = useRefund({ order, token, onChanged })
+  const busy = sending || syncing
   const refunds = (order.refunds || []).filter(refund => !refund.method)
   const summary = order.refundSummary || {}
   const captured = isAdvancePaid(order) || (order.paymentMethod === 'Razorpay' && ['paid', 'refunded'].includes(order.paymentStatus))
   if (!captured && refunds.length === 0) return null
 
-  const post = async (path, body) => {
-    const response = await axios.post(`${backendUrl}/api/order/${path}`, body, { headers: { token } })
-    return response.data
-  }
-
   const submit = async event => {
     event.preventDefault()
     const checked = validateRefundForm({ amountText, reason }, summary.remainingPaise || 0)
     if (checked.error) { toast.error(checked.error); return }
-    setBusy('refund')
-    try {
-      const data = await post('refund', { orderId: order._id, amountPaise: checked.paise, reason: checked.reason, idempotencyKey: formKey })
-      toast.info(data.message || 'Refund submitted.')
-      setAmountText(''); setReason(''); setFormKey(refundIdempotencyKey())
-    } catch (error) {
-      // Keep the key only when the outcome is unknown (no response / 5xx); a definitive answer needs a fresh key.
-      const status = error.response?.status
-      if (status && status < 500) setFormKey(refundIdempotencyKey())
-      toast.error(error.response?.data?.message || 'Refund request failed.')
-    } finally {
-      setBusy('')
-      await onChanged()
-    }
+    if (await send(checked.paise, checked.reason)) { setAmountText(''); setReason('') }
   }
 
   const sync = async () => {
-    setBusy('sync')
+    setSyncing(true)
     try {
-      await post('refund/sync', { orderId: order._id })
+      await axios.post(`${backendUrl}/api/order/refund/sync`, { orderId: order._id }, { headers: { token } })
       toast.info('Refund status checked with Razorpay.')
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not check refund status.')
+    } catch (failure) {
+      toast.error(failure.response?.data?.message || 'Could not check refund status.')
     } finally {
-      setBusy('')
+      setSyncing(false)
       await onChanged()
     }
   }
@@ -80,8 +63,8 @@ const RefundPanel = ({ order, token, onChanged }) => {
         ))}
       </ul>
       {refunds.some(refund => ['requested', 'pending'].includes(refund.status)) && (
-        <button type='button' onClick={sync} disabled={Boolean(busy)} className='admin-button admin-button--ghost mt-2'>
-          {busy === 'sync' ? 'Checking…' : 'Check refund status'}
+        <button type='button' onClick={sync} disabled={busy} className='admin-button admin-button--ghost mt-2'>
+          {syncing ? 'Checking…' : 'Check refund status'}
         </button>
       )}
       {canShowRefundForm(order) && (
@@ -93,9 +76,10 @@ const RefundPanel = ({ order, token, onChanged }) => {
             <input value={reason} maxLength={120} onChange={event => setReason(event.target.value)} className='border p-2' />
           </label>
           <p className='sm:col-span-2 text-stone-600'>Refunding does not restock inventory or clear a review hold.</p>
-          <button type='submit' disabled={Boolean(busy)} className='min-h-10 bg-rose-950 px-4 py-2 text-white disabled:opacity-50'>
-            {busy === 'refund' ? 'Submitting…' : 'Request refund'}
+          <button type='submit' disabled={busy} className='min-h-10 bg-rose-950 px-4 py-2 text-white disabled:opacity-50'>
+            {sending ? 'Submitting…' : 'Request refund'}
           </button>
+          {error && <p role='alert' className='sm:col-span-2 text-red-700'>{error}</p>}
         </form>
       )}
     </div>

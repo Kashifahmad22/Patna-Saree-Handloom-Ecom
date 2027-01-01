@@ -88,6 +88,7 @@ const Orders = ({ token }) => {
           <select value={filters.attention} onChange={event => update('attention', event.target.value)}>
             <option value=''>All</option>
             <option value='cancellation'>Cancellation requested</option>
+            <option value='refund'>Refund due</option>
           </select>
         </label>
         <p className='order-filters__count' role='status'>
