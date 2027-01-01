@@ -18,9 +18,6 @@ export const productCategories = [
 
 export const categoryForSlug = slug => productCategories.find(category => category.slug === slug)
 
-// The Category filter offers exactly the canonical categories, never raw free-text labels.
-export const categoryFilterOptions = CANONICAL_CATEGORIES.map(({ id, label }) => ({ value: id, label }))
-
 // Single place that turns the route/URL state into the product list request for the Collection page.
 // Category pages and the ?category= filter both end in the same `canonicalCategory` parameter. A recognised
 // legacy subcategory label (Silk Sarees, Cotton Sarees, Suit Pants) keeps its parent category and also
@@ -58,32 +55,21 @@ export const collectionCategoryParams = ({ mode, routeCategory, categoryParam = 
   }
 }
 
-// Public assortment: always exactly the four canonical categories, never derived from product labels.
-// Sarees is live; the others become shoppable once a product resolves to them and are "Coming soon"
-// until then.
-export const storefrontCategories = CANONICAL_CATEGORIES.map(({ slug, label, status }) => ({
-  slug,
-  label,
-  ...(status === 'available' ? { alwaysAvailable: true } : {})
-}))
-
-// `catalogue` is the load state of the product list. Only a successfully loaded ('ready') catalogue can show a
-// category as upcoming; while it is loading or failed, availability is unknown and must not read "Coming soon".
-export const catalogueState = ({ productsLoading, productsError }) =>
-  productsLoading ? 'loading' : productsError ? 'error' : 'ready'
-
-export const storefrontNavigation = (products, catalogue = 'ready') => {
+// The categories shown in the menu, homepage, footer and filter: only those with at least one published product,
+// in the canonical order. An empty category appears by itself once its first product is published.
+export const storefrontNavigation = products => {
   const firstProduct = new Map()
   for (const product of products) {
     const slug = resolveProductCategory(product).category?.slug
     if (slug && !firstProduct.has(slug)) firstProduct.set(slug, product)
   }
-  return storefrontCategories.map(({ slug, label, alwaysAvailable }) => {
-    const product = firstProduct.get(slug) || null
-    const status = alwaysAvailable || product ? 'available' : catalogue === 'ready' ? 'upcoming' : 'unknown'
-    return { slug, label, product, status }
-  })
+  return CANONICAL_CATEGORIES.filter(({ slug }) => firstProduct.has(slug))
+    .map(({ slug, label }) => ({ slug, label, product: firstProduct.get(slug) }))
 }
 
-export const isUpcomingStorefrontCategory = (slug, products) =>
-  storefrontNavigation(products).some(category => category.slug === slug && category.status === 'upcoming')
+// The Category filter offers the same categories, plus the one already chosen (e.g. from an old link).
+export const categoryFilterOptions = (products, selectedId = '') => {
+  const listed = new Set(storefrontNavigation(products).map(category => category.slug))
+  return CANONICAL_CATEGORIES.filter(({ id, slug }) => listed.has(slug) || id === selectedId)
+    .map(({ id, label }) => ({ value: id, label }))
+}

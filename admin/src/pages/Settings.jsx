@@ -166,12 +166,8 @@ const Settings = ({ token }) => {
           ...settings.shipping,
           feePaise,
           freeShippingThresholdPaise: freeThresholdPaise
-        },
-        upcomingCategories: settings.upcomingCategoriesText === undefined
-          ? settings.upcomingCategories
-          : settings.upcomingCategoriesText.split('\n').map(item => item.trim()).filter(Boolean)
+        }
       }
-      delete payload.upcomingCategoriesText
       const response = await axios.put(`${backendUrl}/api/storefront/admin`, payload, {
         headers: { token }
       })
@@ -465,13 +461,6 @@ const Settings = ({ token }) => {
         <label className='grid gap-1 text-sm'>Announcement link (internal path or HTTPS URL)
           <input value={settings.announcement.url}
             onChange={event => setNested('announcement', 'url', event.target.value)} />
-        </label>
-        <label className='grid gap-1 text-sm'>Coming-soon categories (one per line)
-          <textarea rows='3' value={settings.upcomingCategoriesText ?? settings.upcomingCategories.join('\n')}
-            onChange={event => setSettings(current => ({
-              ...current,
-              upcomingCategoriesText: event.target.value
-            }))} />
         </label>
         <div className='rounded bg-amber-50 p-3 text-sm text-gray-700'>
           Cash on delivery is always available. Online payment and PIN-code checks are switched on by the

@@ -89,6 +89,7 @@ const baseContext = (overrides = {}) => ({
   siteSettings: mods.settings.defaultSiteSettings, getCartAmountPaise: () => 0, getShippingAmount: () => 0,
   getCartAmount: () => 0, navigate: () => {}, ...overrides
 })
+window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 const withContext = (value, child, initialEntries = ['/']) =>
   h(MemoryRouter, { initialEntries }, h(mods.ctx.ShopContext.Provider, { value: baseContext(value) }, child))
 
@@ -105,7 +106,7 @@ test('unknown routes render a branded not-found page with navigation and noindex
   const container = await mount(withContext({}, h(mods.NotFound)))
   assert.equal(container.querySelector('h1').textContent, 'Page not found')
   const hrefs = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'))
-  assert.deepEqual(hrefs, ['/category/sarees', '/collection', '/'])
+  assert.deepEqual(hrefs, ['/collection', '/'])
   assert.equal(document.head.querySelector('meta[name="robots"]').getAttribute('content'), 'noindex')
   assert.match(document.title, /^Page not found \|/)
   assert.equal(container.querySelectorAll('main').length, 1)
@@ -119,43 +120,58 @@ test('App registers a catch-all not-found route and the confirmation route', asy
 })
 
 // ---- category availability ----
-test('catalogue state: failed or loading catalogue never marks a category upcoming', () => {
-  const { storefrontNavigation, catalogueState } = mods.categories
-  assert.equal(catalogueState({ productsLoading: true, productsError: '' }), 'loading')
-  assert.equal(catalogueState({ productsLoading: false, productsError: 'x' }), 'error')
-  assert.equal(catalogueState({ productsLoading: false, productsError: '' }), 'ready')
-  const status = state => Object.fromEntries(storefrontNavigation([], state).map(c => [c.slug, c.status]))
-  assert.equal(status('ready').sarees, 'available')
-  assert.deepEqual(Object.values(status('ready')).filter(s => s === 'upcoming').length, 3)
-  for (const state of ['error', 'loading']) {
-    assert.equal(Object.values(status(state)).includes('upcoming'), false, state)
-    assert.equal(status(state).sarees, 'available')
-  }
-  assert.equal(storefrontNavigation([]).filter(c => c.status === 'upcoming').length, 3)
-})
-
-test('category page: API failure shows a recoverable error, not Coming soon', async () => {
+const categoryRoute = () => h(Routes, null, h(Route, { path: '/category/:categorySlug', element: h(mods.CategoryPage) }))
+test('category page: API failure shows a recoverable error, not an empty category', async () => {
   let retried = 0
   const container = await mount(withContext(
-    { productsError: 'Network Error', refreshProducts: () => { retried += 1 } },
-    h(Routes, null, h(Route, { path: '/category/:categorySlug', element: h(mods.CategoryPage) })),
-    ['/category/kurtis']
-  ))
-  assert.doesNotMatch(text(container), /coming soon/i)
+    { productsError: 'Network Error', refreshProducts: () => { retried += 1 } }, categoryRoute(), ['/category/kurtis']))
   assert.ok(container.querySelector('[role="alert"]'))
   const retry = [...container.querySelectorAll('button')].find(b => b.textContent === 'Try again')
   await act(async () => { retry.click() })
   assert.equal(retried, 1)
 })
 
-test('category page: loaded empty catalogue still shows Coming soon; loading shows a status', async () => {
-  const route = h(Routes, null, h(Route, { path: '/category/:categorySlug', element: h(mods.CategoryPage) }))
-  let container = await mount(withContext({}, route, ['/category/lehengas']))
-  assert.match(text(container), /coming soon/i)
-  await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove(); mounted = null
-  container = await mount(withContext({ productsLoading: true }, route, ['/category/lehengas']))
-  assert.doesNotMatch(text(container), /coming soon/i)
-  assert.ok(container.querySelector('[role="status"]'))
+test('an empty category opened by its address says so and offers what is in stock, without promising it is coming', async () => {
+  const container = await mount(withContext({}, categoryRoute(), ['/category/kurtis']))
+  assert.match(text(container), /no kurtis in the store right now/i)
+  assert.doesNotMatch(text(container), /coming soon|being prepared/i)
+  assert.deepEqual([...container.querySelectorAll('.page-heading__actions a')].map(a => a.getAttribute('href')), ['/collection', '/'])
+})
+
+test('a category page is never called empty while the catalogue is loading or failed', async () => {
+  handlers.push(['/api/product/', () => ({ success: true, products: [], facets: {}, pagination: { page: 1, pages: 0, total: 0 } })])
+  for (const state of [{ productsLoading: true }, { productsError: 'Network Error' }]) {
+    const container = await mount(withContext(state, categoryRoute(), ['/category/kurtis']))
+    assert.doesNotMatch(text(container), /in the store right now/i)
+    await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove(); mounted = null
+  }
+})
+
+test('menu, mobile menu, homepage, footer and category filter show only categories that have products', async () => {
+  const load = async file => (await vite.ssrLoadModule(file)).default
+  const [Navbar, Footer, Home, Collection] = await Promise.all(['/src/components/Navbar.jsx', '/src/components/Footer.jsx', '/src/pages/Home.jsx', '/src/pages/Collection.jsx'].map(load))
+  handlers.push(['/api/', () => ({ success: true, products: [], reviews: [], facets: {}, pagination: { page: 1, pages: 0, total: 0 } })])
+  const footerLinks = [{ label: 'Shop all', url: '/collection', group: 'shop' }, { label: 'Sarees', url: '/category/sarees', group: 'shop' }]
+  const siteSettings = { ...mods.settings.defaultSiteSettings, footerLinks }
+  const item = (id, productType) => ({ ...product(id, ['v']), slug: id, productType, category: '', price: 1000, collections: [], images: [], details: {} })
+  const categoriesIn = container => [...new Set([...container.querySelectorAll('a[href^="/category/"]')].map(a => a.getAttribute('href').slice(10)))]
+  for (const [products, expected] of [[[], []], [[item('a', 'lehenga')], ['lehengas']], [[item('b', 'saree'), item('c', 'kurti')], ['sarees', 'kurtis']]]) {
+    for (const [name, element] of [['menu', h(Navbar)], ['footer', h(Footer)], ['home', h(Home)]]) {
+      const container = await mount(withContext({ siteSettings, siteSettingsLoaded: true, products, getCartCount: () => 0, wishlist: [] }, element))
+      if (name === 'menu') {
+        assert.deepEqual(categoriesIn(container.querySelector('.header-nav')), expected)
+        await act(async () => { container.querySelector('button[aria-label*="menu" i]').click() })
+        assert.deepEqual(categoriesIn(container.querySelector('.mobile-menu')), expected)
+      }
+      assert.deepEqual(categoriesIn(container), expected, name)
+      if (name === 'home') assert.equal(Boolean(container.querySelector('#home-categories-heading')), expected.length > 0, 'no heading over an empty row')
+      await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove(); mounted = null
+    }
+    const container = await mount(withContext({ siteSettings, products }, h(Collection), ['/collection']))
+    const options = [...container.querySelectorAll('select')].map(s => [...s.options].map(o => o.value)).find(values => values.some(v => expected.includes(v))) || []
+    assert.deepEqual(options.filter(Boolean), expected, 'filter')
+    await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove(); mounted = null
+  }
 })
 
 // ---- confirmation ----

@@ -3,10 +3,10 @@
 // compares this file against the backend module and fails if they diverge.
 
 export const CANONICAL_CATEGORIES = Object.freeze([
-  Object.freeze({ id: 'sarees', label: 'Sarees', slug: 'sarees', status: 'available' }),
-  Object.freeze({ id: 'suit-pieces', label: 'Suit Pieces', slug: 'suit-pieces', status: 'coming-soon' }),
-  Object.freeze({ id: 'lehengas', label: 'Lehengas', slug: 'lehengas', status: 'coming-soon' }),
-  Object.freeze({ id: 'kurtis', label: 'Kurtis', slug: 'kurtis', status: 'coming-soon' })
+  Object.freeze({ id: 'sarees', label: 'Sarees', slug: 'sarees' }),
+  Object.freeze({ id: 'suit-pieces', label: 'Suit Pieces', slug: 'suit-pieces' }),
+  Object.freeze({ id: 'lehengas', label: 'Lehengas', slug: 'lehengas' }),
+  Object.freeze({ id: 'kurtis', label: 'Kurtis', slug: 'kurtis' })
 ])
 
 const TYPE_TO_CATEGORY = Object.freeze({

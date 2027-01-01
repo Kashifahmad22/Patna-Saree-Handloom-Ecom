@@ -12,7 +12,7 @@ import Tile from '../components/Tile'
 import TrustStrip from '../components/TrustStrip'
 import { campaigns } from '../config/campaigns'
 import { getProductImage } from '../utils/productDisplay'
-import { catalogueState, storefrontNavigation } from '../config/productCategories'
+import { storefrontNavigation } from '../config/productCategories'
 import { resolveProductCategory } from '../config/canonicalCategories'
 
 const CategoryMotif = () => (
@@ -28,14 +28,10 @@ const CategoryMotif = () => (
 const Home = () => {
   const { products, productsLoading, productsError, refreshProducts, siteSettings, backendUrl } = useContext(ShopContext)
 
-  const categories = useMemo(() => storefrontNavigation(products, catalogueState({ productsLoading, productsError }))
-    .map(category => {
-      const product = category.status === 'available'
-        ? products.find(item => resolveProductCategory(item).category?.slug === category.slug && getProductImage(item))
-          || (category.product && getProductImage(category.product) ? category.product : null)
-        : null
-      return { name: category.label, slug: category.slug, status: category.status, path: `/category/${category.slug}`, product }
-    }), [products, productsLoading, productsError])
+  const categories = useMemo(() => storefrontNavigation(products).map(({ label, slug, product }) => ({
+    name: label, slug, path: `/category/${slug}`,
+    product: products.find(item => resolveProductCategory(item).category?.slug === slug && getProductImage(item)) || product
+  })), [products])
 
   // Fabric circles extend the category row, each led by a real product photo.
   const fabrics = useMemo(() => [...new Set(
@@ -57,51 +53,43 @@ const Home = () => {
     <main className='home-page'>
       <Hero slides={siteSettings.heroSlides} products={products} brand={siteSettings.brand} />
 
-      <section className='shop-section shop-section--categories' aria-labelledby='home-categories-heading'>
-        <SectionHeading id='home-categories-heading' eyebrow='Celebrate every occasion in style' title='Shop by' highlight='Category' />
-        <ScrollRail label='Shop by category' className='scroll-rail--circles'>
-          {categories.map(({ name, slug, status, path, product }) => {
-            if (status === 'upcoming') {
+      {(categories.length > 0 || fabrics.length > 0) && (
+        <section className='shop-section shop-section--categories' aria-labelledby='home-categories-heading'>
+          <SectionHeading id='home-categories-heading' eyebrow='Celebrate every occasion in style' title='Shop by' highlight='Category' />
+          <ScrollRail label='Shop by category' className='scroll-rail--circles'>
+            {categories.map(({ name, slug, path, product }) => {
+              const image = getProductImage(product)
               return (
-                <div key={slug} className='category-circle category-circle--upcoming'>
-                  <span className='category-circle__image'><CategoryMotif /></span>
+                <Link key={slug} to={path} className='category-circle'>
+                  <span className='category-circle__image'>
+                    {image
+                      ? <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
+                      : <CategoryMotif />}
+                  </span>
                   <span className='category-circle__name'>{name}</span>
-                  <span className='sr-only'> – </span>
-                  <span className='coming-soon-badge'>Coming soon</span>
-                </div>
+                  <span className='category-circle__cta'>Shop now</span>
+                </Link>
               )
-            }
-            const image = product ? getProductImage(product) : null
-            return (
-              <Link key={slug} to={path} className='category-circle'>
-                <span className='category-circle__image'>
-                  {image
-                    ? <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
-                    : <CategoryMotif />}
-                </span>
-                <span className='category-circle__name'>{name}</span>
-                <span className='category-circle__cta'>Shop now</span>
-              </Link>
-            )
-          })}
-          {fabrics.map(({ name, product }) => {
-            const image = getProductImage(product)
-            return (
-              <Link key={name} to={`/collection?fabric=${encodeURIComponent(name)}`} className='category-circle'>
-                <span className='category-circle__image'>
-                  <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
-                </span>
-                <span className='category-circle__name'>{name}</span>
-                <span className='category-circle__cta'>Shop now</span>
-              </Link>
-            )
-          })}
-        </ScrollRail>
-      </section>
+            })}
+            {fabrics.map(({ name, product }) => {
+              const image = getProductImage(product)
+              return (
+                <Link key={name} to={`/collection?fabric=${encodeURIComponent(name)}`} className='category-circle'>
+                  <span className='category-circle__image'>
+                    <OptimizedImage src={image.url} alt='' widths={[160, 240, 320]} sizes='140px' />
+                  </span>
+                  <span className='category-circle__name'>{name}</span>
+                  <span className='category-circle__cta'>Shop now</span>
+                </Link>
+              )
+            })}
+          </ScrollRail>
+        </section>
+      )}
 
       {productsError && (
         <div role='alert' className='home-alert'>
-          <p>The catalogue could not be loaded, so category availability is unknown. Please try again.</p>
+          <p>The catalogue could not be loaded, so some sections are missing. Please try again.</p>
           <button type='button' onClick={refreshProducts} className='button button--wine mt-3'>Try again</button>
         </div>
       )}
