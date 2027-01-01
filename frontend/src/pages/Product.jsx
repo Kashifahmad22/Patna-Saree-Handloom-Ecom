@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { ShopContext } from '../context/ShopContext'
 import ProductGallery from '../components/ProductGallery'
-import ProductBanner from '../components/ProductBanner'
+import ProductPoster from '../components/ProductPoster'
 import ProductPrice from '../components/ProductPrice'
 import SalePrice from '../components/SalePrice'
 import RelatedProducts from '../components/RelatedProducts'
@@ -303,7 +303,7 @@ const Product = () => {
           </div>
 
           <DeliveryChecker backendUrl={backendUrl} note={siteSettingsLoaded ? deliveryNote : ''} />
-          {siteSettingsLoaded && <ProductBanner />}
+          <ProductPoster poster={siteSettings.productPoster} label={siteSettings.sale ? `${siteSettings.sale.name}: shop now` : 'Current offer: shop now'} />
           {siteSettingsLoaded && <ProductPromises settings={siteSettings} />}
           <ProductInfoBoxes product={product} sku={selectedVariant?.sku} stylistUrl={stylistUrl}
             settings={siteSettings} loaded={Boolean(siteSettingsLoaded)} error={siteSettingsError || ''} />

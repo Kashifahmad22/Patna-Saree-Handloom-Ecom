@@ -7,6 +7,7 @@ import { backendUrl } from '../config'
 import PageHeader from '../components/PageHeader'
 import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../utils/productHighlight'
 import AssistField, { FieldMark } from '../components/AssistField'
+import LiveNumbers from '../components/LiveNumbers'
 import MoreDetails from '../components/MoreDetails'
 import PhotoAutofill from '../components/PhotoAutofill'
 import StockAdjuster from '../components/StockAdjuster'
@@ -50,8 +51,8 @@ const blankProduct = () => ({
   status: 'draft',
   bestseller: false,
   fastSelling: false,
-  showViewing: false,
-  boughtWindow: '',
+  showViewing: true,
+  boughtWindow: '30d',
   declarations: { ...BLANK_DECLARATIONS },
   details: {
     fabric: '',
@@ -318,6 +319,8 @@ const Add = ({ token }) => {
           ...found,
           price: (found.pricePaise / 100).toFixed(2),
           mrp: found.mrpPaise ? (found.mrpPaise / 100).toFixed(2) : '',
+          showViewing: found.showViewing === true,
+          boughtWindow: found.boughtWindow || '',
           details: { ...blankProduct().details, ...found.details },
           declarations: { ...BLANK_DECLARATIONS, ...found.declarations, countryOfOrigin: found.declarations?.countryOfOrigin || 'India' },
           variants: found.variants?.map(variant => ({
@@ -945,6 +948,9 @@ const Add = ({ token }) => {
         }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
       </section>
 
+      <LiveNumbers showViewing={product.showViewing === true} boughtWindow={product.boughtWindow || ''}
+        onChange={change => setProduct(current => ({ ...current, ...change }))} />
+
       <MoreDetails key={formKey} unchecked={marksInside(marks, MORE_DETAIL_PATHS)}>
         {product.productType === 'saree' && (
           <section className='admin-card grid grid-cols-1 gap-3'>
@@ -1022,25 +1028,6 @@ const Add = ({ token }) => {
           <p className='text-sm text-gray-600'>
             <strong>Low Stock</strong> is added automatically when only a few pieces are left in the inventory above.
             It cannot be switched on by hand, and customers never see the exact number.
-          </p>
-          <label className='mt-2 flex items-center gap-3 text-sm font-medium'>
-            <input type='checkbox' checked={product.showViewing === true}
-              onChange={event => setProduct(current => ({ ...current, showViewing: event.target.checked }))} />
-            Show how many people are viewing this product now
-          </label>
-          <label className='grid gap-1 sm:max-w-xs'>
-            <span className='text-sm font-medium'>Show how many were bought</span>
-            <select value={product.boughtWindow || ''} className='px-3 py-2'
-              onChange={event => setProduct(current => ({ ...current, boughtWindow: event.target.value }))}>
-              <option value=''>Do not show</option>
-              <option value='24h'>In 24 hours</option>
-              <option value='7d'>In the last 7 days</option>
-              <option value='30d'>In the last 30 days</option>
-            </select>
-          </label>
-          <p className='text-sm text-gray-600'>
-            The website counts both numbers itself from real visitors and real orders, because showing made-up numbers is against the law.
-            A badge stays hidden until there is something to show: at least 2 people viewing, or 1 piece bought.
           </p>
         </section>
       </MoreDetails>

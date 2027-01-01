@@ -176,6 +176,10 @@ const toPublicHeroSlides = value => (Array.isArray(value) ? value : []).slice(0,
         ctaUrl: slide.ctaUrl || ""
     }));
 
+const toPublicPoster = poster => (poster?.imageUrl
+    ? { imageUrl: poster.imageUrl, width: poster.width, height: poster.height }
+    : null);
+
 // Zero turns the rule off.
 const parsePercent = (value, label, max) => {
     if (!Number.isSafeInteger(value) || value < 0 || value > max) {
@@ -295,6 +299,7 @@ export const toPublicStorefrontSettings = (settings, { prepaidAvailable = false 
         onlineDiscountPercent,
         announcement: toPublicAnnouncement(source.announcement),
         heroSlides: toPublicHeroSlides(source.heroSlides),
+        productPoster: toPublicPoster(source.productPoster),
         upcomingCategories: source.upcomingCategories,
         checkout: {
             codAvailable: true,

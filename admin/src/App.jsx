@@ -20,6 +20,7 @@ const Reviews = lazy(() => import('./pages/Reviews'))
 const Complaints = lazy(() => import('./pages/Complaints'))
 const Sales = lazy(() => import('./pages/Sales'))
 const Coupons = lazy(() => import('./pages/Coupons'))
+const ProductPoster = lazy(() => import('./pages/ProductPoster'))
 const Subscribers = lazy(() => import('./pages/Subscribers'))
 
 const NotFound = () => (
@@ -80,6 +81,7 @@ const App = () => {
                   <Route path='/complaints' element={<Complaints token={token} />} />
                   <Route path='/sales' element={<Sales token={token} />} />
                   <Route path='/coupons' element={<Coupons token={token} />} />
+                  <Route path='/poster' element={<ProductPoster token={token} />} />
                   <Route path='/subscribers' element={<Subscribers token={token} />} />
                   <Route path='/settings' element={<Settings token={token} />} />
                   <Route path='*' element={<NotFound />} />
