@@ -23,6 +23,7 @@ import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
 import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
+import { publishDemoProducts } from './utils/publishDemoProducts.js'
 import { applyComplianceUpdate } from './utils/complianceUpdate.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
 import couponRouter from './routes/couponRoute.js'
@@ -168,6 +169,8 @@ await connectDB()
 await notificationEventModel.init()
 await connectCloudinary()
 if (await applyComplianceUpdate() === 'updated') console.log('Policies and shop details updated')
+const demoCount = await publishDemoProducts()
+if (demoCount) console.log(`Published ${demoCount} demo products`)
 const reservationReaper = setInterval(() => {
     releaseExpiredRazorpayReservations().catch(error => {
         console.error('Razorpay reservation cleanup failed:', { name: error.name || 'Error' })

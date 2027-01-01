@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import axios from 'axios'
+import Icon from './Icons'
 
 const PIN_PATTERN = /^[1-9]\d{5}$/
 const PIN_STORAGE_KEY = 'psh.deliveryPin'
@@ -42,7 +43,7 @@ const describeResult = result => {
   return { tone: 'neutral', heading: 'We could not check delivery right now.', detail: 'Please try again shortly.' }
 }
 
-const DeliveryChecker = ({ backendUrl }) => {
+const DeliveryChecker = ({ backendUrl, note = '' }) => {
   const [pin, setPin] = useState(readSavedPin)
   const [state, setState] = useState({ phase: 'idle', result: null, error: '' })
 
@@ -74,16 +75,19 @@ const DeliveryChecker = ({ backendUrl }) => {
   const toneClass = { ok: 'text-green-800', bad: 'text-red-800', neutral: 'text-stone-700' }
 
   return (
-    <section className='delivery-checker mt-6 border border-stone-200 p-4' aria-labelledby='delivery-checker-heading'>
-      <h2 id='delivery-checker-heading' className='text-sm font-semibold text-stone-900'>Check delivery</h2>
-      <form className='mt-2 flex gap-2' onSubmit={check} noValidate>
+    <section className='delivery-checker' aria-labelledby='delivery-checker-heading'>
+      <div className='delivery-checker__head'>
+        <span className='icon-tile icon-tile--solid'><Icon name='truck' size={20} /></span>
+        <div><h2 id='delivery-checker-heading'>Check delivery</h2>{note && <p>{note}</p>}</div>
+      </div>
+      <form className='delivery-checker__form' onSubmit={check} noValidate>
+        <Icon name='pin' size={18} />
         <input type='text' inputMode='numeric' maxLength={6} autoComplete='postal-code' aria-label='Delivery PIN code'
           placeholder='6-digit PIN code' value={pin}
           aria-invalid={state.phase === 'invalid'}
-          className='h-11 min-w-0 flex-1 border border-stone-300 bg-white px-3 text-sm'
           onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))} />
         <button type='submit' disabled={state.phase === 'loading'}
-          className='button button--outline disabled:opacity-50'>
+          className='button button--wine disabled:opacity-50'>
           {state.phase === 'loading' ? 'Checking…' : 'Check'}
         </button>
       </form>
@@ -100,6 +104,6 @@ const DeliveryChecker = ({ backendUrl }) => {
   )
 }
 
-DeliveryChecker.propTypes = { backendUrl: PropTypes.string.isRequired }
+DeliveryChecker.propTypes = { backendUrl: PropTypes.string.isRequired, note: PropTypes.string }
 
 export default DeliveryChecker

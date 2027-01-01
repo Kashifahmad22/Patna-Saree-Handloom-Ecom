@@ -44,7 +44,9 @@ Open **Coupons**. Type a code (or press *Make a code*), choose a percentage or a
 
 In the product form, open **More details → Product highlights**. For each product you can show how many people are viewing it now, and how many pieces were bought in 24 hours, 7 days or 30 days.
 
-The website counts both itself. You cannot type in a number, because made-up popularity is an unfair trade practice. A badge stays hidden until at least 2 people are viewing, or 1 piece was bought. Cancelled, returned, unpaid and test orders are not counted. For a new product, start with *30 days*.
+The website counts both itself. You cannot type in a number, because made-up popularity is an unfair trade practice. A badge stays hidden until at least 2 people are viewing, or 1 piece was bought. Cancelled, returned, unpaid and test orders are not counted. For a new product, start with *30 days*. Both numbers appear together in one block under the product name.
+
+**What fills the product page:** the boxes under the buttons are made from what you enter. Product details come from the product form, delivery days and the return window from your shipping and returns policies, and the seller and help details from Store settings. Anything you leave blank is left out. The banner shows the running sale, or the shop's own banner when there is no sale. Photos you mark for one colour appear on that colour's button.
 
 ## Online discount and cash advance
 
@@ -81,7 +83,7 @@ Download the list from **Subscribers → Export CSV**. Every row has a personal 
 
 ## Before opening the store
 
-- [ ] Remove the demo products and publish real ones, with real photos, prices and stock.
+- [ ] Unpublish the eight demo sarees (they are sample items customers could order) and publish real ones, with real photos, prices and stock.
 - [ ] **Storefront settings:** support phone, WhatsApp and email; registered address and GSTIN; grievance officer; all four policies (the texts are in `backend/policy-content`; have them checked first); banners; announcement text.
 - [ ] **Self-audit:** read `backend/policy-content/self-audit.md`, check each point yourself, fill in the name, role and date at the end, and paste it into *Storefront settings → Dark Pattern Self-Audit*. Repeat every year.
 - [ ] National Consumer Helpline: register the business as a convergence partner at consumerhelpline.gov.in.

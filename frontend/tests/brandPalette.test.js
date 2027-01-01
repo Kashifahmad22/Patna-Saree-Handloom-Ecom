@@ -8,7 +8,9 @@ const marketing = css.slice(css.indexOf('/* ---------- Store-wide sale'))
 const ALLOWED = new Set([
   '#fff',
   '#e9cf9c', // light gold on maroon, as in the announcement bar
-  '#ddd0d6' // field border, as in the delivery check
+  '#ddd0d6', // field border
+  '#f3c2d3', // pink border, as on the saved wishlist heart
+  '#fffaf0' // light gold panel, as in the checkout note
 ])
 
 const luminance = hex => {

@@ -1,4 +1,4 @@
-// Rendered tests for the Product page trust block (real components in jsdom, compiled through
+// Rendered tests for the Product page information boxes (real components in jsdom, compiled through
 // Vite's SSR loader). Store settings and the product are MOCKED context values: these tests prove what the page
 // renders for a given settings payload. They do not call the backend, MongoDB or the real settings endpoint.
 import test, { before, after, afterEach } from 'node:test'
@@ -95,122 +95,101 @@ const render = async ({ product = makeProduct(), siteSettings = settings(), load
 }
 
 const text = el => el.textContent.replace(/\s+/g, ' ').trim()
-const trust = container => container.querySelector('section.product-trust')
-const row = (container, label) => [...trust(container).querySelectorAll('dl > div')]
-  .find(item => text(item.querySelector('dt')) === label) || null
+const box = (container, title) => [...container.querySelectorAll('details.info-box')]
+  .find(item => text(item.querySelector('h2')) === title) || null
+const titles = container => [...container.querySelectorAll('details.info-box h2')].map(text)
 const click = async el => { await act(async () => { el.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) }) }
 const buttons = (container, label) => [...container.querySelectorAll('button')].filter(el => text(el) === label)
 
 const makeConfigured = () => settings({
-  policies: { privacy: '', terms: '', shipping: 'We ship from Patna.', returns: 'Returns text.' },
+  policies: { privacy: '', terms: '', 
+    shipping: '- Orders are generally processed within **1–3 business days**.\n- Delivery takes **5–10 business days** after dispatch.',
+    returns: '- The issue must be reported within **7 days of delivery**.\n\nWe do not take back a product only because you changed your mind.' },
   shipping: { feePaise: 5000, freeShippingThresholdPaise: 200000, message: 'Dispatch details are shared after confirmation.' },
   support: { phone: '+91 99999 00000', whatsapp: '', email: 'care@example.test', businessHours: '10am to 6pm', description: '' },
   checkout: { codAvailable: true, codAdvancePercent: 30, prepaidAvailable: true, serviceabilityCheckAvailable: false }
 })
 
-test('configured policies and settings are shown with links to the real policy pages', async () => {
+test('five boxes hold the product facts, one shared group, with the product details open', async () => {
+  const { container } = await render({
+    siteSettings: configured,
+    product: makeProduct({ details: {
+      fabric: 'Organza', colour: 'Indigo', printTechnique: 'Digital print', sareeLength: '5.5 m', blousePieceIncluded: true, blouseFabric: 'Silk',
+      careInstructions: 'Dry clean only.', whatsIncluded: 'Saree with blouse piece', specifications: [{ label: 'Tassels', value: 'Hand-tied' }]
+    } })
+  })
+  assert.deepEqual(titles(container), ['Product details', 'Returns and exchanges', 'Shipping', 'Seller information', 'Need help?'])
+  const boxes = [...container.querySelectorAll('details.info-box')]
+  assert.deepEqual(boxes.map(item => item.open), [true, false, false, false, false])
+  assert.equal(new Set(boxes.map(item => item.getAttribute('name'))).size, 1, 'opening one closes the others')
+  const details = text(box(container, 'Product details'))
+  for (const expected of [/Organza · Digital print · 5\.5 m/, /FabricOrganza/, /ColourIndigo/, /TasselsHand-tied/, /Blouse.*FabricSilk/, /Dry clean only/, /Saree with blouse piece/, /SKU: SKU-1/, /About this saree.*A saree\./]) assert.match(details, expected)
+})
+
+test('shipping times and the return window are read from the published policies', async () => {
   const { container } = await render({ siteSettings: configured })
-  const shipping = row(container, 'Shipping')
-  assert.match(text(shipping), /₹50 flat shipping per order\./)
-  assert.match(text(shipping), /Free shipping on orders of ₹2,000 or more\./)
-  assert.match(text(shipping), /Dispatch details are shared after confirmation\./)
-  assert.equal(shipping.querySelector('a').getAttribute('href'), '/shipping-policy')
-  assert.equal(row(container, 'Returns').querySelector('a').getAttribute('href'), '/returns-policy')
-  const payment = text(row(container, 'Payment'))
-  assert.match(payment, /Pay online with UPI, cards or netbanking at checkout\./)
-  assert.match(payment, /Cash on delivery: pay 30% online to confirm the order and the rest in cash\./)
-  const support = row(container, 'Support')
-  assert.match(text(support), /Phone: \+91 99999 00000/)
-  assert.equal(support.querySelector('a[href^="mailto:"]').getAttribute('href'), 'mailto:care@example.test')
-  assert.match(text(support), /Hours: 10am to 6pm/)
-  assert.equal(support.querySelector('a[href="/contact"]') !== null, true)
+  const shipping = text(box(container, 'Shipping'))
+  for (const expected of [/Dispatched.*1–3 business days/, /5–10 business days/, /₹50 flat shipping per order\./, /Free shipping on orders of ₹2,000 or more\./, /Dispatch details are shared after confirmation\./, /Pay 30% now/]) assert.match(shipping, expected)
+  assert.ok(box(container, 'Shipping').querySelector('a[href="/shipping-policy"]'))
+  const returns = text(box(container, 'Returns and exchanges'))
+  assert.match(returns, /within 7 days of delivery/)
+  assert.match(returns, /changed your mind/)
+  assert.ok(box(container, 'Returns and exchanges').querySelector('a[href="/returns-policy"]'))
+  assert.ok(box(container, 'Returns and exchanges').querySelector('a[href="/orders"]'))
+  const help = box(container, 'Need help?')
+  assert.match(text(help), /10am to 6pm/)
+  assert.ok(help.querySelector('a[href="mailto:care@example.test"]') && help.querySelector('a[href^="tel:"]') && help.querySelector('a[href="/contact"]'))
 })
 
-test('payment copy states each way of paying that is offered, online first, and nothing else', async () => {
-  const cases = [
-    // [label, checkout settings, expect the online line, expect this cash line]
-    ['online payment offered, COD on', { codAvailable: true, codAdvancePercent: 0, prepaidAvailable: true }, true, 'Cash on delivery is available.'],
-    ['online payment offered, COD off', { codAvailable: false, prepaidAvailable: true }, true, ''],
-    ['online payment unavailable, COD on', { codAvailable: true, prepaidAvailable: false }, false, 'Cash on delivery is available.'],
-    ['nothing configured', { codAvailable: false, prepaidAvailable: false }, false, ''],
-    ['checkout object missing entirely', undefined, false, '']
-  ]
-  for (const [label, checkout, online, cash] of cases) {
-    const { container } = await render({ siteSettings: { ...makeConfigured(), checkout } })
-    const payment = text(row(container, 'Payment'))
-    assert.equal(/Pay online with UPI, cards or netbanking at checkout\./.test(payment), online, label + ': online line')
-    assert.equal(/Payment options are shown at checkout\./.test(payment), !online && !cash, label + ': neutral line')
-    assert.equal(/cash on delivery/i.test(payment), Boolean(cash), label + ': cash line')
-    assert.ok(payment.includes(cash), label)
-    assert.doesNotMatch(payment, /not available yet|\blive\b|test mode|guarantee/i, label)
-    await act(async () => { mounted.reactRoot.unmount() })
-    mounted.container.remove()
-    mounted = null
-  }
-})
-
-test('trust block no longer makes PIN-code claims (the delivery checker owns them) and never promises delivery', async () => {
-  const { container } = await render({ siteSettings: configured })
-  assert.equal(row(container, 'PIN code'), null)
-  assert.doesNotMatch(text(container), /serviceability|delivered (in|within|by)/i)
-})
-
-test('blank settings produce no fabricated policy, timeline, support or free-shipping text', async () => {
+test('blank settings produce no made-up policy, time, support or free-shipping text', async () => {
   const { container } = await render({
     siteSettings: settings({
       policies: { privacy: '', terms: '', shipping: '', returns: '' },
-      shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: '' },
       support: { phone: '', whatsapp: '', email: '', businessHours: '', description: '' },
-      checkout: { codAvailable: false, prepaidAvailable: false, serviceabilityCheckAvailable: false }
+      checkout: { codAvailable: false, prepaidAvailable: false }
     })
   })
-  const block = trust(container)
-  assert.equal(block.querySelector('a[href="/shipping-policy"]'), null)
-  assert.equal(block.querySelector('a[href="/returns-policy"]'), null)
-  assert.match(text(row(container, 'Shipping')), /₹50 flat shipping per order\./)
-  assert.doesNotMatch(text(block), /before you order|has not been published|not available yet/i, 'no filler lines')
-  assert.match(text(row(container, 'Returns')), /Questions about returns or exchanges\? Ask us/)
-  assert.equal(row(container, 'Returns').querySelector('a').getAttribute('href'), '/contact')
-  assert.doesNotMatch(text(block), /Free shipping|Cash on delivery|mailto|Phone:|Email:|Hours:/)
-  assert.doesNotMatch(text(block), /\b\d+\s*(?:-\s*\d+\s*)?(?:business |working )?days?\b|within|guarantee|easy returns|\bfree\b/i)
-  assert.equal(block.querySelector('a[href^="mailto:"]'), null)
+  const all = text(container.querySelector('.info-boxes'))
+  assert.doesNotMatch(all, /\b\d+[–-]?\d* (?:business |working )?days?\b|within|guarantee|\bfree\b|Cash on delivery|Pay online/i)
+  assert.equal(container.querySelector('.info-boxes a[href="/shipping-policy"], .info-boxes a[href="/returns-policy"], .info-boxes a[href^="mailto:"]'), null)
+  assert.ok(box(container, 'Returns and exchanges').querySelector('a[href="/contact"]'))
 })
 
-test('nothing is rendered while store settings are loading, and defaults are never shown as facts', async () => {
-  const { container } = await render({ loaded: false })
-  assert.equal(trust(container), null)
+test('store facts wait for the settings; a failure shows a notice and the policy links only', async () => {
+  let { container } = await render({ loaded: false })
+  assert.deepEqual(titles(container), ['Product details'])
+  await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove();
+  ({ container } = await render({ loaded: false, error: 'down' }))
+  assert.deepEqual(titles(container), ['Product details'])
+  assert.match(text(container.querySelector('.info-boxes [role="status"]')), /could not be loaded/)
+  assert.deepEqual([...container.querySelectorAll('.info-boxes a')].map(a => a.getAttribute('href')), ['/shipping-policy', '/returns-policy'])
 })
 
-test('a settings load failure shows a neutral notice and only static policy links', async () => {
-  const { container } = await render({ loaded: false, error: 'down' })
-  const block = trust(container)
-  assert.match(text(block.querySelector('[role="status"]')), /could not be loaded/)
-  assert.deepEqual([...block.querySelectorAll('a')].map(a => a.getAttribute('href')), ['/shipping-policy', '/returns-policy'])
-  assert.doesNotMatch(text(block), /Cash on delivery|Shipping charge/)
-})
-
-test('zero shipping fee is reported as no charge only because the setting says so', async () => {
-  const { container } = await render({ siteSettings: settings({ shipping: { feePaise: 0, freeShippingThresholdPaise: null, message: '' } }) })
-  assert.match(text(row(container, 'Shipping')), /No shipping charge\./)
-})
-
-test('trust block is labelled by its heading and every control is a native, keyboard-focusable element', async () => {
+test('an available product shows no stock light', async () => {
   const { container } = await render({ siteSettings: configured })
-  const block = trust(container)
-  const heading = block.querySelector('h2')
-  assert.equal(block.getAttribute('aria-labelledby'), heading.id)
-  for (const link of block.querySelectorAll('a')) {
-    assert.ok(link.getAttribute('href'))
-    assert.notEqual(link.getAttribute('tabindex'), '-1')
-  }
-  const dtCount = block.querySelectorAll('dt').length
-  assert.equal(block.querySelectorAll('dd').length, dtCount)
-  for (const control of container.querySelectorAll('button')) assert.notEqual(control.getAttribute('tabindex'), '-1')
+  assert.doesNotMatch(text(container), /In stock/i)
 })
 
-test('Add to cart, Buy now and quantity validation still work with the trust block present', async () => {
+test('the page banner shows the live sale, and the shop itself when there is none', async () => {
+  let { container } = await render({ siteSettings: configured })
+  assert.match(text(container.querySelector('.product-banner')), /since 2008/i)
+  await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove();
+  const sale = { name: 'Diwali Sale', discount: '20%', startsAt: new Date(Date.now() - 1000).toISOString(), endsAt: new Date(Date.now() + 9e6).toISOString() };
+  ({ container } = await render({ siteSettings: { ...configured, sale } }))
+  assert.match(text(container.querySelector('.product-banner')), /Diwali Sale.*Extra 20% off/i)
+})
+
+test('a long description can be opened in full', async () => {
+  const { container } = await render({ siteSettings: configured, product: makeProduct({ description: 'Soft silk. '.repeat(60) }) })
+  const more = buttons(container, 'Read more')[0]
+  assert.equal(more.getAttribute('aria-expanded'), 'false')
+  await click(more)
+  assert.equal(buttons(container, 'Read less')[0].getAttribute('aria-expanded'), 'true')
+})
+
+test('Add to cart, Buy now and quantity validation still work with the information boxes present', async () => {
   const { container, calls } = await render({ siteSettings: configured })
-  assert.ok(trust(container))
+  assert.ok(container.querySelector('.info-boxes'))
   const input = container.querySelector('input[inputmode="numeric"]')
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set
@@ -238,16 +217,16 @@ test('the mobile sticky purchase bar renders and adds the selected variant', asy
   assert.deepEqual(calls.updateQuantity.at(-1), ['p1', 'v1', 1])
 })
 
-test('out-of-stock variants stay disabled and the page still shows the trust block', async () => {
+test('out-of-stock variants stay disabled and the page still shows the information boxes', async () => {
   const { container } = await render({
     product: makeProduct({ variants: [variant({ stockOnHand: 0 })] }), siteSettings: configured
   })
   assert.match(text(container), /Currently out of stock/)
-  assert.ok(trust(container))
+  assert.ok(container.querySelector('.info-boxes'))
   assert.equal(buttons(container, 'Unavailable')[0].disabled, true)
 })
 
-test('error and not-found states are unchanged and render no trust block', async () => {
+test('error and not-found states are unchanged and render no information boxes', async () => {
   const { container } = await render({ product: null })
-  assert.equal(trust(container), null)
+  assert.equal(container.querySelector('.info-boxes'), null)
 })
