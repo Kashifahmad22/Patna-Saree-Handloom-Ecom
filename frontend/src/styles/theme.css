@@ -1695,7 +1695,7 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.site-footer .footer-legal span { text-wrap: balance; }
+.site-footer .footer-brand .footer-legal span { text-wrap: balance; }
 .site-footer .footer-legal strong { color: var(--ink); font-weight: 600; }
 
 .site-footer .footer-bottom {
