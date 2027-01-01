@@ -12,12 +12,12 @@ import {
     normalizeCategoryLabel
 } from "../config/catalogueTaxonomy.js";
 
-test("exactly four canonical categories with the approved labels, slugs, statuses and order", () => {
-    assert.deepEqual(CANONICAL_CATEGORIES.map(({ id, label, slug, status }) => ({ id, label, slug, status })), [
-        { id: "sarees", label: "Sarees", slug: "sarees", status: "available" },
-        { id: "suit-pieces", label: "Suit Pieces", slug: "suit-pieces", status: "coming-soon" },
-        { id: "lehengas", label: "Lehengas", slug: "lehengas", status: "coming-soon" },
-        { id: "kurtis", label: "Kurtis", slug: "kurtis", status: "coming-soon" }
+test("exactly four canonical categories with the approved labels, slugs and order", () => {
+    assert.deepEqual(CANONICAL_CATEGORIES, [
+        { id: "sarees", label: "Sarees", slug: "sarees" },
+        { id: "suit-pieces", label: "Suit Pieces", slug: "suit-pieces" },
+        { id: "lehengas", label: "Lehengas", slug: "lehengas" },
+        { id: "kurtis", label: "Kurtis", slug: "kurtis" }
     ]);
     assert.ok(Object.isFrozen(CANONICAL_CATEGORIES));
     assert.ok(CANONICAL_CATEGORIES.every(category => Object.isFrozen(category)));

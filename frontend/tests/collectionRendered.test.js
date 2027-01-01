@@ -29,6 +29,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 let vite
 let Collection
 let ShopContext
+// One product in each category, so the Category filter offers all four.
+const CATALOGUE = ['saree', 'suit-piece', 'lehenga', 'kurti'].map(productType => ({ _id: productType, productType }))
 
 before(async () => {
   vite = await createServer({
@@ -92,7 +94,7 @@ const render = async url => {
   document.body.appendChild(container)
   const reactRoot = createRoot(container)
   await act(async () => {
-    reactRoot.render(h(ShopContext.Provider, { value: { backendUrl: 'http://mock.test' } },
+    reactRoot.render(h(ShopContext.Provider, { value: { backendUrl: 'http://mock.test', products: CATALOGUE } },
       h(MemoryRouter, { initialEntries: [url] },
         h(Probe),
         h(Routes, null,
@@ -134,7 +136,7 @@ const clearButton = container => [...container.querySelectorAll('aside button')]
 const lastList = () => api.lists.at(-1)
 const params = () => new URLSearchParams(location.search)
 
-test('Category filter has exactly the four canonical options and there is no Product type filter', async () => {
+test('Category filter offers the canonical categories that have products and there is no Product type filter', async () => {
   resetApi()
   const container = await render('/collection')
   assert.deepEqual(options(select(container, 'Category')),

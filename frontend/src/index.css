@@ -652,9 +652,8 @@ summary:focus-visible {
   opacity: .75;
 }
 
-/* Plain and upcoming tiles use the ivory surface instead of photography. */
-.category-tile--plain,
-.category-tile--upcoming {
+/* Plain tiles use the ivory surface instead of photography. */
+.category-tile--plain {
   border: 1px solid var(--line);
   background: var(--paper);
   color: var(--wine-dark);
@@ -662,50 +661,6 @@ summary:focus-visible {
 
 .category-tile--plain .category-tile__label .category-tile__cta {
   color: var(--wine);
-}
-
-.category-tile--upcoming {
-  cursor: default;
-}
-
-.coming-soon-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  background: #f3ece1;
-  color: var(--wine-dark);
-  font-family: Outfit, sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: .08em;
-  line-height: 1.5;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.category-tile__label .coming-soon-badge {
-  color: var(--wine-dark);
-  font-size: 10px;
-}
-
-.nav-link--upcoming {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: default;
-}
-
-.nav-link--upcoming .coming-soon-badge {
-  padding: 1px 6px;
-  font-size: 9px;
-}
-
-.mobile-menu__link--upcoming {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
 }
 
 .product-grid {
@@ -1032,15 +987,6 @@ summary:focus-visible {
   color: #e5c992;
 }
 
-.footer-links__upcoming {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: #d4c7bb;
-  font-size: 12px;
-}
-
 .footer-legal {
   display: grid;
   gap: 7px;
@@ -1109,29 +1055,6 @@ summary:focus-visible {
 
 .editorial-hero__image-caption {
   z-index: 2;
-}
-
-.upcoming-categories {
-  padding: clamp(22px, 4vw, 40px);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: #f3ece1;
-}
-
-.upcoming-categories ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.upcoming-categories li {
-  padding: 8px 12px;
-  border: 1px solid #d6c3a9;
-  color: #65584e;
-  font-size: 12px;
 }
 
 @keyframes madhubani-reveal {

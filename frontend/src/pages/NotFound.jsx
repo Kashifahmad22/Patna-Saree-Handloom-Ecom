@@ -34,8 +34,7 @@ const NotFound = () => {
       <PageHeading eyebrow={brandName} title='Page not found'
         intro='We could not find the page you were looking for. It may have moved, or the link may be incorrect.' />
       <EmptyState icon='search' title='Let us help you find something'>
-        <Link to='/category/sarees' className='button button--wine'>Shop sarees</Link>
-        <Link to='/collection' className='button button--outline'>Browse all products</Link>
+        <Link to='/collection' className='button button--wine'>Browse all products</Link>
         <Link to='/' className='button button--outline'>Back to home</Link>
       </EmptyState>
     </main>

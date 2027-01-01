@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { campaigns } from '../config/campaigns'
 import { getWhatsAppSupportUrl } from '../config/support'
 import { ShopContext } from '../context/ShopContext'
-import { catalogueState, storefrontNavigation } from '../config/productCategories'
+import { storefrontNavigation } from '../config/productCategories'
 import { useWishlist } from '../utils/wishlist'
 import AnnouncementBar from './AnnouncementBar'
 import Icon from './Icons'
@@ -13,14 +13,14 @@ const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButtonRef = useRef(null)
   const menuPanelRef = useRef(null)
-  const { setShowSearch, setSearch, getCartCount, navigate, token, setToken, setCartItems, products, productsLoading, productsError, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
+  const { setShowSearch, setSearch, getCartCount, navigate, token, setToken, setCartItems, products, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
   const { count: wishlistCount } = useWishlist()
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('search') || '')
   const brand = siteSettings.brand
   const whatsappUrl = getWhatsAppSupportUrl(siteSettings.support.whatsapp)
-  const availableCategories = storefrontNavigation(products, catalogueState({ productsLoading, productsError }))
+  const availableCategories = storefrontNavigation(products)
   const activeCampaigns = campaigns.filter(campaign =>
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
   )
@@ -157,11 +157,7 @@ const Navbar = () => {
       <nav aria-label='Main navigation' className='header-nav'>
         <NavLink to='/collection?sort=newest' className={() => `nav-link nav-link--accent ${newArrivalsActive ? 'nav-link--active' : ''}`}>New Arrivals</NavLink>
         <NavLink to='/collection' end className={({ isActive }) => `nav-link ${isActive && !newArrivalsActive ? 'nav-link--active' : ''}`}>Shop all</NavLink>
-        {availableCategories.slice(0, 6).map(category => category.status === 'upcoming' ? (
-          <span key={category.slug} className='nav-link nav-link--upcoming'>
-            {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
-          </span>
-        ) : (
+        {availableCategories.map(category => (
           <NavLink key={category.slug} to={`/category/${category.slug}`} className={navClass}>{category.label}</NavLink>
         ))}
         {activeCampaigns.map(campaign => (
@@ -189,11 +185,7 @@ const Navbar = () => {
             <nav aria-label='Mobile navigation' className='mobile-menu__nav'>
               <NavLink onClick={closeMenu} to='/collection?sort=newest' className='mobile-menu__link'>New arrivals</NavLink>
               <NavLink onClick={closeMenu} to='/collection' className='mobile-menu__link'>Shop all products</NavLink>
-              {availableCategories.map(category => category.status === 'upcoming' ? (
-                <span key={category.slug} className='mobile-menu__link mobile-menu__link--upcoming'>
-                  {category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span>
-                </span>
-              ) : (
+              {availableCategories.map(category => (
                 <NavLink key={category.slug} onClick={closeMenu} to={`/category/${category.slug}`} className='mobile-menu__link'>
                   {category.label}
                 </NavLink>

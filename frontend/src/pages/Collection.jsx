@@ -55,7 +55,7 @@ CatalogueSelect.propTypes = {
 const toOptions = values => values.map(value => ({ value, label: value }))
 
 const Collection = ({ mode = 'all' }) => {
-  const { backendUrl } = useContext(ShopContext)
+  const { backendUrl, products } = useContext(ShopContext)
   const navigate = useNavigate()
   const { campaignSlug, categorySlug: routeCategory } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -351,7 +351,7 @@ const Collection = ({ mode = 'all' }) => {
           <div className='collection-filters__body'>
             <div className='collection-filters__group'>
               {mode !== 'category' && (
-                <CatalogueSelect label='Category' value={canonical?.id || ''} options={categoryFilterOptions}
+                <CatalogueSelect label='Category' value={canonical?.id || ''} options={categoryFilterOptions(products, canonical?.id)}
                   onChange={value => changeQuery('category', value)} allLabel='All categories' />
               )}
               <CatalogueSelect label='Fabric' value={fabric} options={toOptions(facets.fabrics)}

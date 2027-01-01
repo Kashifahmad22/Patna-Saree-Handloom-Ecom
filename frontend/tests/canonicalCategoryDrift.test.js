@@ -15,7 +15,6 @@ import {
   resolveCategorySlug,
   resolveProductCategory
 } from '../src/config/canonicalCategories.js'
-import { storefrontCategories } from '../src/config/productCategories.js'
 import { buildPageMeta } from '../src/utils/seo.js'
 
 const LABELS = [
@@ -25,20 +24,8 @@ const LABELS = [
 
 // The backend taxonomy is the source of truth. The frontend cannot import it at deploy time, so these
 // tests fail if the two copies drift apart.
-test('frontend canonical categories equal the backend taxonomy (id, label, slug, status, order)', () => {
+test('frontend canonical categories equal the backend taxonomy (id, label, slug, order)', () => {
   assert.deepEqual(CANONICAL_CATEGORIES, BACKEND_CATEGORIES)
-})
-
-test('storefront category list matches the canonical backend categories (slug, label, order)', () => {
-  assert.deepEqual(
-    storefrontCategories.map(({ slug, label }) => ({ slug, label })),
-    BACKEND_CATEGORIES.map(({ slug, label }) => ({ slug, label }))
-  )
-})
-
-test('only the canonical available category is always-available on the storefront', () => {
-  const available = BACKEND_CATEGORIES.filter(category => category.status === 'available').map(category => category.slug)
-  assert.deepEqual(storefrontCategories.filter(category => category.alwaysAvailable).map(category => category.slug), available)
 })
 
 test('label normalisation matches the backend for every sample, preserving the raw input', () => {

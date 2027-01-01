@@ -6,7 +6,8 @@ import { campaigns } from '../config/campaigns'
 import { ShopContext } from '../context/ShopContext'
 import { policyPages } from '../config/policies'
 import { getWhatsAppSupportUrl } from '../config/support'
-import { catalogueState, storefrontNavigation } from '../config/productCategories'
+import { storefrontNavigation } from '../config/productCategories'
+import { resolveCategorySlug } from '../config/canonicalCategories'
 import Icon from './Icons'
 import { socialIconFor } from '../utils/socialIcon'
 import MadhubaniArtwork from './MadhubaniArtwork'
@@ -93,14 +94,20 @@ const Newsletter = ({ backendUrl }) => {
 Newsletter.propTypes = { backendUrl: PropTypes.string }
 
 const Footer = () => {
-  const { products, productsLoading, productsError, siteSettings, siteSettingsError, backendUrl } = useContext(ShopContext)
+  const { products, siteSettings, siteSettingsError, backendUrl } = useContext(ShopContext)
   const { brand, legal, support, shipping } = siteSettings
   const wide = useWideFooter()
   const activeCampaigns = campaigns.filter(campaign =>
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
   )
   const whatsappUrl = getWhatsAppSupportUrl(support.whatsapp)
-  const shopLinks = siteSettings.footerLinks.filter(link => link.group === 'shop')
+  const categories = storefrontNavigation(products)
+  // A link to a category set in the admin panel is hidden too while that category has no products.
+  const isEmptyCategoryUrl = url => {
+    const slug = url.startsWith('/category/') && resolveCategorySlug(url.slice('/category/'.length))?.category.slug
+    return Boolean(slug) && !categories.some(category => category.slug === slug)
+  }
+  const shopLinks = siteSettings.footerLinks.filter(link => link.group === 'shop' && !isEmptyCategoryUrl(link.url))
   const supportLinks = siteSettings.footerLinks.filter(link => link.group === 'support')
   const configuredPolicyLinks = siteSettings.footerLinks.filter(link => link.group === 'policies')
   const configuredPolicyUrls = new Set(configuredPolicyLinks.map(link => link.url))
@@ -109,10 +116,9 @@ const Footer = () => {
       .map(page => ({ label: page.label, url: page.path })),
     ...configuredPolicyLinks
   ]
-  const categories = storefrontNavigation(products, catalogueState({ productsLoading, productsError }))
   const listedShopUrls = new Set(shopLinks.map(link => link.url))
   const availableCategoryLinks = categories.filter(category =>
-    category.status === 'upcoming' || !listedShopUrls.has(`/category/${category.slug}`))
+    !listedShopUrls.has(`/category/${category.slug}`))
   const hasLegalDetails = Boolean(legal.businessName || legal.gstin || legal.registeredAddress ||
     legal.sellerInformation || legal.grievanceContact)
   const hasContact = Boolean(legal.registeredAddress || support.phone || whatsappUrl || support.email || support.businessHours)
@@ -172,11 +178,7 @@ const Footer = () => {
           <li><Link to='/collection?sort=newest'>New arrivals</Link></li>
           {shopLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
           {availableCategoryLinks.map(category => (
-            <li key={category.slug}>
-              {category.status === 'upcoming'
-                ? <span className='footer-links__upcoming'>{category.label}<span className='sr-only'> – </span><span className='coming-soon-badge'>Coming soon</span></span>
-                : <Link to={`/category/${category.slug}`}>{category.label}</Link>}
-            </li>
+            <li key={category.slug}><Link to={`/category/${category.slug}`}>{category.label}</Link></li>
           ))}
           {activeCampaigns.map(campaign => (
             <li key={campaign.slug}><Link to={`/collections/${campaign.slug}`}>{campaign.name} collection</Link></li>

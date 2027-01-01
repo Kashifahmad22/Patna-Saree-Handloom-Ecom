@@ -100,7 +100,7 @@ const VIEWS = {
   'Shop all': ['Collection', { entry: '/collection', route: '/collection' }],
   Festive: ['Collection', { entry: '/collections/diwali', route: '/collections/:campaignSlug', props: { mode: 'campaign' } }],
   Category: ['CategoryPage', { entry: '/category/sarees', route: '/category/:categorySlug' }],
-  'Coming soon': ['CategoryPage', { entry: '/category/lehengas', route: '/category/:categorySlug' }],
+  'Empty category': ['CategoryPage', { entry: '/category/lehengas', route: '/category/:categorySlug' }],
   Product: ['Product', { entry: '/product/saree-1', route: '/product/:productId' }],
   Bag: ['Cart'], Wishlist: ['Wishlist'], Orders: ['Orders'],
   'Order confirmation': ['OrderConfirmation', { entry: '/order-confirmation/x', route: '/order-confirmation/:orderId' }],

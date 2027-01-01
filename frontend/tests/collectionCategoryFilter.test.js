@@ -4,9 +4,11 @@ import { CANONICAL_CATEGORIES } from '../src/config/canonicalCategories.js'
 import { categoryFilterOptions, collectionCategoryParams } from '../src/config/productCategories.js'
 
 // Pure-helper tests. Rendered behaviour is covered by collectionRendered.test.js.
-test('Collection category filter offers exactly the four canonical choices', () => {
-  assert.deepEqual(categoryFilterOptions.map(option => option.value), ['sarees', 'suit-pieces', 'lehengas', 'kurtis'])
-  assert.deepEqual(categoryFilterOptions.map(option => option.label), CANONICAL_CATEGORIES.map(category => category.label))
+test('the category filter offers only categories with products, and keeps the chosen one', () => {
+  const products = [{ _id: '1', productType: 'kurti' }, { _id: '2', productType: 'saree' }]
+  assert.deepEqual(categoryFilterOptions(products), [{ value: 'sarees', label: 'Sarees' }, { value: 'kurtis', label: 'Kurtis' }])
+  assert.deepEqual(categoryFilterOptions([]), [])
+  assert.deepEqual(categoryFilterOptions(products, 'lehengas').map(option => option.value), ['sarees', 'lehengas', 'kurtis'])
 })
 
 test('selecting each category yields the canonical request parameter without a subcategory', () => {
