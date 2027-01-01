@@ -23,6 +23,7 @@ const paths = {
   loom: <><path d='M5 3v18M19 3v18' /><path d='M5 7h14M5 12h14M5 17h14' /><path d='M9 3v18M14 3v18' strokeDasharray='2 2' /></>,
   mail: <><rect x='3' y='5.5' width='18' height='13' rx='1.5' /><path d='m4 7 8 6 8-6' /></>,
   phone: <path d='M6.6 3.5h3l1.5 4-2 1.3a11 11 0 0 0 5.1 5.1l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2C10.4 17.8 6.2 13.6 5.6 6.7a2 2 0 0 1 1-3.2Z' />,
+  clock: <><circle cx='12' cy='12' r='8.5' /><path d='M12 7.5V12l3 2' /></>,
   pin: <><path d='M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z' /><circle cx='12' cy='10' r='2.3' /></>,
   instagram: <><rect x='3.5' y='3.5' width='17' height='17' rx='4.5' /><circle cx='12' cy='12' r='4' /><circle cx='17.2' cy='6.8' r='.6' fill='currentColor' /></>,
   facebook: <path d='M14.5 8.5H17V5h-2.5C12 5 10.5 6.6 10.5 9v2H8v3.5h2.5V21H14v-6.5h2.6l.4-3.5h-3V9.3c0-.5.3-.8.5-.8Z' />,
