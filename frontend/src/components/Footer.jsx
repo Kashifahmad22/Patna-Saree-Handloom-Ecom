@@ -5,14 +5,20 @@ import { Link } from 'react-router-dom'
 import { campaigns } from '../config/campaigns'
 import { ShopContext } from '../context/ShopContext'
 import { policyPages } from '../config/policies'
+import { FOUNDED_YEAR } from '../config/siteSettings'
 import { getWhatsAppSupportUrl } from '../config/support'
 import { storefrontNavigation } from '../config/productCategories'
 import { resolveCategorySlug } from '../config/canonicalCategories'
 import Icon from './Icons'
 import { socialIconFor } from '../utils/socialIcon'
-import MadhubaniArtwork from './MadhubaniArtwork'
 import BrandMark from './BrandMark'
 import GrievanceOfficer from './GrievanceOfficer'
+
+// The brands' own logos, in public/payments. All of them are taken by the Razorpay checkout; the apps pay through UPI.
+const PAYMENT_LOGOS = [
+  ['Visa', 'visa'], ['Mastercard', 'mastercard'], ['RuPay', 'rupay'], ['UPI', 'upi'],
+  ['Google Pay', 'google-pay'], ['PhonePe', 'phonepe'], ['Paytm', 'paytm']
+]
 
 const WIDE_FOOTER_QUERY = '(min-width: 768px)'
 
@@ -96,7 +102,7 @@ Newsletter.propTypes = { backendUrl: PropTypes.string }
 
 const Footer = () => {
   const { products, siteSettings, siteSettingsError, backendUrl } = useContext(ShopContext)
-  const { brand, legal, support, shipping } = siteSettings
+  const { brand, legal, support, shipping, checkout } = siteSettings
   const wide = useWideFooter()
   const activeCampaigns = campaigns.filter(campaign =>
     products.some(product => (product.collections || []).includes(campaign.collectionTag))
@@ -122,20 +128,22 @@ const Footer = () => {
   const availableCategoryLinks = categories.filter(category =>
     !listedShopUrls.has(`/category/${category.slug}`))
   const hasLegalDetails = Boolean(legal.businessName || legal.registeredAddress || legal.gstin || legal.sellerInformation)
+  // The same address is not printed twice when the officer also answers the support email.
+  const officer = legal.grievanceOfficer && {
+    ...legal.grievanceOfficer,
+    email: legal.grievanceOfficer.email === support.email ? '' : legal.grievanceOfficer.email
+  }
   const hasContact = Boolean(legal.grievanceOfficer?.name || support.phone || whatsappUrl || support.email || support.businessHours)
 
   return (
-    <footer className='site-footer'>
-      {brand.footerArtwork === 'madhubani' && <MadhubaniArtwork variant='footer' />}
-
-      <section className='footer-newsletter' aria-labelledby='footer-newsletter-heading'>
-        <div className='footer-newsletter__copy'>
-          <p className='footer-newsletter__eyebrow'>Stay connected</p>
-          <h2 id='footer-newsletter-heading'>New drapes and festive edits, first.</h2>
-          <p>New arrivals, festive edits and offers, straight to your inbox.</p>
+    <footer className={`site-footer${brand.footerArtwork === 'madhubani' ? ' site-footer--art' : ''}`}>
+      <div className='footer-intro'>
+        <div>
+          <h2>Your saree shop since {FOUNDED_YEAR}.</h2>
+          <p>Get new arrivals and festive offers by email.</p>
         </div>
         <Newsletter backendUrl={backendUrl} />
-      </section>
+      </div>
 
       <div className='footer-main'>
         <div className='footer-brand'>
@@ -144,7 +152,6 @@ const Footer = () => {
             <span>{brand.publicName}</span>
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
-          {brand.description && <p className='footer-brand__description'>{brand.description}</p>}
           {hasLegalDetails && (
             <p className='footer-legal'>
               {legal.businessName && <span>Sold by <strong>{legal.businessName}</strong></span>}
@@ -179,7 +186,6 @@ const Footer = () => {
 
         <FooterSection title='Help' wide={wide}>
           {supportLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
-          <li><Link to='/wishlist'>Wishlist</Link></li>
           <li><Link to='/complaints'>Complaints</Link></li>
         </FooterSection>
 
@@ -197,7 +203,7 @@ const Footer = () => {
               {support.businessHours && <li className='footer-contact__wide'><Icon name='clock' size={16} /><span>{support.businessHours}</span></li>}
             </ul>
             {legal.grievanceOfficer?.name && (
-              <p className='footer-legal'><span>Grievance officer</span><span><GrievanceOfficer officer={legal.grievanceOfficer} /></span></p>
+              <p className='footer-legal'><span>Grievance officer</span><span><GrievanceOfficer officer={officer} /></span></p>
             )}
           </section>
         )}
@@ -205,8 +211,18 @@ const Footer = () => {
 
       {/* One quiet closing line, part of the footer rather than a separate bar under it. */}
       <div className='footer-bottom'>
+        {checkout?.prepaidAvailable && (
+          <div className='footer-payments'>
+            <p>Secure payments by Razorpay</p>
+            <ul>
+              {PAYMENT_LOGOS.map(([name, file]) => (
+                <li key={file}><img src={`/payments/${file}.svg`} alt={name} width='40' height='20' loading='lazy' /></li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className='footer-bottom__copyright'>
-          © {new Date().getFullYear()} {brand.publicName}. All rights reserved.
+          © {FOUNDED_YEAR}–{new Date().getFullYear()} {brand.publicName}. All rights reserved.
           {shipping.message && <span className='footer-factual-note'> {shipping.message}</span>}
         </p>
       </div>

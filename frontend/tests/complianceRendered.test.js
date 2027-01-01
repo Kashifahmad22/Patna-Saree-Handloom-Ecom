@@ -1,5 +1,6 @@
 // Complaints, grievance officer, product information, prior price, GST and privacy notices, rendered for real in jsdom.
 // Only the network is replaced, below axios.
+import { existsSync } from 'node:fs'
 import test, { before, after, afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -237,4 +238,20 @@ test('the footer is one block: the shop identity sits under the brand, every way
   assert.ok(contact.querySelector('a[href="mailto:a@b.in"]'))
   assert.match(c.querySelector('.footer-brand .footer-legal').textContent, /Shop.*Addr.*G1/s)
   assert.ok([...c.querySelectorAll('.footer-legal')].every(node => node.closest('.footer-main')), 'no separate strip')
+})
+
+test('the footer shows the founding year, and payment logos only while online payment is available', async () => {
+  const Footer = await page('components/Footer')
+  overrides = { checkout: { ...settings.checkout, prepaidAvailable: true }, support: { ...settings.support, email: 'asha@example.in' }, legal: { ...settings.legal, grievanceOfficer: officer } }
+  let c = await mount(Footer)
+  assert.match(c.textContent, /since 2008/i)
+  assert.deepEqual([...c.querySelectorAll('.footer-payments img')].map(image => image.alt), ['Visa', 'Mastercard', 'RuPay', 'UPI', 'Google Pay', 'PhonePe', 'Paytm'])
+  for (const image of c.querySelectorAll('.footer-payments img')) {
+    assert.ok(existsSync(new URL(`../public${image.getAttribute('src')}`, import.meta.url)), image.alt)
+  }
+  assert.equal(c.querySelectorAll('a[href="mailto:asha@example.in"]').length, 1, 'the same address is not listed twice')
+  await act(async () => mounted.unmount())
+  overrides = { checkout: { ...settings.checkout, prepaidAvailable: false } }
+  c = await mount(Footer)
+  assert.equal(c.querySelector('.footer-payments'), null)
 })
