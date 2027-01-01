@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import orderModel from "../models/orderModel.js";
 import { onlineAmountPaise } from "../utils/codAdvance.js";
+import { closeAsTestPayment, testPaymentProblem } from "../utils/testPayments.js";
 import { dispatchNotifications } from "../utils/notifications/index.js";
 import { getRazorpayConfig } from "../utils/razorpayConfig.js";
 import { classifyGatewayError, razorpayGateway, safeGatewayMessage, withTimeout } from "../utils/razorpayGateway.js";
@@ -19,22 +20,40 @@ const apiError = (status, code, message) => Object.assign(new Error(message), { 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 const respondError = (res, error) => {
-    if (error.status && error.code) return res.status(error.status).json({ success: false, code: error.code, message: error.message });
+    if (error.status && error.code) {
+        return res.status(error.status).json({
+            success: false, code: error.code, message: error.message, canCloseTest: Boolean(error.canCloseTest)
+        });
+    }
     console.error("Refund request failed:", error.message);
     return res.status(500).json({ success: false, message: "Refund request failed." });
 };
 
 const refundResponse = (order, extra = {}) => ({ success: true, ...adminRefundView(order), ...extra });
 
+// Razorpay keeps test and live payments apart: each pair of keys only knows its own, and answers "does not exist" otherwise.
+const fetchPayment = async (client, paymentId) => {
+    try {
+        return await withTimeout(client.payments.fetch(paymentId));
+    } catch (error) {
+        const status = Number(error?.statusCode);
+        if (status === 401) {
+            throw apiError(502, "KEYS_REJECTED",
+                "Razorpay did not accept the store's keys. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server settings. Nothing was refunded.");
+        }
+        if ((status === 400 || status === 404) && /does not exist|not found/i.test(safeGatewayMessage(error))) {
+            throw Object.assign(apiError(409, "PAYMENT_UNKNOWN",
+                "Razorpay does not know this payment with the store's current keys. This happens when the order was paid in test mode and the store is now live, or the other way round. Nothing was refunded."),
+            { canCloseTest: getRazorpayConfig()?.mode === "live" });
+        }
+        throw apiError(502, "GATEWAY_UNAVAILABLE", "Could not confirm the payment with Razorpay. Nothing was refunded; try again.");
+    }
+};
+
 // Confirms with Razorpay itself (never the client) that the payment is captured for this exact order and
 // that the gateway-side refund balance can cover the request.
 const verifyCapturedAtGateway = async (client, order, paymentId, amountPaise) => {
-    let payment;
-    try {
-        payment = await withTimeout(client.payments.fetch(paymentId));
-    } catch (error) {
-        throw apiError(502, "GATEWAY_UNAVAILABLE", "Could not confirm the payment with Razorpay. Nothing was refunded; try again.");
-    }
+    const payment = await fetchPayment(client, paymentId);
     const isPrimary = paymentId === order.razorpayPaymentId;
     const valid = payment && payment.id === paymentId && payment.status === "captured" && payment.currency === "INR" &&
         Number.isSafeInteger(payment.amount) && payment.amount > 0 &&
@@ -177,7 +196,15 @@ export const initiateRefund = async (req, res) => {
         }
         if (failure) {
             const code = failure.kind === "rate_limited" ? "GATEWAY_RATE_LIMITED" : "REFUND_REJECTED";
-            return res.status(failure.kind === "rate_limited" ? 429 : 422).json({ success: false, code, message: failure.message });
+            if (code === "GATEWAY_RATE_LIMITED") return res.status(429).json({ success: false, code, message: failure.message });
+            // Razorpay's own text is often just "invalid request sent", so say what to do next.
+            const testMode = getRazorpayConfig()?.mode === "test";
+            return res.status(422).json({
+                success: false, code, canCloseTest: testMode,
+                message: `Razorpay refused this refund: "${failure.message}". ${testMode
+                    ? "The store is using Razorpay test mode, so no real money was taken and there is none to send back."
+                    : "No money was sent. Check that your Razorpay balance covers the refund, or refund it from the Razorpay dashboard and then press Check refund status."}`
+            });
         }
         return res.status(201).json(refundResponse(final, {
             message: "Refund submitted. It stays pending until Razorpay confirms it is processed."
@@ -200,6 +227,46 @@ export const syncRefunds = async (req, res) => {
         if (summary.notFound) return res.status(404).json({ success: false, code: "ORDER_NOT_FOUND", message: "Order not found." });
         const order = await orderModel.findById(orderId);
         return res.json(refundResponse(order, { sync: summary }));
+    } catch (error) {
+        return respondError(res, error);
+    }
+};
+
+// Closes an order paid in Razorpay test mode, where no real money exists to refund. Razorpay supplies the proof: either
+// the test keys know the payment, or the live keys do not. Anything else may be real money and is refused.
+export const closeTestPayment = async (req, res) => {
+    try {
+        const { orderId } = req.body || {};
+        if (typeof orderId !== "string" || !OBJECT_ID.test(orderId)) {
+            return res.status(400).json({ success: false, code: "INVALID_ORDER", message: "A valid order is required." });
+        }
+        const mode = getRazorpayConfig()?.mode;
+        if (!mode) throw apiError(503, "PAYMENTS_NOT_CONFIGURED", "Razorpay is not configured.");
+        const preview = await orderModel.findById(orderId);
+        if (!preview) throw apiError(404, "ORDER_NOT_FOUND", "Order not found.");
+        const problem = testPaymentProblem(preview);
+        if (problem) throw problem;
+        try {
+            await fetchPayment(razorpayGateway.client(), preview.razorpayPaymentId);
+            if (mode === "live") throw apiError(409, "PAYMENT_EXISTS", "This is a real payment. Refund it instead.");
+        } catch (error) {
+            if (error.code !== "PAYMENT_UNKNOWN" || mode !== "live") throw error;
+        }
+
+        const session = await mongoose.startSession();
+        let order;
+        try {
+            await session.withTransaction(async () => {
+                order = await orderModel.findById(orderId).session(session);
+                const changed = testPaymentProblem(order);
+                if (changed) throw changed;
+                await closeAsTestPayment(order, session);
+                await order.save({ session });
+            });
+        } finally {
+            await session.endSession();
+        }
+        return res.json({ success: true, message: "Closed as a test order. No real money was taken, so nothing was refunded." });
     } catch (error) {
         return respondError(res, error);
     }

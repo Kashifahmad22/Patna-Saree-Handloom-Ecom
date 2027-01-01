@@ -6,6 +6,7 @@ import reviewModel from "../models/reviewModel.js";
 import userModel from "../models/userModel.js";
 import subscriberModel from "../models/subscriberModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
+import { readEmailConfig } from "../utils/notifications/emailProvider.js";
 import { isRazorpayLive } from "../utils/razorpayConfig.js";
 import { REFUND_DUE_FILTER } from "../utils/refunds.js";
 
@@ -40,7 +41,7 @@ export const buildDailySeries = (rows, sinceMs, days, now = Date.now()) => {
 const percentChange = (current, previous) =>
     previous > 0 ? Math.round(((current - previous) / previous) * 1000) / 10 : null;
 
-const readinessChecklist = ({ settings, publishedProducts, razorpayReady }) => {
+export const readinessChecklist = ({ settings, publishedProducts, razorpayReady, emailReady }) => {
     const policies = settings?.policies || {};
     const support = settings?.support || {};
     const legal = settings?.legal || {};
@@ -54,7 +55,8 @@ const readinessChecklist = ({ settings, publishedProducts, razorpayReady }) => {
         { key: "legal", label: "Add registered address and GSTIN", done: Boolean(legal.registeredAddress && legal.gstin), link: "/settings#legal" },
         { key: "grievance", label: "Name a grievance officer", done: Boolean(legal.grievanceOfficer?.name && (legal.grievanceOfficer.phone || legal.grievanceOfficer.email)), link: "/settings#legal" },
         { key: "hero", label: "Upload homepage banner slides", done: (settings?.heroSlides || []).length > 0, link: "/settings#hero" },
-        { key: "payments", label: "Take real online payments (Razorpay live mode)", done: razorpayReady, link: null }
+        { key: "payments", label: "Take real online payments (Razorpay live mode)", done: razorpayReady, link: null },
+        { key: "email", label: "Send order and password emails (SMTP settings on the server)", done: emailReady, link: null }
     ];
 };
 
@@ -197,7 +199,8 @@ export const getDashboard = async (req, res) => {
                 date: order.date
             })),
             readiness: readinessChecklist({
-                settings, publishedProducts: products.published || 0, razorpayReady: isRazorpayLive()
+                settings, publishedProducts: products.published || 0, razorpayReady: isRazorpayLive(),
+                emailReady: readEmailConfig() !== null
             })
         });
     } catch (error) {

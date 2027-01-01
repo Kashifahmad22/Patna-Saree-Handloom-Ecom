@@ -78,3 +78,8 @@ test('an advance order says what has been paid and what is due', async () => {
   assert.equal(fulfilmentLabel({ ...order, paymentStatus: 'expired' }), 'Not confirmed')
   assert.match(paymentStatusLabel({ paymentMethod: 'COD', paymentStatus: 'cod_pending', status: 'Order Placed' }), /pay when your order arrives/)
 })
+
+test('an order closed as a test says that no money was taken', () => {
+  assert.match(paymentStatusLabel({ paymentMethod: 'Razorpay', paymentStatus: 'expired', testPayment: true }), /no money was taken/)
+  assert.equal(fulfilmentLabel({ paymentMethod: 'Razorpay', paymentStatus: 'expired', status: 'Cancelled', testPayment: true }), 'Cancelled')
+})

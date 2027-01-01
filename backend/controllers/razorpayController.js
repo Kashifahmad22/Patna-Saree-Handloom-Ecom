@@ -408,6 +408,7 @@ export const createRazorpayOrder = async (req, res) => {
                     historyEntry({ kind: "payment", to: "pending", actor: "system" })
                 ],
                 razorpaySetupStatus: "creating",
+                razorpayMode: getRazorpayConfig().mode,
                 idempotencyKey: body.idempotencyKey,
                 ...whatsappConsentFields(body),
                 reservationExpiresAt: new Date(Date.now() + RESERVATION_DURATION_MS),

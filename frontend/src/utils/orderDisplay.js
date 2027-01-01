@@ -42,6 +42,7 @@ export const paymentMethodLabel = order =>
   order?.paymentMethod === 'COD' ? 'Cash on delivery' : order?.paymentMethod === 'Razorpay' ? 'Online payment' : ''
 
 export const paymentStatusLabel = order => {
+  if (order?.testPayment) return 'Test payment – no money was taken'
   const status = order?.paymentStatus
   if (hasAdvance(order)) {
     if (status === 'pending') return 'Awaiting advance payment'
@@ -71,7 +72,7 @@ const FULFILMENT_LABELS = { 'Delivery Failed': 'Delivery unsuccessful', Returned
 
 // An unpaid online order has not entered fulfilment, so its status is the payment state rather than "Order Placed".
 export const fulfilmentLabel = order => {
-  if (usesOnlinePayment(order) && ['pending', 'failed', 'expired'].includes(order.paymentStatus)) {
+  if (!order.testPayment && usesOnlinePayment(order) && ['pending', 'failed', 'expired'].includes(order.paymentStatus)) {
     return order.paymentStatus === 'pending' ? 'Awaiting payment' : 'Not confirmed'
   }
   return FULFILMENT_LABELS[order?.status] || order?.status || ''

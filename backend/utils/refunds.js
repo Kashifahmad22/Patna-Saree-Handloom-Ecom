@@ -326,6 +326,7 @@ export const adminRefundView = order => ({
 export const customerRefundStatus = order => {
     if (order.paymentStatus === "refunded") return "refunded";
     const totals = refundTotals(order);
+    if (order.testPayment) return "none";
     if (totals.inFlightPaise > 0) return "pending";
     if (totals.failedPaise > 0 && (order.refunds || []).every(record => refundStatusOf(record) === "failed")) return "failed";
     if (refundDuePaise(order) > 0) return "due";

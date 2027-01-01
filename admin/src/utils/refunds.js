@@ -44,7 +44,7 @@ export const refundToSend = order =>
 
 // Razorpay may hold a payment this store never recorded, for example when the customer closed the page too early.
 export const canCheckPayment = order =>
-  (order.paymentMethod === 'Razorpay' || hasAdvance(order)) && Boolean(order.razorpayOrderId) &&
+  !order.testPayment && (order.paymentMethod === 'Razorpay' || hasAdvance(order)) && Boolean(order.razorpayOrderId) &&
   ['pending', 'authorized', 'failed', 'expired'].includes(order.paymentStatus)
 
 export const paymentCheckMessage = outcome => {

@@ -20,6 +20,7 @@ export const isAdvancePaid = order => hasAdvance(order) && Boolean(order.advance
 const ADVANCE_LABEL = { pending: 'Awaiting advance', cod_pending: 'COD, advance paid', expired: 'Advance not paid' }
 
 export const paymentLabel = order => {
+  if (order.testPayment) return 'Test order, no money taken'
   const status = order.paymentStatus || (order.payment ? 'paid' : 'pending')
   return (hasAdvance(order) && ADVANCE_LABEL[status]) || PAYMENT_LABEL[status] || status
 }
