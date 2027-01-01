@@ -352,3 +352,17 @@ form > section.grid{
   .print-sheet { max-width: none; padding: 0; border: 0; box-shadow: none; }
 }
 .order-card input, .order-card select, .order-filters input, .order-filters select { width: 100%; min-width: 0; }
+
+/* Product form helpers: AI draft box, folded optional fields, and values that still need checking. */
+.photo-autofill { display: grid; min-width: 0; gap: 12px; padding: 16px; border-radius: 12px; background: #fdf3f6; }
+.photo-autofill p:empty { display: none; }
+.field-mark { padding: 2px 8px; border-radius: 999px; background: #fdecc8; color: #7a4a00; font-size: 12px; line-height: 1.4; }
+.admin-page .field-unchecked { border-color: #d99a2b; background: #fffaf0; }
+.more-details { min-width: 0; }
+.more-details > summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; cursor: pointer; list-style: none; }
+.more-details > summary::-webkit-details-marker { display: none; }
+.more-details > summary::after { content: 'Show'; color: var(--a-brand); font-size: 14px; font-weight: 600; }
+.more-details[open] > summary::after { content: 'Hide'; }
+.more-details > summary:focus-visible { outline: 2px solid var(--a-brand); outline-offset: 2px; }
+.more-details__body { display: grid; min-width: 0; gap: 16px; margin-top: 16px; }
+.check-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #d99a2b; border-radius: 12px; background: #fffaf0; box-shadow: var(--a-shadow); }

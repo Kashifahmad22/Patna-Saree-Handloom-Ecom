@@ -178,7 +178,7 @@ export const parseProductPayload = (raw, { deferAttributes = false } = {}) => {
     if (!productTypes.has(product.productType)) {
         throw invalidInput("Unsupported product type.");
     }
-    if (product.slug !== undefined &&
+    if (product.slug !== undefined && product.slug !== "" &&
         (typeof product.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(product.slug))) {
         throw invalidInput("Slug may contain only letters, numbers, and single hyphens.");
     }

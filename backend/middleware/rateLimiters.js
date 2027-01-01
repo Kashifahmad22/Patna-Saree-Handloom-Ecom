@@ -101,3 +101,11 @@ export const createComplaintTrackLimiter = ({ limit = 30 } = {}) => rateLimit({
     limit,
     message: { success: false, message: 'Too many attempts. Please try again in a few minutes.' }
 })
+
+// Each autofill is a paid AI request.
+export const createAutofillLimiter = ({ limit = 60 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 60 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many AI autofills in one hour. Fill in the form by hand, or try again later.' }
+})

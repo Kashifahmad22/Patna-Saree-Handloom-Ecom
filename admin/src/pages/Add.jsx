@@ -6,10 +6,14 @@ import { toast } from 'react-toastify'
 import { backendUrl } from '../config'
 import PageHeader from '../components/PageHeader'
 import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../utils/productHighlight'
+import AssistField, { FieldMark } from '../components/AssistField'
+import MoreDetails from '../components/MoreDetails'
+import PhotoAutofill from '../components/PhotoAutofill'
 import StockAdjuster from '../components/StockAdjuster'
 import { isArchived, statusLabel } from '../utils/productStatus'
 import { setUnsavedChanges, hasUnsavedChanges, LEAVE_MESSAGE } from '../utils/unsavedChanges'
 import { BLANK_DECLARATIONS, GST_RATES, MAKER_ROLE_LABELS, isImported, toDeclarationsPayload } from '../utils/declarations'
+import { applyDraft, applySupplier, copyProduct, marksInside, visibleDraft, withoutMark } from '../utils/productAssist'
 import { resolveLoadState } from '../utils/catalogueList'
 import {
   ATTRIBUTE_FIELDS, MAX_ATTRIBUTE_LENGTH, attributeError, cleanAttributes, legacyAttributeNote
@@ -99,6 +103,32 @@ const IMAGE_ROLES = [
   ['blouse', 'Blouse'], ['detail', 'Detail'], ['lifestyle', 'Lifestyle'], ['other', 'Other']
 ]
 
+const SAREE_FIELDS = [
+  ['composition', 'Composition (only if known)'],
+  ['variety', 'Silk / cotton variety (if known)'],
+  ['weavingTechnique', 'Weaving technique (if verified)'],
+  ['texture', 'Texture / finish'],
+  ['fabricFinish', 'Fabric finish'],
+  ['weightCategory', 'Weight category (if known)'],
+  ['opacity', 'Transparency / opacity (if known)'],
+  ['drape', 'Drape characteristics (if known)'],
+  ['fabricFeel', 'Fabric feel (if known)'],
+  ['seasonalSuitability', 'Seasonal suitability (if known)'],
+  ['origin', 'Origin / place of manufacture (if verified)'],
+  ['pattern', 'Pattern'],
+  ['border', 'Border details'],
+  ['pallu', 'Pallu details'],
+  ['zariType', 'Zari type (if known)'],
+  ['decorativeWork', 'Decorative work / embroidery'],
+  ['printTechnique', 'Print technique (if known)'],
+  ['designStyle', 'Design style'],
+  ['occasion', 'Suitable occasion (if known)'],
+  ['sareeLength', 'Saree length'],
+  ['careInstructions', 'Care instructions'],
+  ['whatsIncluded', 'Exactly what is included']
+]
+const MORE_DETAIL_PATHS = [...SAREE_FIELDS.map(([field]) => `details.${field}`), 'details.specifications']
+
 const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole, onAlt, onVariant, onMove, onRemove }) => {
   const error = altTextError(position, image.altText)
   const isPrimary = image.role === 'primary'
@@ -166,9 +196,18 @@ const Add = ({ token }) => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const editId = searchParams.get('id')
+  // ?copy= starts a new product from an earlier one; ?id= edits a product.
+  const copyId = editId ? null : searchParams.get('copy')
+  const sourceId = editId || copyId
   const [product, setProduct] = useState(blankProduct)
   const [collectionTags, setCollectionTags] = useState('')
   const [uploads, setUploads] = useState([])
+  // Fields filled by AI, a copy or a saved supplier that the admin has not confirmed yet.
+  const [marks, setMarks] = useState({})
+  const [assist, setAssist] = useState({ suggestions: {}, suppliers: [], aiAvailable: false })
+  const uncheckedCount = Object.keys(marks).length
+  const latest = useRef({})
+  latest.current = { product, marks }
   // Details and images exactly as stored, used so untouched legacy values are kept and not re-validated.
   const [savedDetails, setSavedDetails] = useState()
   const [savedImages, setSavedImages] = useState()
@@ -213,16 +252,28 @@ const Add = ({ token }) => {
 
   useEffect(() => () => previews.forEach(item => URL.revokeObjectURL(item.url)), [previews])
 
-  const formKey = editId || ''
+  useEffect(() => {
+    const controller = new AbortController()
+    // Suggestions are a convenience: if they cannot load, the form works as usual.
+    axios.get(`${backendUrl}/api/product/admin/form-suggestions`, { headers: { token }, signal: controller.signal })
+      .then(({ data }) => {
+        if (data.success) setAssist({ suggestions: data.suggestions || {}, suppliers: data.suppliers || [], aiAvailable: data.aiAvailable === true })
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [token])
+
+  const formKey = editId || (copyId ? `copy:${copyId}` : '')
   // The load result is tagged with the product it belongs to. Whenever it differs from the current ?id=,
   // the form is treated as loading, so the previous product can never render for even one frame.
-  const [loadInfo, setLoadInfo] = useState({ key: formKey, state: editId ? 'loading' : 'ready', message: '' })
+  const [loadInfo, setLoadInfo] = useState({ key: formKey, state: sourceId ? 'loading' : 'ready', message: '' })
   const loadState = resolveLoadState(loadInfo, formKey)
   const loadMessage = loadInfo.message
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (!editId) {
+    setMarks({})
+    if (!sourceId) {
       setProduct(blankProduct())
       setCollectionTags('')
       setUploads([])
@@ -234,7 +285,7 @@ const Add = ({ token }) => {
     }
 
     // Reset to a clean blank form so a previous product's data or dirty state can never leak in.
-    setLoadInfo({ key: editId, state: 'loading', message: '' })
+    setLoadInfo({ key: formKey, state: 'loading', message: '' })
     setProduct(blankProduct())
     setCollectionTags('')
     setUploads([])
@@ -242,14 +293,24 @@ const Add = ({ token }) => {
     setSavedImages(undefined)
     setBaseline(formSnapshot(blankProduct(), ''))
     const controller = new AbortController()
-    axios.get(`${backendUrl}/api/product/admin/${encodeURIComponent(editId)}`, {
+    axios.get(`${backendUrl}/api/product/admin/${encodeURIComponent(sourceId)}`, {
       headers: { token },
       signal: controller.signal
     })
       .then(({ data }) => {
         if (controller.signal.aborted) return
         const found = data.product
-        if (!data.success || !found || found._id !== editId) throw new Error('The server returned an unexpected response.')
+        if (!data.success || !found || found._id !== sourceId) throw new Error('The server returned an unexpected response.')
+        if (copyId) {
+          const copy = copyProduct(found, blankProduct())
+          const copiedTags = (found.collections || []).join(', ')
+          setProduct(copy.product)
+          setMarks(copy.marks)
+          setCollectionTags(copiedTags)
+          setBaseline(formSnapshot(copy.product, copiedTags))
+          setLoadInfo({ key: formKey, state: 'ready', message: '' })
+          return
+        }
         const loaded = {
           ...blankProduct(),
           ...found,
@@ -272,35 +333,63 @@ const Add = ({ token }) => {
         setSavedImages(found.images || [])
         setCollectionTags(tags)
         setBaseline(formSnapshot(loaded, tags))
-        setLoadInfo({ key: editId, state: 'ready', message: '' })
+        setLoadInfo({ key: formKey, state: 'ready', message: '' })
       })
       .catch(error => {
         if (axios.isCancel(error) || controller.signal.aborted) return
         if (error.response?.status === 404) {
-          setLoadInfo({ key: editId, state: 'notfound', message: 'Product not found. It may have been removed.' })
+          setLoadInfo({ key: formKey, state: 'notfound', message: 'Product not found. It may have been removed.' })
         } else if (error.response?.status === 400) {
-          setLoadInfo({ key: editId, state: 'notfound', message: 'This product link is not valid.' })
+          setLoadInfo({ key: formKey, state: 'notfound', message: 'This product link is not valid.' })
         } else {
           setLoadInfo({
-            key: editId,
+            key: formKey,
             state: 'error',
             message: error.response?.data?.message || 'Unable to load the product. Check your connection and try again.'
           })
         }
       })
     return () => controller.abort()
-  }, [editId, token, reloadKey])
+  }, [copyId, formKey, sourceId, token, reloadKey])
 
-  const setField = (field, value) => setProduct(current => ({ ...current, [field]: value }))
-  const setDetail = (field, value) => setProduct(current => ({
-    ...current,
-    details: { ...current.details, [field]: value }
-  }))
+  // Editing a value by hand confirms it.
+  const confirmMark = path => setMarks(current => withoutMark(current, path))
+  const setField = (field, value) => {
+    setProduct(current => ({ ...current, [field]: value }))
+    confirmMark(field)
+  }
+  const setDetail = (field, value) => {
+    setProduct(current => ({ ...current, details: { ...current.details, [field]: value } }))
+    confirmMark(`details.${field}`)
+  }
+  const setDeclaration = (field, value) => {
+    setProduct(current => ({ ...current, declarations: { ...current.declarations, [field]: value } }))
+    confirmMark(`declarations.${field}`)
+  }
+  const detailProps = field => ({
+    value: product.details[field],
+    mark: marks[`details.${field}`],
+    suggestions: assist.suggestions[field],
+    onChange: value => setDetail(field, value)
+  })
 
-  const setDeclaration = (field, value) => setProduct(current => ({
-    ...current,
-    declarations: { ...current.declarations, [field]: value }
-  }))
+  // Reads the form as it is now, not as it was when the AI request started.
+  const fillFromDraft = draft => {
+    const result = applyDraft(latest.current.product, latest.current.marks, visibleDraft(latest.current.product, draft))
+    setProduct(result.product)
+    setMarks(result.marks)
+    return result.count
+  }
+  const chooseSupplier = index => {
+    const supplier = assist.suppliers[index]
+    if (!supplier) return
+    const result = applySupplier(product, marks, supplier)
+    setProduct(result.product)
+    setMarks(result.marks)
+  }
+  const addCollection = tag => setCollectionTags(current => (current.trim() ? `${current.replace(/[,\s]+$/, '')}, ${tag}` : tag))
+  const currentTags = collectionTags.split(',').map(tag => tag.trim().toLowerCase())
+  const unusedTags = (assist.suggestions.collections || []).filter(tag => !currentTags.includes(tag.toLowerCase())).slice(0, 8)
 
   const addUploads = event => {
     const selected = Array.from(event.target.files || [])
@@ -359,6 +448,11 @@ const Add = ({ token }) => {
   const onSubmitHandler = async event => {
     event.preventDefault()
     if (savingRef.current) return
+
+    if (uncheckedCount > 0) {
+      toast.error('Check the highlighted details, then press "I have checked these".')
+      return
+    }
 
     const pricePaise = paiseFromRupees(product.price)
     const mrpPaise = product.mrp === '' ? null : paiseFromRupees(product.mrp)
@@ -593,37 +687,68 @@ const Add = ({ token }) => {
 
   return (
     <form onSubmit={onSubmitHandler} className='admin-page'>
-      <PageHeader eyebrow='Catalogue' title={editId ? 'Edit product' : 'Add product'} intro='Photos, details, price and stock for one product.' />
+      <PageHeader eyebrow='Catalogue' title={editId ? 'Edit product' : 'Add product'}
+        intro={copyId ? 'Copied from an earlier product. Add photos, a name, colour, price, SKU and stock for the new piece.' : 'Photos, details, price and stock for one product.'} />
+
+      <section className='admin-card grid gap-3'>
+        <h2 className='font-medium'>Product images</h2>
+        <p className='text-sm text-gray-500'>
+          JPG, PNG, or WebP; up to 12 images, 8 MB each. Exactly one image is the primary image shown on cards and
+          first in the gallery. New uploads are added after saved images. Alt text describes the image for screen
+          readers and search engines; leave it blank to use the product name.
+        </p>
+        <input aria-label='Add product photos' type='file' accept='image/jpeg,image/png,image/webp' multiple onChange={addUploads} className='w-full min-w-0 max-w-full' />
+        {primaryMessage(product.images, uploads) && (
+          imagesUnchanged(product.images, uploads, savedImages)
+            ? <p role='status' className='text-sm text-amber-800 border border-amber-300 bg-amber-50 p-2'>
+              {primaryMessage(product.images, uploads)} Saving other changes still works; choosing a primary is only
+              required when you change the images.
+            </p>
+            : <p role='alert' className='text-sm text-red-700 border border-red-300 bg-red-50 p-2'>
+              {primaryMessage(product.images, uploads)}
+            </p>
+        )}
+        {product.images.map((image, index) => (
+          <ImageRow key={image.url} kind='saved' position={index + 1} src={image.url} image={image}
+            index={index} total={product.images.length} skus={variantSkus} onVariant={changeImageVariant}
+            onRole={changeRole} onAlt={setSavedAlt} onMove={moveSaved}
+            onRemove={removeExistingImage} />
+        ))}
+        {previews.map((item, index) => (
+          <ImageRow key={`${item.file.name}-${index}`} kind='upload' position={product.images.length + index + 1}
+            src={item.url} image={item} index={index} total={previews.length} skus={variantSkus}
+            onVariant={changeImageVariant} onRole={changeRole}
+            onAlt={setUploadAlt} onMove={moveUpload}
+            onRemove={i => setUploads(current => current.filter((_, j) => j !== i))} />
+        ))}
+        <PhotoAutofill token={token} photos={uploads.map(item => item.file)} productType={product.productType}
+          available={assist.aiAvailable} onDraft={fillFromDraft} />
+      </section>
 
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product basics</h2>
-        <input required value={product.name} onChange={event => setField('name', event.target.value)}
-          className='w-full max-w-[600px] px-3 py-2' placeholder='Product name' />
-        <input value={product.slug || ''} onChange={event => setField('slug', event.target.value)}
-          className='w-full max-w-[600px] px-3 py-2' placeholder='URL slug (optional; generated from name)' />
-        <textarea required value={product.description} onChange={event => setField('description', event.target.value)}
-          className='w-full max-w-[600px] px-3 py-2' rows='4' placeholder='Accurate product description' />
-        <div className='flex flex-wrap gap-3'>
-          <select value={product.productType} onChange={event => setField('productType', event.target.value)} className='px-3 py-2'>
-            <option value='saree'>Saree</option>
-            <option value='suit'>Suit</option>
-            <option value='suit-set'>Suit set</option>
-            <option value='dress'>Dress</option>
-            <option value='suit-piece'>Suit piece / dress material</option>
-            <option value='lehenga'>Lehenga</option>
-            <option value='kurti'>Kurti</option>
-            <option value='other'>Other ethnic wear</option>
-          </select>
-          <input required value={product.category} onChange={event => setField('category', event.target.value)}
-            className='px-3 py-2' placeholder='Category' />
-          <input value={product.subCategory} onChange={event => setField('subCategory', event.target.value)}
-            className='px-3 py-2' placeholder='Subcategory (optional)' />
+        <div className='grid w-full max-w-[800px] gap-3'>
+          <AssistField required label='Product name' value={product.name} mark={marks.name}
+            onChange={value => setField('name', value)} placeholder='For example: Maroon floral saree' />
+          <AssistField required rows={4} label='Description' value={product.description} mark={marks.description}
+            onChange={value => setField('description', value)} placeholder='What the product is and how it looks' />
+          <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+            <label className='grid min-w-0 content-start gap-1'>Product type
+              <select value={product.productType} onChange={event => setField('productType', event.target.value)} className='w-full min-w-0 px-3 py-2'>
+                <option value='saree'>Saree</option>
+                <option value='suit'>Suit</option>
+                <option value='suit-set'>Suit set</option>
+                <option value='dress'>Dress</option>
+                <option value='suit-piece'>Suit piece / dress material</option>
+                <option value='lehenga'>Lehenga</option>
+                <option value='kurti'>Kurti</option>
+                <option value='other'>Other ethnic wear</option>
+              </select>
+            </label>
+            <AssistField required label='Category' value={product.category} suggestions={assist.suggestions.category}
+              onChange={value => setField('category', value)} />
+          </div>
         </div>
-        <label className='grid gap-1 w-full max-w-[600px]'>Collection tags
-          <input value={collectionTags} onChange={event => setCollectionTags(event.target.value)}
-            className='px-3 py-2' placeholder='For example: Dhanteras, Silk Sarees (comma-separated)' />
-          <span className='text-sm text-gray-500'>Tags power collection and festive campaign pages. Enter only collections this product belongs to.</span>
-        </label>
         <div className='flex flex-wrap gap-3'>
           <label className='grid gap-1'>Selling price (₹)
             <input required min='0' step='0.01' type='number' value={product.price}
@@ -664,13 +789,11 @@ const Add = ({ token }) => {
             const error = attributeError(label, product.details[key], savedDetails?.[key])
             const note = legacyAttributeNote(label, product.details[key], savedDetails?.[key])
             return (
-              <label key={key} className='grid min-w-0 gap-1'>{label} (optional)
-                <input value={product.details[key] || ''} maxLength={MAX_ATTRIBUTE_LENGTH + 20}
-                  onChange={event => setDetail(key, event.target.value)} placeholder={placeholder}
-                  aria-invalid={Boolean(error)} className='w-full min-w-0 px-3 py-2' />
+              <AssistField key={key} label={`${label} (optional)`} {...detailProps(key)}
+                maxLength={MAX_ATTRIBUTE_LENGTH + 20} placeholder={placeholder} aria-invalid={Boolean(error)}>
                 {error && <span role='alert' className='text-sm text-red-700'>{error}</span>}
                 {note && <span role='status' className='text-sm text-amber-800'>{note}</span>}
-              </label>
+              </AssistField>
             )
           })}
         </div>
@@ -678,39 +801,9 @@ const Add = ({ token }) => {
 
       {product.productType === 'saree' && (
         <section className='admin-card grid grid-cols-1 gap-3'>
-          <h2 className='font-medium'>Saree details</h2>
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
-            {[
-              ['composition', 'Composition (only if known)'],
-              ['variety', 'Silk / cotton variety (if known)'],
-              ['weavingTechnique', 'Weaving technique (if verified)'],
-              ['texture', 'Texture / finish'],
-              ['fabricFinish', 'Fabric finish'],
-              ['weightCategory', 'Weight category (if known)'],
-              ['opacity', 'Transparency / opacity (if known)'],
-              ['drape', 'Drape characteristics (if known)'],
-              ['fabricFeel', 'Fabric feel (if known)'],
-              ['seasonalSuitability', 'Seasonal suitability (if known)'],
-              ['origin', 'Origin / place of manufacture (if verified)'],
-              ['pattern', 'Pattern'],
-              ['border', 'Border details'],
-              ['pallu', 'Pallu details'],
-              ['zariType', 'Zari type (if known)'],
-              ['decorativeWork', 'Decorative work / embroidery'],
-              ['printTechnique', 'Print technique (if known)'],
-              ['designStyle', 'Design style'],
-              ['occasion', 'Suitable occasion (if known)'],
-              ['sareeLength', 'Saree length'],
-              ['careInstructions', 'Care instructions'],
-              ['whatsIncluded', 'Exactly what is included']
-            ].map(([field, label]) => (
-              <label key={field} className='grid min-w-0 gap-1'>{label}
-                <input value={product.details[field] || ''} onChange={event => setDetail(field, event.target.value)}
-                  className='w-full min-w-0 px-3 py-2' />
-              </label>
-            ))}
-          </div>
-          <label className='grid grid-cols-1 gap-1 w-full sm:w-fit'>Blouse piece inclusion
+          <h2 className='font-medium'>Blouse piece</h2>
+          <label className='grid grid-cols-1 gap-1 w-full sm:w-fit'>
+            <span className='flex flex-wrap items-center gap-2'>Is a blouse piece included? (needed to publish)<FieldMark mark={marks['details.blousePieceIncluded']} /></span>
             <select value={product.details.blousePieceIncluded === true ? 'yes'
               : product.details.blousePieceIncluded === false ? 'no' : ''}
               onChange={event => setDetail('blousePieceIncluded',
@@ -731,10 +824,7 @@ const Add = ({ token }) => {
                 ['blousePattern', 'Blouse pattern'],
                 ['blouseStitching', 'Stitched / unstitched']
               ].map(([field, label]) => (
-                <label key={field} className='grid min-w-0 gap-1'>{label}
-                  <input value={product.details[field] || ''} onChange={event => setDetail(field, event.target.value)}
-                    className='w-full min-w-0 px-3 py-2' />
-                </label>
+                <AssistField key={field} label={label} {...detailProps(field)} />
               ))}
             </div>
           )}
@@ -747,8 +837,20 @@ const Add = ({ token }) => {
           Needed by law before a product can be published. Copy them from the label or ask your supplier. Ask your CA for the
           HSN code and GST rate.
         </p>
+        {assist.suppliers.length > 0 && (
+          <label className='grid w-full max-w-[800px] gap-1'>Use a saved supplier
+            <select value='' onChange={event => chooseSupplier(event.target.value)} className='w-full min-w-0 px-3 py-2'>
+              <option value=''>Choose a supplier from your earlier products</option>
+              {assist.suppliers.map((supplier, index) => (
+                <option key={`${supplier.makerName}|${supplier.makerAddress}`} value={index}>{supplier.makerName}, {supplier.makerAddress}</option>
+              ))}
+            </select>
+            <span className='text-sm text-gray-600'>Size, HSN code and GST rate are filled only if blank. Check that they are right for this fabric.</span>
+          </label>
+        )}
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
-          <label className='grid min-w-0 gap-1'>The name below is the
+          <label className='grid min-w-0 content-start gap-1'>
+            <span className='flex flex-wrap items-center gap-2'>The name below is the<FieldMark mark={marks['declarations.makerRole']} /></span>
             <select value={product.declarations.makerRole} onChange={event => setDeclaration('makerRole', event.target.value)} className='px-3 py-2 w-full min-w-0'>
               <option value=''>Choose one</option>
               {Object.entries(MAKER_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -766,12 +868,12 @@ const Add = ({ token }) => {
             ] : []),
             ['hsnCode', 'HSN code', 8, '4, 6 or 8 digits']
           ].map(([field, label, max, placeholder]) => (
-            <label key={field} className='grid min-w-0 gap-1'>{label}
-              <input value={product.declarations[field] || ''} maxLength={max} placeholder={placeholder}
-                onChange={event => setDeclaration(field, event.target.value)} className='w-full min-w-0 px-3 py-2' />
-            </label>
+            <AssistField key={field} label={label} value={product.declarations[field]} mark={marks[`declarations.${field}`]}
+              suggestions={assist.suggestions[field]} maxLength={max} placeholder={placeholder}
+              onChange={value => setDeclaration(field, value)} />
           ))}
-          <label className='grid min-w-0 gap-1'>GST rate (already inside your price)
+          <label className='grid min-w-0 content-start gap-1'>
+            <span className='flex flex-wrap items-center gap-2'>GST rate (already inside your price)<FieldMark mark={marks['declarations.gstRatePercent']} /></span>
             <select value={product.declarations.gstRatePercent ?? ''} onChange={event => setDeclaration('gstRatePercent', event.target.value)} className='px-3 py-2 w-full min-w-0'>
               <option value=''>Choose one</option>
               {GST_RATES.map(rate => <option key={rate} value={rate}>{rate}%</option>)}
@@ -842,84 +944,93 @@ const Add = ({ token }) => {
         }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
       </section>
 
-      <section className='admin-card grid gap-3'>
-        <h2 className='font-medium'>Additional specifications</h2>
-        <p className='text-sm text-gray-500'>Add only product facts you have verified. Leave irrelevant fields blank.</p>
-        {(product.details.specifications || []).map((specification, index) => (
-          <div key={index} className='flex flex-wrap gap-3'>
-            <input value={specification.label || ''} onChange={event => setSpecification(index, 'label', event.target.value)}
-              className='px-3 py-2' placeholder='Specification name' />
-            <input value={specification.value || ''} onChange={event => setSpecification(index, 'value', event.target.value)}
-              className='px-3 py-2' placeholder='Verified value' />
-            <button type='button' onClick={() => setProduct(current => ({
-              ...current,
-              details: {
-                ...current.details,
-                specifications: current.details.specifications.filter((_, itemIndex) => itemIndex !== index)
-              }
-            }))} className='admin-button admin-button--ghost'>Remove</button>
-          </div>
-        ))}
-        <button type='button' onClick={() => setProduct(current => ({
-          ...current,
-          details: {
-            ...current.details,
-            specifications: [...(current.details.specifications || []), { label: '', value: '' }]
-          }
-        }))} className='admin-button admin-button--ghost w-fit'>Add specification</button>
-      </section>
-
-      <section className='admin-card grid gap-3'>
-        <h2 className='font-medium'>Product images</h2>
-        <p className='text-sm text-gray-500'>
-          JPG, PNG, or WebP; up to 12 images, 8 MB each. Exactly one image is the primary image shown on cards and
-          first in the gallery. New uploads are added after saved images. Alt text describes the image for screen
-          readers and search engines; leave it blank to use the product name.
-        </p>
-        {primaryMessage(product.images, uploads) && (
-          imagesUnchanged(product.images, uploads, savedImages)
-            ? <p role='status' className='text-sm text-amber-800 border border-amber-300 bg-amber-50 p-2'>
-              {primaryMessage(product.images, uploads)} Saving other changes still works; choosing a primary is only
-              required when you change the images.
-            </p>
-            : <p role='alert' className='text-sm text-red-700 border border-red-300 bg-red-50 p-2'>
-              {primaryMessage(product.images, uploads)}
-            </p>
+      <MoreDetails key={formKey} unchecked={marksInside(marks, MORE_DETAIL_PATHS)}>
+        {product.productType === 'saree' && (
+          <section className='admin-card grid grid-cols-1 gap-3'>
+            <h2 className='font-medium'>Saree details</h2>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
+              {SAREE_FIELDS.map(([field, label]) => (
+                <AssistField key={field} label={label} {...detailProps(field)} />
+              ))}
+            </div>
+          </section>
         )}
-        {product.images.map((image, index) => (
-          <ImageRow key={image.url} kind='saved' position={index + 1} src={image.url} image={image}
-            index={index} total={product.images.length} skus={variantSkus} onVariant={changeImageVariant}
-            onRole={changeRole} onAlt={setSavedAlt} onMove={moveSaved}
-            onRemove={removeExistingImage} />
-        ))}
-        {previews.map((item, index) => (
-          <ImageRow key={`${item.file.name}-${index}`} kind='upload' position={product.images.length + index + 1}
-            src={item.url} image={item} index={index} total={previews.length} skus={variantSkus}
-            onVariant={changeImageVariant} onRole={changeRole}
-            onAlt={setUploadAlt} onMove={moveUpload}
-            onRemove={i => setUploads(current => current.filter((_, j) => j !== i))} />
-        ))}
-        <input type='file' accept='image/jpeg,image/png,image/webp' multiple onChange={addUploads} className='w-full min-w-0 max-w-full' />
-      </section>
 
-      <section className='admin-card grid gap-2'>
-        <h2 className='font-medium'>Product highlights</h2>
-        <label className='grid gap-1 sm:max-w-xs'>
-          <span className='text-sm font-medium'>Product badge</span>
-          <select value={highlightFromProduct(product)}
-            onChange={event => setProduct(current => applyHighlight(current, event.target.value))}
-            className='px-3 py-2'>
-            {HIGHLIGHT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <p className='text-sm text-gray-600'>
-          Shown to customers on the product and in listings. Only choose a badge that is true for this product.
-        </p>
-        <p className='text-sm text-gray-600'>
-          <strong>Low Stock</strong> is added automatically when only a few pieces are left in the inventory below.
-          It cannot be switched on by hand, and customers never see the exact number.
-        </p>
-      </section>
+        <section className='admin-card grid gap-3'>
+          <h2 className='font-medium'>Collections and link</h2>
+          <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 max-w-[800px]'>
+            <AssistField label='Subcategory (optional)' value={product.subCategory} suggestions={assist.suggestions.subCategory}
+              onChange={value => setField('subCategory', value)} />
+            <AssistField label='Link name (optional; made from the product name)' value={product.slug}
+              onChange={value => setField('slug', value)} placeholder='maroon-floral-saree' />
+          </div>
+          <label className='grid gap-1 w-full max-w-[600px]'>Collection tags
+            <input value={collectionTags} onChange={event => setCollectionTags(event.target.value)}
+              className='px-3 py-2' placeholder='For example: Dhanteras, Silk Sarees (comma-separated)' />
+            <span className='text-sm text-gray-500'>Tags power collection and festive campaign pages. Enter only collections this product belongs to.</span>
+          </label>
+          {unusedTags.length > 0 && (
+            <div className='flex flex-wrap gap-2'>
+              {unusedTags.map(tag => (
+                <button key={tag} type='button' onClick={() => addCollection(tag)} className='admin-button admin-button--ghost admin-button--small'>Add {tag}</button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className='admin-card grid gap-3'>
+          <h2 className='flex flex-wrap items-center gap-2 font-medium'>Additional specifications<FieldMark mark={marks['details.specifications']} /></h2>
+          <p className='text-sm text-gray-500'>Add only product facts you have verified. Leave irrelevant fields blank.</p>
+          {(product.details.specifications || []).map((specification, index) => (
+            <div key={index} className='flex flex-wrap gap-3'>
+              <input value={specification.label || ''} onChange={event => setSpecification(index, 'label', event.target.value)}
+                className='px-3 py-2' placeholder='Specification name' />
+              <input value={specification.value || ''} onChange={event => setSpecification(index, 'value', event.target.value)}
+                className='px-3 py-2' placeholder='Verified value' />
+              <button type='button' onClick={() => setProduct(current => ({
+                ...current,
+                details: {
+                  ...current.details,
+                  specifications: current.details.specifications.filter((_, itemIndex) => itemIndex !== index)
+                }
+              }))} className='admin-button admin-button--ghost'>Remove</button>
+            </div>
+          ))}
+          <button type='button' onClick={() => setProduct(current => ({
+            ...current,
+            details: {
+              ...current.details,
+              specifications: [...(current.details.specifications || []), { label: '', value: '' }]
+            }
+          }))} className='admin-button admin-button--ghost w-fit'>Add specification</button>
+        </section>
+
+        <section className='admin-card grid gap-2'>
+          <h2 className='font-medium'>Product highlights</h2>
+          <label className='grid gap-1 sm:max-w-xs'>
+            <span className='text-sm font-medium'>Product badge</span>
+            <select value={highlightFromProduct(product)}
+              onChange={event => setProduct(current => applyHighlight(current, event.target.value))}
+              className='px-3 py-2'>
+              {HIGHLIGHT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          <p className='text-sm text-gray-600'>
+            Shown to customers on the product and in listings. Only choose a badge that is true for this product.
+          </p>
+          <p className='text-sm text-gray-600'>
+            <strong>Low Stock</strong> is added automatically when only a few pieces are left in the inventory above.
+            It cannot be switched on by hand, and customers never see the exact number.
+          </p>
+        </section>
+      </MoreDetails>
+
+      {uncheckedCount > 0 && (
+        <div className='check-bar' role='status'>
+          <span className='text-sm'>{uncheckedCount} highlighted {uncheckedCount === 1 ? 'detail needs' : 'details need'} your check before saving.</span>
+          <button type='button' onClick={() => setMarks({})} className='admin-button admin-button--ghost'>I have checked these</button>
+        </div>
+      )}
       <button disabled={saving} type='submit' className='admin-button admin-button--primary justify-self-start'>
         {saving ? 'Saving…' : editId ? 'Save changes' : 'Save product'}
       </button>

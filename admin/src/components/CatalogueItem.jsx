@@ -58,6 +58,8 @@ const CatalogueItem = ({ product, currency, busy, onStatus }) => {
         <Pill tone={STATUS_TONE[product.status] || 'slate'}>{statusLabel(product.status)}</Pill>
         <Link to={`/add?id=${product._id}`}
           className='admin-button admin-button--ghost min-h-[44px]'>Edit product</Link>
+        <Link to={`/add?copy=${product._id}`}
+          className='admin-button admin-button--ghost min-h-[44px]'>Copy</Link>
         {statusButtons(product.status).map(button => (
           <button key={button.action} type='button' disabled={busy}
             onClick={() => onStatus(product, button)}
