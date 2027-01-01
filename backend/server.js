@@ -22,7 +22,7 @@ import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
 import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
-import { applyAnnouncementUpdate } from './utils/announcementUpdate.js'
+import { applyHeroBannerUpdate } from './utils/heroBannerUpdate.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
 import { WEBHOOK_PATH, createGeneralApiLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
 
@@ -162,7 +162,7 @@ await connectDB()
 // before accepting traffic. A failure here stops startup rather than silently running without duplicate protection.
 await notificationEventModel.init()
 await connectCloudinary()
-if (await applyAnnouncementUpdate()) console.log('Top bar message updated')
+if (await applyHeroBannerUpdate()) console.log('Homepage banners updated')
 const reservationReaper = setInterval(() => {
     releaseExpiredRazorpayReservations().catch(error => {
         console.error('Razorpay reservation cleanup failed:', { name: error.name || 'Error' })

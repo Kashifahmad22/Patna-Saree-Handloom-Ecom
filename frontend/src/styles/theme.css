@@ -306,7 +306,7 @@ h1, h2, h3, .font-serif { font-family: var(--serif); font-weight: 600; letter-sp
   inset: -40px;
   background-position: center;
   background-size: cover;
-  filter: saturate(1.1);
+  filter: blur(12px) saturate(1.1);
   transform: scale(1.08);
 }
 .hero-carousel__backdrop::after {
