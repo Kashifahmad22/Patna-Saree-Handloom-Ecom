@@ -5,15 +5,23 @@ import {
     toPublicStorefrontSettings
 } from "../utils/storefrontSettings.js";
 import { isRazorpayConfigured } from "../utils/razorpayConfig.js";
+import { loadNextSale, loadSales, toPublicSale } from "../utils/sales.js";
 
 export const getPublicStorefrontSettings = async (req, res) => {
     try {
-        const settings = await storefrontSettingsModel.findOne({ key: "primary" }).lean();
+        const [settings, sales, next] = await Promise.all([
+            storefrontSettingsModel.findOne({ key: "primary" }).lean(),
+            loadSales(),
+            loadNextSale()
+        ]);
         return res.json({
             success: true,
-            settings: toPublicStorefrontSettings(settings || defaultStorefrontSettings, {
-                prepaidAvailable: isRazorpayConfigured()
-            })
+            settings: {
+                ...toPublicStorefrontSettings(settings || defaultStorefrontSettings, {
+                    prepaidAvailable: isRazorpayConfigured()
+                }),
+                ...toPublicSale(sales, next)
+            }
         });
     } catch (error) {
         console.error("Public storefront settings request failed:", {

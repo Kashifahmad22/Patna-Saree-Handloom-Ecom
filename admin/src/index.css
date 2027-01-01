@@ -372,3 +372,18 @@ form > section.grid{
 .more-details > summary:focus-visible { outline: 2px solid var(--a-brand); outline-offset: 2px; }
 .more-details__body { display: grid; min-width: 0; gap: 16px; margin-top: 16px; }
 .check-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #d99a2b; border-radius: 12px; background: #fffaf0; box-shadow: var(--a-shadow); }
+
+/* Run a sale */
+.sale-form { display: grid; gap: 16px; }
+.sale-form .admin-card__header { margin-bottom: 0; }
+.sale-form__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.sale-form__effect { padding: 12px 16px; border-radius: var(--a-radius); background: #f7f4f5; color: var(--a-ink); font-size: 14px; }
+.sale-form__warning { margin-top: 4px; color: #8a4b00; font-weight: 600; }
+.sale-form__error { color: var(--a-danger); font-size: 14px; font-weight: 600; }
+.sale-form__actions, .sale-list__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sale-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid #f4f0f2; }
+.sale-list li:first-child { border-top: 0; }
+.sale-list strong { color: var(--a-ink); overflow-wrap: anywhere; }
+.sale-list__meta { margin-top: 2px; color: var(--a-muted); font-size: 13px; }
+.admin-badge.sale-list__status--live { background: #c8102e; color: #fff; }
+.admin-badge.sale-list__status--ended { background: #f0ecee; color: #5d5359; }

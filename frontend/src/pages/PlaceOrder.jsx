@@ -38,7 +38,7 @@ Field.propTypes = {
 
 const PlaceOrder = () => {
     const {
-        navigate, backendUrl, token, cartItems, setCartItems, refreshCart, products, siteSettings
+        navigate, backendUrl, token, cartItems, setCartItems, refreshCart, products, siteSettings, refreshPrices
     } = useContext(ShopContext)
     const [submitting, setSubmitting] = useState(false)
     const prepaidAvailable = Boolean(siteSettings.checkout.prepaidAvailable)
@@ -83,6 +83,8 @@ const PlaceOrder = () => {
     const needsAdvance = paymentMethod === 'COD' && codNeedsAdvance
     const discountPercent = siteSettings.checkout.onlineDiscountPercent || 0
     const onlineSavingPaise = quote?.onlineDiscountPaise || 0
+    // Sent with the order so the server refuses it if a sale started or ended since this total was shown.
+    const expectedTotalPaise = quote ? quote.totalPaise - (paymentMethod === 'Razorpay' ? onlineSavingPaise : 0) : undefined
     const paysNow = paymentMethod === 'Razorpay' || needsAdvance
     useEffect(() => {
         if (!codAvailable && !pendingPaymentOrder) setPaymentMethodState('Razorpay')
@@ -278,7 +280,7 @@ const PlaceOrder = () => {
                 savePendingCheckout({ idempotencyKey: checkoutRequestKey.current })
                 const response = await axios.post(
                     `${backendUrl}/api/order/razorpay`,
-                    { items, address: formData, paymentMethod, idempotencyKey: checkoutRequestKey.current, whatsappOptIn },
+                    { items, address: formData, paymentMethod, idempotencyKey: checkoutRequestKey.current, whatsappOptIn, expectedTotalPaise },
                     { headers: { token } }
                 )
                 if (!response.data.success) throw new Error(response.data.message || 'Unable to prepare online payment.')
@@ -295,6 +297,7 @@ const PlaceOrder = () => {
                     items,
                     address: formData,
                     whatsappOptIn,
+                    expectedTotalPaise,
                     idempotencyKey: codCheckoutRequestKey.current ||
                         (codCheckoutRequestKey.current = crypto.randomUUID())
                 },
@@ -314,6 +317,7 @@ const PlaceOrder = () => {
                 checkoutRequestKey.current = null
                 clearPendingCheckout()
             }
+            if (error.response?.data?.code === 'PRICE_CHANGED') refreshPrices()
             toast.error(error.response?.data?.message || error.message || 'Unable to place order.')
         } finally {
             submitLock.current = false

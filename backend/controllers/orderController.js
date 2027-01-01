@@ -14,6 +14,7 @@ import {
 import { isValidIdempotencyKey } from "../utils/paymentSecurity.js";
 import { COD_TOO_SMALL_MESSAGE, codAdvanceTerms, onlineDiscountPaise, usesRazorpay } from "../utils/codAdvance.js";
 import { imagesForVariant } from "../utils/catalogueValidation.js";
+import { assertExpectedTotal, liveSale, loadSales, salePricePaise } from "../utils/sales.js";
 import {
     FULFILLMENT_STATUSES,
     PHYSICAL_FULFILMENT_STATUSES,
@@ -78,6 +79,7 @@ export const buildOrderItems = async (items, session) => {
         productId: { $in: productIds },
         active: true
     }).session(session);
+    const sale = liveSale(await loadSales(session));
     const productsById = new Map(products.map(product => [product._id.toString(), product]));
     const variantsById = new Map(variants.map(variant => [variant._id.toString(), variant]));
 
@@ -88,7 +90,8 @@ export const buildOrderItems = async (items, session) => {
         if (!product || !variant || variant.productId.toString() !== item.productId) {
             throw Object.assign(new Error("A cart item is no longer available."), { status: 409 });
         }
-        const unitPricePaise = variant.priceOverridePaise ?? product.pricePaise;
+        const regularPaise = variant.priceOverridePaise ?? product.pricePaise;
+        const unitPricePaise = salePricePaise(regularPaise, sale);
         if (!Number.isSafeInteger(unitPricePaise) || unitPricePaise < 0 ||
             !Number.isSafeInteger(unitPricePaise * item.quantity)) {
             throw Object.assign(new Error("A cart item has an invalid price."), { status: 400 });
@@ -101,6 +104,7 @@ export const buildOrderItems = async (items, session) => {
             image: imagesForVariant(product.images, variant.sku).map(image => image.url),
             quantity: item.quantity,
             unitPricePaise,
+            ...(unitPricePaise < regularPaise ? { regularUnitPricePaise: regularPaise, saleName: sale.name } : {}),
             hsnCode: product.declarations?.hsnCode || "",
             gstRatePercent: product.declarations?.gstRatePercent ?? undefined
         });
@@ -127,11 +131,13 @@ const quoteOrder = async (req, res) => {
     }
 
     try {
-        const [products, variants, settings] = await Promise.all([
+        const [products, variants, settings, sales] = await Promise.all([
             productModel.find({ _id: { $in: items.map(item => item.productId) }, status: "published" }),
             productVariantModel.find({ _id: { $in: items.map(item => item.variantId) }, active: true }),
-            storefrontSettingsModel.findOne({ key: "primary" })
+            storefrontSettingsModel.findOne({ key: "primary" }),
+            loadSales()
         ]);
+        const sale = liveSale(sales);
         const productsById = new Map(products.map(product => [product._id.toString(), product]));
         const variantsById = new Map(variants.map(variant => [variant._id.toString(), variant]));
 
@@ -141,7 +147,7 @@ const quoteOrder = async (req, res) => {
             if (!product || !variant || variant.productId.toString() !== String(productId)) {
                 return { productId, variantId, quantity, status: "unavailable" };
             }
-            const unitPricePaise = variant.priceOverridePaise ?? product.pricePaise;
+            const unitPricePaise = salePricePaise(variant.priceOverridePaise ?? product.pricePaise, sale);
             const available = Math.max(0, variant.stockOnHand - (variant.reserved || 0));
             const options = variant.options instanceof Map ? Object.fromEntries(variant.options) : { ...(variant.options || {}) };
             return {
@@ -239,6 +245,7 @@ const placeOrder = async (req, res) => {
             if (!Number.isSafeInteger(totalPaise)) {
                 throw Object.assign(new Error("Order total exceeds the supported amount."), { status: 400 });
             }
+            assertExpectedTotal(body.expectedTotalPaise, totalPaise);
             const terms = codAdvanceTerms(settings, totalPaise);
             if (!terms.codAvailable) throw statusError(COD_TOO_SMALL_MESSAGE, 409);
             if (terms.codAdvancePaise) {

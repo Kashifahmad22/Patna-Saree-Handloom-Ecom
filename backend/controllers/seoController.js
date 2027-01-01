@@ -3,6 +3,7 @@ import productVariantModel from "../models/productVariantModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import { defaultStorefrontSettings } from "../utils/storefrontSettings.js";
 import { getSiteUrl } from "../utils/siteUrl.js";
+import { liveSale, loadSales } from "../utils/sales.js";
 import {
     buildProductSeo,
     buildSitemapEntries,
@@ -52,6 +53,7 @@ const defaultDependencies = () => ({
         .sort({ updatedAt: -1, _id: 1 })
         .lean(),
     loadSettings: () => storefrontSettingsModel.findOne({ key: "primary" }).lean(),
+    loadSales: () => loadSales(),
     getSiteUrl: () => getSiteUrl()
 });
 
@@ -93,8 +95,8 @@ export const createSeoHandlers = (overrides = {}, { cache = createTtlCache() } =
                     body: renderUnavailableHtml({ siteUrl, brandName })
                 };
             } else {
-                const variants = await deps.findActiveVariants(product._id);
-                const seo = buildProductSeo(product, variants, { siteUrl, brandName });
+                const [variants, sales] = await Promise.all([deps.findActiveVariants(product._id), deps.loadSales()]);
+                const seo = buildProductSeo(product, variants, { siteUrl, brandName, sale: liveSale(sales) });
                 entry = {
                     status: 200,
                     type: "html",

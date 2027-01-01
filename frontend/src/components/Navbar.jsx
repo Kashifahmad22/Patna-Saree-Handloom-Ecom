@@ -6,6 +6,7 @@ import { ShopContext } from '../context/ShopContext'
 import { storefrontNavigation } from '../config/productCategories'
 import { useWishlist } from '../utils/wishlist'
 import AnnouncementBar from './AnnouncementBar'
+import SaleBar from './SaleBar'
 import Icon from './Icons'
 import BrandMark from './BrandMark'
 
@@ -101,7 +102,9 @@ const Navbar = () => {
 
   return (
     <header className='site-header'>
-      <AnnouncementBar announcement={siteSettings.announcement} pending={!siteSettingsLoaded && !siteSettingsError} />
+      {siteSettings.sale
+        ? <SaleBar />
+        : <AnnouncementBar announcement={siteSettings.announcement} pending={!siteSettingsLoaded && !siteSettingsError} />}
       <div className='header-main'>
         <button type='button' ref={menuButtonRef} onClick={() => setMenuOpen(true)} aria-label='Open menu'
           aria-haspopup='dialog' aria-expanded={menuOpen} className='header-icon-button header-menu-button'>

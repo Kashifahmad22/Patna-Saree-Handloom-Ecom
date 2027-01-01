@@ -133,7 +133,7 @@ const OrderCard = ({ order, token, onChanged }) => {
           <h3>Items</h3>
           <ul>
             {order.items.map((item, index) => (
-              <li key={`${item.variantId}-${index}`}>{item.name} × {item.quantity}<small>{item.sku || item.size}</small></li>
+              <li key={`${item.variantId}-${index}`}>{item.name} × {item.quantity}<small>{[item.sku || item.size, item.saleName].filter(Boolean).join(' · ')}</small></li>
             ))}
           </ul>
         </section>

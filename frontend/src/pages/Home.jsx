@@ -7,6 +7,7 @@ import OccasionGrid from '../components/OccasionGrid'
 import OptimizedImage from '../components/OptimizedImage'
 import ProductRail, { ScrollRail, SectionHeading } from '../components/ProductRail'
 import ReviewsStrip from '../components/ReviewsStrip'
+import SaleBanner from '../components/SaleBanner'
 import ShopByPrice from '../components/ShopByPrice'
 import Tile from '../components/Tile'
 import TrustStrip from '../components/TrustStrip'
@@ -52,6 +53,8 @@ const Home = () => {
   return (
     <main className='home-page'>
       <Hero slides={siteSettings.heroSlides} products={products} brand={siteSettings.brand} />
+
+      <SaleBanner />
 
       {(categories.length > 0 || fabrics.length > 0) && (
         <section className='shop-section shop-section--categories' aria-labelledby='home-categories-heading'>

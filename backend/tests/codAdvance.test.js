@@ -5,6 +5,7 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
 import productVariantModel from "../models/productVariantModel.js";
+import saleModel from "../models/saleModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import notificationEventModel from "../models/notificationEventModel.js";
 import { placeOrder, quoteOrder } from "../controllers/orderController.js";
@@ -76,12 +77,14 @@ let created;
 let staged;
 let stockUpdates;
 let settings;
+let sales;
 let gatewayOrders;
 
 beforeEach(() => {
     savedEnv = Object.fromEntries(Object.keys(RAZORPAY_ENV).map(key => [key, process.env[key]]));
     Object.assign(process.env, RAZORPAY_ENV);
     created = []; staged = []; stockUpdates = []; gatewayOrders = [];
+    sales = [];
     settings = structuredClone(defaultStorefrontSettings);
     order = makeOrder();
     mock.method(console, "error", () => {});
@@ -99,6 +102,7 @@ beforeEach(() => {
     mock.method(productVariantModel, "exists", () => query(true));
     mock.method(productVariantModel, "updateOne", async (filter, update) => { stockUpdates.push(update.$inc); return { modifiedCount: 1 }; });
     mock.method(storefrontSettingsModel, "findOne", () => query(settings));
+    mock.method(saleModel, "find", () => ({ session() { return this; }, lean: async () => sales }));
     mock.method(notificationEventModel, "updateOne", async (filter, update) => { staged.push(update.$setOnInsert); return { upsertedCount: 1 }; });
     mock.method(notificationEventModel, "find", () => ({ sort() { return this; }, limit() { return this; }, lean: async () => [] }));
     mock.method(razorpayGateway, "client", () => ({
@@ -247,6 +251,36 @@ test("an advance checkout reserves stock and charges only the advance, whatever 
     assert.equal(created[0].totalPaise, TOTAL);
     assert.deepEqual(stockUpdates, [{ reserved: 1 }]);
     assert.equal(staged.length, 0, "nothing is confirmed to the customer before the advance is paid");
+});
+
+test("the quote, a cash order and an online order all use the sale price, and the other offers work on top of it", async () => {
+    sales = [{ name: "Winter Sale", discountType: "percent", discountValue: 20, startsAt: new Date(Date.now() - 1000), endsAt: new Date(Date.now() + 60000) }];
+    const quote = response();
+    await quoteOrder(checkout(), quote);
+    assert.equal(quote.body.subtotalPaise, 200000);
+    assert.equal(quote.body.onlineDiscountPaise, 10000);
+    const online = response();
+    await createRazorpayOrder(checkout({ expectedTotalPaise: quote.body.totalPaise - 10000 }), online);
+    assert.equal(online.statusCode, 201);
+    assert.equal(gatewayOrders[0].amount, quote.body.totalPaise - 10000);
+    const cash = response();
+    await createRazorpayOrder(checkout({ paymentMethod: "COD", expectedTotalPaise: quote.body.totalPaise }), cash);
+    assert.equal(gatewayOrders[1].amount, quote.body.codAdvancePaise);
+    assert.equal(created[1].items[0].saleName, "Winter Sale");
+});
+
+test("when a sale ends during checkout, the old total is refused before any stock is held", async () => {
+    for (const [pay, method] of [[createRazorpayOrder, "COD"], [createRazorpayOrder, "Razorpay"]]) {
+        const res = response();
+        await pay(checkout({ paymentMethod: method, expectedTotalPaise: 200000 }), res);
+        assert.equal(res.statusCode, 409);
+        assert.equal(res.body.code, "PRICE_CHANGED");
+    }
+    settings.codAdvancePercent = 0;
+    const res = response();
+    await placeOrder(checkout({ expectedTotalPaise: 200000 }), res);
+    assert.equal(res.body.code, "PRICE_CHANGED");
+    assert.equal(created.length, 0);
 });
 
 test("paying the whole order online takes no advance", async () => {

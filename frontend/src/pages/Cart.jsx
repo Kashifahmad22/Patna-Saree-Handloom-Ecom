@@ -76,7 +76,13 @@ const Cart = () => {
                   <div className='cart-line__details'>
                     <h2>{product?.name || 'Product no longer available'}</h2>
                     {optionLabel && <p className='cart-line__variant'>{optionLabel}</p>}
-                    {variant && <p className='cart-line__price'>{formatRupees(variant.price)}</p>}
+                    {variant && (
+                      <p className='cart-line__price'>
+                        {variant.regularPrice
+                          ? <><span className='cart-line__sale'>{formatRupees(variant.price)}</span>{variant.priorPrice > variant.price && <> <s>{formatRupees(variant.priorPrice)}</s></>}</>
+                          : formatRupees(variant.price)}
+                      </p>
+                    )}
                     {!available && <p className='cart-line__stock cart-line__stock--unavailable' role='alert'>
                       Currently unavailable. Remove this item to continue.
                     </p>}

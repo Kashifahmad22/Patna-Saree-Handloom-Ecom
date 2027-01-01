@@ -5,6 +5,7 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
 import productVariantModel from "../models/productVariantModel.js";
+import saleModel from "../models/saleModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import notificationEventModel from "../models/notificationEventModel.js";
 import { placeOrder } from "../controllers/orderController.js";
@@ -73,6 +74,7 @@ beforeEach(() => {
     }]));
     mock.method(productVariantModel, "updateOne", async () => { stockWrites += 1; return { modifiedCount: 1 }; });
     mock.method(storefrontSettingsModel, "findOne", () => query(null));
+    mock.method(saleModel, "find", () => ({ session() { return this; }, lean: async () => [] }));
     mock.method(notificationEventModel, "updateOne", async (filter, update) => {
         if (outboxFails) throw new Error("mongo write failed");
         if (staged.some(item => item.dedupeKey === filter.dedupeKey)) return { upsertedCount: 0 };

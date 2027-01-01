@@ -8,6 +8,9 @@ const orderItemSchema = new mongoose.Schema({
     image: { type: [String], default: [] },
     quantity: { type: Number, min: 1, validate: Number.isSafeInteger },
     unitPricePaise: { type: Number, min: 0, validate: Number.isSafeInteger },
+    // Kept when a sale was on: the normal price and the sale that reduced it.
+    regularUnitPricePaise: { type: Number },
+    saleName: { type: String },
     price: { type: Number },
     size: { type: String },
     hsnCode: { type: String },

@@ -17,6 +17,18 @@ A product can be saved as a draft at any time. To publish it, the law also needs
 
 **Price cuts:** to show "% off", publish the product at its normal price first and lower the price later. The website then crosses out the lowest price of the 30 days before the cut, for 30 days. The MRP is shown on the product page but is never used for "% off". You cannot type in an old price.
 
+## Running a sale
+
+Open **Run a sale**. Give it a name (for example *Christmas Sale*), choose a percentage or a flat rupee amount, and set when it ends. Start it now or schedule it for later.
+
+- The discount comes off the normal selling price of **every** product. You do not change any product. When the time is up, all prices go back by themselves.
+- The website shows the sale name in a red bar on every page (it replaces the scrolling message) and on the home page, and a countdown on each product.
+- The 5% online discount and the 30% cash advance still apply, worked out on the sale price.
+- A live sale cannot be edited, because customers were shown its price and end time. You can **End now**. A scheduled sale can be edited or deleted. **Use again** copies an old sale.
+- Only one sale can run at a time, for up to 30 days.
+- **Publish products before the sale starts.** By law, the crossed-out price must be the lowest price of the 30 days before the sale. A product first published during a sale shows only its sale price. If you run two sales within 30 days, the second one compares with the first one's price, so it crosses out less or nothing.
+- Do not restart the same sale again and again so that it never really ends. That is false urgency, which the law forbids.
+
 ## Online discount and cash advance
 
 Both are in **Storefront settings → Online discount and cash advance**. They start at 5% and 30%; enter 0 to turn one off. A change applies to new orders only.

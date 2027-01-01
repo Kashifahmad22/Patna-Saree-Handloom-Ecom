@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types'
 
-const ProductPrice = ({ price, priorPrice, compact = false, from = false }) => {
+const ProductPrice = ({ price, priorPrice, compact = false, from = false, onSale = false }) => {
   const hasDiscount = !from && Number.isFinite(price) && Number.isFinite(priorPrice) && priorPrice > price
   // `priorPrice` is the lowest price of the 30 days before the reduction, never the MRP.
   // Whole percent, matching the card badge, so one product never shows two different discounts.
@@ -9,7 +9,7 @@ const ProductPrice = ({ price, priorPrice, compact = false, from = false }) => {
   if (!Number.isFinite(price)) return <p className='text-sm text-stone-600'>Price unavailable</p>
 
   return (
-    <div className={`product-price ${compact ? 'product-price--compact' : ''} flex flex-wrap items-baseline gap-x-2 gap-y-1`}>
+    <div className={`product-price ${compact ? 'product-price--compact' : ''} ${onSale ? 'product-price--sale' : ''} flex flex-wrap items-baseline gap-x-2 gap-y-1`}>
       <span className={`product-price__now ${compact ? 'text-base' : 'text-2xl'} font-semibold text-rose-950`}>
         {from && <span className='product-price__from'>From </span>}₹{price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
       </span>
@@ -29,7 +29,8 @@ ProductPrice.propTypes = {
   price: PropTypes.number,
   priorPrice: PropTypes.number,
   compact: PropTypes.bool,
-  from: PropTypes.bool
+  from: PropTypes.bool,
+  onSale: PropTypes.bool
 }
 
 export default ProductPrice

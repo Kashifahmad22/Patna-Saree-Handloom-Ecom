@@ -35,6 +35,8 @@ const ShopContextProvider = (props) => {
     const [siteSettings, setSiteSettings] = useState(defaultSiteSettings);
     const [siteSettingsError, setSiteSettingsError] = useState('');
     const [siteSettingsLoaded, setSiteSettingsLoaded] = useState(false);
+    // Goes up whenever a sale starts or ends, so open pages load the new prices.
+    const [pricesVersion, setPricesVersion] = useState(0);
     const guestCartRef = useRef(loadGuestCart());
     const productsRef = useRef([]);
     const navigate = useNavigate();
@@ -218,7 +220,11 @@ const ShopContextProvider = (props) => {
             if (!response.data.success || !response.data.settings) {
                 throw new Error(response.data.message || 'Unable to load storefront information.');
             }
-            setSiteSettings(tidySiteSettings({ ...defaultSiteSettings, ...response.data.settings }));
+            const { serverTime } = response.data.settings
+            setSiteSettings({
+                ...tidySiteSettings({ ...defaultSiteSettings, ...response.data.settings }),
+                clockOffset: Number.isFinite(serverTime) ? serverTime - Date.now() : 0
+            });
             setSiteSettingsLoaded(true);
         } catch (error) {
             setSiteSettingsError(error.response?.data?.message || error.message ||
@@ -324,6 +330,22 @@ const ShopContextProvider = (props) => {
         getSiteSettings()
     }, [getSiteSettings])
 
+    const refreshPrices = useCallback(async () => {
+        await Promise.all([getSiteSettings(), getProductsData()])
+        setPricesVersion(version => version + 1)
+    }, [getSiteSettings, getProductsData])
+
+    // Prices change on the server at this moment. The random wait keeps every open page from asking in the same second.
+    useEffect(() => {
+        const changesAt = siteSettings.saleChangesAt ? new Date(siteSettings.saleChangesAt).getTime() : NaN
+        if (!Number.isFinite(changesAt)) return undefined
+        const wait = Math.max(0, changesAt - Date.now() - (siteSettings.clockOffset || 0)) + 1000 + Math.random() * 2000
+        // setTimeout cannot hold more than 24 days; by then the visitor has reloaded.
+        if (wait > 2 ** 31 - 1) return undefined
+        const timer = window.setTimeout(refreshPrices, wait)
+        return () => window.clearTimeout(timer)
+    }, [siteSettings.saleChangesAt, siteSettings.clockOffset, refreshPrices])
+
     useEffect(() => {
         productsRef.current = products
     }, [products])
@@ -350,6 +372,7 @@ const ShopContextProvider = (props) => {
     const value = {
         products, productsLoading, productsError, getProductById, currency,
         refreshProducts: getProductsData,
+        refreshPrices, pricesVersion,
         getCartAmountPaise, getShippingAmount,
         siteSettings, siteSettingsError, siteSettingsLoaded,
         search, setSearch, showSearch, setShowSearch,

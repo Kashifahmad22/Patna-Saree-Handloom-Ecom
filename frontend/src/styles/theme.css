@@ -1883,3 +1883,56 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .order-request .notice--error { margin: 4px 0; }
 .review-card__top { flex-wrap: wrap; }
 .complaint-sent { scroll-margin-top: 200px; outline: none; }
+
+/* ---------- Store-wide sale ---------- */
+:root { --sale: #c8102e; --sale-soft: #fdecee; }
+.product-price--sale .product-price__now, .cart-line__sale { color: var(--sale) !important; font-weight: 700; }
+.cart-line__price s { color: #776c73; font-weight: 400; }
+.product-card__badge--sale { background: var(--sale); }
+
+.sale-bar { background: linear-gradient(90deg, #8d0b20 0%, var(--sale) 50%, #8d0b20 100%); color: #fff; }
+.sale-bar__link { display: flex; min-height: 33px; align-items: center; justify-content: center; gap: 4px 14px; padding: 0 var(--gutter); font-size: 13px; line-height: 1.3; text-decoration: none; }
+.sale-bar__name { display: inline-flex; min-width: 0; align-items: center; gap: 6px; font-weight: 700; }
+.sale-bar__name svg { flex-shrink: 0; color: #ffe08a; }
+.sale-bar strong, .sale-price__ends strong, .sale-banner__clock { font-variant-numeric: tabular-nums; }
+.sale-bar__link:hover .sale-bar__name { text-decoration: underline; text-underline-offset: 3px; }
+.sale-bar__link:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+
+.product-price-block--sale { padding: 0; border: 0; }
+.product-price-block--sale > .product-price-block__note { margin-top: 8px; }
+.sale-price { overflow: hidden; border: 1px solid #f3c9cf; border-radius: var(--radius); background: #fff; }
+.sale-price p { margin: 0; }
+.sale-price__body { display: grid; gap: 8px; padding: 16px; }
+.sale-price__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.sale-price__row--small { font-size: 14px; }
+.sale-price__amount { display: flex; align-items: baseline; gap: 10px; }
+.sale-price__now { color: var(--sale); font-size: 32px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+.sale-price__amount s { color: var(--ink); font-size: 18px; text-decoration-color: var(--sale); }
+.sale-price__offer { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; background: var(--sale); color: #fff; font-size: 13px; font-weight: 700; }
+.sale-price__mrp, .sale-price__note { color: var(--muted); }
+.sale-price__note { font-size: 12px; }
+.sale-price__save { color: #12724a; font-weight: 600; }
+.sale-price__ends { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #f3c9cf; background: var(--sale-soft); color: #7d0f21; font-size: 14px; }
+
+.sale-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 24px 40px; margin: 24px 0 0; padding: 24px 32px; border-radius: var(--radius); background: linear-gradient(110deg, #8d0b20, var(--sale)); color: #fff; }
+.sale-banner h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; overflow-wrap: anywhere; }
+.sale-banner p { margin: 8px 0 0; font-size: 15px; }
+.sale-banner__clock { display: flex; gap: 8px; margin: 0; }
+.sale-banner__clock div { min-width: 60px; padding: 8px 6px; border-radius: var(--radius-sm); background: #fff; color: var(--ink); text-align: center; }
+.sale-banner__clock dd { margin: 0; color: var(--sale); font-size: 24px; font-weight: 700; line-height: 1.1; }
+.sale-banner__clock dt { color: var(--muted); font-size: 11px; }
+.sale-banner__cta { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 0 24px; border-radius: 999px; background: #fff; color: #8d0b20; font-weight: 700; text-decoration: none; }
+.sale-banner__cta:hover { background: var(--sale-soft); }
+.sale-banner__cta:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+
+@media (max-width: 1023px) {
+  .sale-banner { grid-template-columns: minmax(0, 1fr) auto; }
+  .sale-banner__copy { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .sale-bar__link { min-height: 44px; flex-direction: column; gap: 0; font-size: 12px; }
+  .sale-bar__name { max-width: 100%; font-size: 13px; }
+  .sale-bar__name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sale-banner { grid-template-columns: 1fr; gap: 16px; margin-top: 16px; padding: 20px 16px; text-align: center; }
+  .sale-banner__clock { justify-content: center; }
+}

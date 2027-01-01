@@ -6,6 +6,7 @@ import productVariantModel from "../models/productVariantModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import razorpayWebhookEventModel from "../models/razorpayWebhookEventModel.js";
 import { buildOrderItems } from "./orderController.js";
+import { assertExpectedTotal } from "../utils/sales.js";
 import {
     COD_TOO_SMALL_MESSAGE,
     RAZORPAY_ORDER_FILTER,
@@ -366,6 +367,7 @@ export const createRazorpayOrder = async (req, res) => {
             if (!Number.isSafeInteger(totalPaise) || totalPaise < 100) {
                 throw apiError("Order total is below the supported payment amount.", 400);
             }
+            assertExpectedTotal(body.expectedTotalPaise, totalPaise);
             const advance = withAdvance ? codAdvanceTerms(settings, totalPaise) : null;
             if (advance && !advance.codAvailable) throw apiError(COD_TOO_SMALL_MESSAGE, 409);
             if (advance && !advance.codAdvancePaise) {
