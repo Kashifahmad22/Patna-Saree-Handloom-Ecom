@@ -38,7 +38,7 @@ Field.propTypes = {
 
 const PlaceOrder = () => {
     const {
-        navigate, backendUrl, token, cartItems, setCartItems, refreshCart, products, siteSettings, refreshPrices
+        navigate, backendUrl, token, cartItems, setCartItems, refreshCart, products, siteSettings, refreshPrices, couponCode, applyCoupon
     } = useContext(ShopContext)
     const [submitting, setSubmitting] = useState(false)
     const prepaidAvailable = Boolean(siteSettings.checkout.prepaidAvailable)
@@ -67,6 +67,16 @@ const PlaceOrder = () => {
     const checkoutRequestKey = useRef(null)
     const codCheckoutRequestKey = useRef(null)
     const submitLock = useRef(false)
+    // Like the payment method, a coupon belongs to one request key: a new choice never brings back the earlier order.
+    const keyCoupon = useRef(couponCode)
+    useEffect(() => {
+        if (keyCoupon.current === couponCode) return
+        keyCoupon.current = couponCode
+        if (pendingPaymentOrder) return
+        checkoutRequestKey.current = null
+        codCheckoutRequestKey.current = null
+        clearPendingCheckout()
+    }, [couponCode, pendingPaymentOrder])
     const [summaryState, setSummaryState] = useState('loading')
     // The live quote decides what is due now and what paying online saves.
     const codAvailable = quote?.codAvailable !== false
@@ -85,6 +95,8 @@ const PlaceOrder = () => {
     const onlineSavingPaise = quote?.onlineDiscountPaise || 0
     // Sent with the order so the server refuses it if a sale started or ended since this total was shown.
     const expectedTotalPaise = quote ? quote.totalPaise - (paymentMethod === 'Razorpay' ? onlineSavingPaise : 0) : undefined
+    // Without a live quote the chosen code is sent and the server decides.
+    const usedCoupon = (quote ? quote.coupon?.code : couponCode) || undefined
     const paysNow = paymentMethod === 'Razorpay' || needsAdvance
     useEffect(() => {
         if (!codAvailable && !pendingPaymentOrder) setPaymentMethodState('Razorpay')
@@ -186,6 +198,7 @@ const PlaceOrder = () => {
                             { headers: { token } }
                         )
                         if (isPaymentConfirmed(response.data)) {
+                            applyCoupon?.('')
                             await syncCart()
                             setPendingPaymentOrder(null)
                             checkoutRequestKey.current = null
@@ -280,7 +293,7 @@ const PlaceOrder = () => {
                 savePendingCheckout({ idempotencyKey: checkoutRequestKey.current })
                 const response = await axios.post(
                     `${backendUrl}/api/order/razorpay`,
-                    { items, address: formData, paymentMethod, idempotencyKey: checkoutRequestKey.current, whatsappOptIn, expectedTotalPaise },
+                    { items, address: formData, paymentMethod, idempotencyKey: checkoutRequestKey.current, whatsappOptIn, expectedTotalPaise, couponCode: usedCoupon },
                     { headers: { token } }
                 )
                 if (!response.data.success) throw new Error(response.data.message || 'Unable to prepare online payment.')
@@ -298,6 +311,7 @@ const PlaceOrder = () => {
                     address: formData,
                     whatsappOptIn,
                     expectedTotalPaise,
+                    couponCode: usedCoupon,
                     idempotencyKey: codCheckoutRequestKey.current ||
                         (codCheckoutRequestKey.current = crypto.randomUUID())
                 },
@@ -307,6 +321,7 @@ const PlaceOrder = () => {
                 throw new Error(response.data.message || 'We could not confirm your order. Please check your orders before trying again.')
             }
             const placedOrder = response.data.order
+            applyCoupon?.('')
             await syncCart()
             codCheckoutRequestKey.current = null
             toast.success('Order placed. Payment is due on delivery.')
@@ -317,7 +332,7 @@ const PlaceOrder = () => {
                 checkoutRequestKey.current = null
                 clearPendingCheckout()
             }
-            if (error.response?.data?.code === 'PRICE_CHANGED') refreshPrices()
+            if (['PRICE_CHANGED', 'COUPON_UNAVAILABLE'].includes(error.response?.data?.code)) refreshPrices()
             toast.error(error.response?.data?.message || error.message || 'Unable to place order.')
         } finally {
             submitLock.current = false
@@ -370,7 +385,7 @@ const PlaceOrder = () => {
 
             <aside className='checkout-summary'>
                 <h2 className='checkout-heading'>Order summary</h2>
-                <CheckoutSummary onStatusChange={setSummaryState} onQuote={setQuote} paysOnline={paymentMethod === 'Razorpay'} />
+                <CheckoutSummary onStatusChange={setSummaryState} onQuote={setQuote} paysOnline={paymentMethod === 'Razorpay'} locked={Boolean(pendingPaymentOrder)} />
                 <fieldset className='mt-8'>
                     <legend className='checkout-heading'>Payment method</legend>
                     {prepaidAvailable && (

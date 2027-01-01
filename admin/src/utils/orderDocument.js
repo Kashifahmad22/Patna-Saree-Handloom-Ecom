@@ -52,6 +52,7 @@ export const buildOrderDocument = (order, settings) => {
   const totals = []
   if (Number.isSafeInteger(order.subtotalPaise)) totals.push(['Subtotal', formatPaise(order.subtotalPaise)])
   if (Number.isSafeInteger(order.shippingPaise)) totals.push(['Shipping', order.shippingPaise ? formatPaise(order.shippingPaise) : 'Free'])
+  if (order.couponDiscountPaise > 0) totals.push([`Coupon ${order.couponCode}`, `-${formatPaise(order.couponDiscountPaise)}`])
   if (order.onlineDiscountPaise > 0) totals.push(['Online payment discount', `-${formatPaise(order.onlineDiscountPaise)}`])
   totals.push(['Total', formatPaise(totalPaise)])
   if (isAdvancePaid(order)) totals.push(['Advance paid online', formatPaise(order.codAdvancePaise)])

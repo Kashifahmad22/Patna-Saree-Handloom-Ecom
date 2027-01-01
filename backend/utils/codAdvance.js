@@ -9,7 +9,7 @@ import { isRazorpayConfigured } from "./razorpayConfig.js";
 export const DEFAULT_COD_ADVANCE_PERCENT = 30;
 export const DEFAULT_ONLINE_DISCOUNT_PERCENT = 5;
 
-// Taken off the items, not shipping, when the whole order is paid online. A cash order never gets it.
+// Taken off the items after any coupon, not off shipping, when the whole order is paid online. A cash order never gets it.
 export const onlineDiscountPaise = (settings, subtotalPaise) => isRazorpayConfigured()
     ? Math.round(subtotalPaise * (settings?.onlineDiscountPercent ?? DEFAULT_ONLINE_DISCOUNT_PERCENT) / 100)
     : 0;

@@ -10,7 +10,7 @@ const MoreDetails = ({ unchecked, children }) => {
       <summary className='admin-card'>
         <span className='font-medium'>More details (optional)</span>
         <span className='text-sm text-gray-600'>
-          {unchecked > 0 ? `${unchecked} to check` : 'Saree details, collections, specifications and badge'}
+          {unchecked > 0 ? `${unchecked} to check` : 'Saree details, collections, specifications and badges'}
         </span>
       </summary>
       <div className='more-details__body'>{children}</div>

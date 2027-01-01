@@ -47,5 +47,5 @@ test('customer-facing pages never render an exact stock count', () => {
   assert.doesNotMatch(product, /availableQuantity/)
   assert.doesNotMatch(product, /\$\{remaining\}/)
   assert.doesNotMatch(cart, /Only \{maxQuantity\}|Reduce to \{maxQuantity\}/)
-  assert.match(product, /'In stock'/)
+  assert.doesNotMatch(product, /In stock/)
 })

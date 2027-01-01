@@ -5,6 +5,7 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
 import productVariantModel from "../models/productVariantModel.js";
+import couponModel from "../models/couponModel.js";
 import saleModel from "../models/saleModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import notificationEventModel from "../models/notificationEventModel.js";
@@ -524,4 +525,62 @@ test("a request key made for one payment choice never brings back the other amou
     assert.equal(other.statusCode, 409);
     assert.match(other.body.message, /start a new checkout/, "the storefront resets its key on this wording");
     assert.equal(created.length, 1);
+});
+
+// Coupons
+const withCoupon = (extra, used = {}) => {
+    const coupon = {
+        _id: "665f1c2e8f1b2c00ccccccc1", code: "WELCOME10", active: true, discountType: "percent", discountValue: 10, maxDiscountPaise: null,
+        minOrderPaise: 0, startsAt: new Date(0), endsAt: null, usageLimit: 100, perCustomerLimit: 1, firstOrderOnly: false, allowWithSale: true, ...extra
+    };
+    const claims = [];
+    const find = filter => ({ lean: async () => filter.code === coupon.code ? coupon : null });
+    mock.method(couponModel, "findOne", find);
+    mock.method(couponModel, "findOneAndUpdate", (filter, update, options) => { claims.push(options); return find(filter); });
+    mock.method(orderModel, "countDocuments", filter => query((filter.$or ? used.total : used.own) || 0));
+    return claims;
+};
+
+test("a coupon comes off first, then the online discount, and the order remembers both", async () => {
+    withCoupon();
+    const res = Object.assign(response(), { locals: {} });
+    await quoteOrder(checkout({ couponCode: "welcome10" }), res);
+    assert.deepEqual(res.body.coupon, { code: "WELCOME10", discountPaise: 25000 });
+    assert.equal(res.body.totalPaise, 230000);
+    assert.equal(res.body.onlineDiscountPaise, 11250);
+    assert.equal(res.body.codAdvancePaise, 69000);
+    const paid = response();
+    await createRazorpayOrder(checkout({ couponCode: "welcome10", expectedTotalPaise: 218750 }), paid);
+    assert.equal(paid.statusCode, 201);
+    assert.equal(gatewayOrders[0].amount, 218750);
+    assert.deepEqual([created[0].couponCode, created[0].couponDiscountPaise, created[0].onlineDiscountPaise], ["WELCOME10", 25000, 11250]);
+    assert.equal(serializeCustomerOrder(created[0]).couponDiscountPaise, 25000);
+    assert.match(buildEmail("order_placed", created[0], {}).text, /Coupon WELCOME10/);
+});
+
+test("a cash advance is worked out after the coupon", async () => {
+    withCoupon();
+    await createRazorpayOrder(checkout({ paymentMethod: "COD", couponCode: "WELCOME10" }), response());
+    assert.equal(created[0].totalPaise, 230000);
+    assert.equal(created[0].codAdvancePaise, 69000);
+});
+
+test("a used or unknown coupon keeps the normal price in the quote and never places an order", async () => {
+    for (const [code, used, reason] of [["WELCOME10", { own: 1 }, /already used/], ["WELCOME10", { total: 100 }, /fully used/], ["NOPE", {}, /not valid/], [{ $gt: "" }, {}, /not valid/]]) {
+        const claims = withCoupon({}, used);
+        const res = Object.assign(response(), { locals: {} });
+        await quoteOrder(checkout({ couponCode: code }), res);
+        assert.match(res.body.couponMessage, reason);
+        assert.deepEqual([res.body.coupon, res.body.totalPaise, res.locals.couponRefused], [null, TOTAL, true]);
+        const order = response();
+        await createRazorpayOrder(checkout({ couponCode: code }), order);
+        assert.equal(order.statusCode, 409);
+        assert.equal(order.body.code, "COUPON_UNAVAILABLE");
+        settings.codAdvancePercent = 0;
+        const cash = response();
+        await placeOrder(checkout({ couponCode: code }), cash);
+        assert.equal(cash.body.code, "COUPON_UNAVAILABLE");
+        assert.ok(claims.every(options => options.session), "the claim is part of the order's transaction");
+    }
+    assert.equal(created.length, 0);
 });

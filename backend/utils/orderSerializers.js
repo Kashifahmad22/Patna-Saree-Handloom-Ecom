@@ -68,6 +68,8 @@ export const serializeCustomerOrder = order => {
         subtotalPaise: data.subtotalPaise,
         shippingPaise: data.shippingPaise,
         onlineDiscountPaise: data.onlineDiscountPaise || 0,
+        couponCode: data.couponCode || "",
+        couponDiscountPaise: data.couponDiscountPaise || 0,
         totalPaise: data.totalPaise,
         // GST included in the total; null on orders placed before products carried a rate.
         taxPaise: orderTax(data.items, data.totalPaise)?.taxPaise ?? null,

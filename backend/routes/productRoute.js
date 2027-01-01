@@ -13,6 +13,7 @@ import {
 } from "../controllers/productController.js";
 import { autofillProduct, formSuggestions } from "../controllers/productAssistController.js";
 import upload, { autofillUpload } from "../middleware/multer.js";
+import { productLive } from "../controllers/liveBadgeController.js";
 import { createAutofillLimiter } from "../middleware/rateLimiters.js";
 import adminAuth from "../middleware/adminAuth.js";
 
@@ -25,6 +26,7 @@ productRouter.get("/admin/categories", adminAuth, listAdminCategories);
 productRouter.get("/admin/form-suggestions", adminAuth, formSuggestions);
 productRouter.get("/admin/:productId", adminAuth, adminSingleProduct);
 productRouter.get("/:productId", singleProduct);
+productRouter.post("/:productId/live", productLive);
 productRouter.post("/add", adminAuth, upload.array("images", 12), addProduct);
 productRouter.post("/autofill", adminAuth, createAutofillLimiter(), autofillUpload.array("images", 15), autofillProduct);
 productRouter.put("/:productId", adminAuth, upload.array("images", 12), updateProduct);

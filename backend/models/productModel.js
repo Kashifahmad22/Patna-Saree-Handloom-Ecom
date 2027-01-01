@@ -68,6 +68,9 @@ const productSchema = new mongoose.Schema({
         default: () => ({ count: 0, average: 0, distribution: [0, 0, 0, 0, 0] })
     },
     fastSelling: { type: Boolean, default: false },
+    // Real numbers on the product page, switched on by the admin (see utils/liveBadges.js).
+    showViewing: { type: Boolean, default: false },
+    boughtWindow: { type: String, enum: ["", "24h", "7d", "30d"], default: "" },
     seo: {
         title: { type: String, trim: true, maxlength: 180 },
         description: { type: String, trim: true, maxlength: 320 }

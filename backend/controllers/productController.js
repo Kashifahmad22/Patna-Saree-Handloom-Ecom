@@ -21,6 +21,7 @@ import {
 } from "../utils/catalogueValidation.js";
 import { parseCatalogueQuery } from "../utils/catalogueQuery.js";
 import { liveSale, loadSales, salePriceExpression } from "../utils/sales.js";
+import { liveBadgeFields } from "../utils/liveBadges.js";
 import { resolveBadgeFlags, availableUnits, stockState, startingPricePaise } from "../utils/merchandising.js";
 import {
     buildAdminPricePipeline,
@@ -165,6 +166,7 @@ const addProduct = async (req, res) => {
                     declarations: payload.declarations,
                     status: payload.status === "published" ? "published" : "draft",
                     ...resolveBadgeFlags(payload),
+                    ...liveBadgeFields(payload),
                     seo: payload.seo || {}
                 }], { session });
                 await attachVariants(product, payload.variants, session);

@@ -23,9 +23,11 @@ import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
 import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
+import { publishDemoProducts } from './utils/publishDemoProducts.js'
 import { applyComplianceUpdate } from './utils/complianceUpdate.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
-import { WEBHOOK_PATH, createGeneralApiLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
+import couponRouter from './routes/couponRoute.js'
+import { WEBHOOK_PATH, createGeneralApiLimiter, createLiveBadgeLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
 
 // App Config
 const app = express()
@@ -103,6 +105,7 @@ app.use(WEBHOOK_PATH, createWebhookLimiter(), express.raw({
 }))
 app.use(express.json({ limit: '100kb' }))
 app.use('/api', createGeneralApiLimiter())
+app.use('/api/product', createLiveBadgeLimiter())
 
 app.get('/health', (req, res) => {
     const databaseReady = mongoose.connection.readyState === 1
@@ -117,6 +120,7 @@ app.use('/api/user',userRouter)
 app.use('/api/product',productRouter)
 app.use('/api/cart',cartRouter)
 app.use('/api/order',orderRouter)
+app.use('/api/coupon', couponRouter)
 app.use('/api/storefront', storefrontSettingsRouter)
 app.use('/api/delivery', deliveryRouter)
 app.use('/api/review', reviewRouter)
@@ -165,6 +169,8 @@ await connectDB()
 await notificationEventModel.init()
 await connectCloudinary()
 if (await applyComplianceUpdate() === 'updated') console.log('Policies and shop details updated')
+const demoCount = await publishDemoProducts()
+if (demoCount) console.log(`Published ${demoCount} demo products`)
 const reservationReaper = setInterval(() => {
     releaseExpiredRazorpayReservations().catch(error => {
         console.error('Razorpay reservation cleanup failed:', { name: error.name || 'Error' })

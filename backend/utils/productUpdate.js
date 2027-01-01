@@ -1,3 +1,4 @@
+import { liveBadgeFields } from "./liveBadges.js";
 import { resolveBadgeFlags } from "./merchandising.js";
 
 // Optional numeric fields: undefined = the payload did not mention it (keep the stored value),
@@ -22,6 +23,7 @@ export const buildProductUpdate = ({ payload, product, images, status }) => {
         ...(payload.declarations === undefined ? {} : { declarations: payload.declarations }),
         status,
         ...resolveBadgeFlags(payload, product),
+        ...liveBadgeFields(payload, product),
         seo: payload.seo || {}
     };
     const unset = {};

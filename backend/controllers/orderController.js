@@ -14,6 +14,7 @@ import {
 import { isValidIdempotencyKey } from "../utils/paymentSecurity.js";
 import { COD_TOO_SMALL_MESSAGE, codAdvanceTerms, onlineDiscountPaise, usesRazorpay } from "../utils/codAdvance.js";
 import { imagesForVariant } from "../utils/catalogueValidation.js";
+import { checkCoupon, claimCoupon } from "../utils/coupons.js";
 import { assertExpectedTotal, liveSale, loadSales, salePricePaise } from "../utils/sales.js";
 import {
     FULFILLMENT_STATUSES,
@@ -156,6 +157,7 @@ const quoteOrder = async (req, res) => {
                 image: imagesForVariant(product.images, variant.sku)[0]?.url || "",
                 options,
                 unitPricePaise,
+                onSale: unitPricePaise < (variant.priceOverridePaise ?? product.pricePaise),
                 lineTotalPaise: unitPricePaise * quantity,
                 gstRatePercent: product.declarations?.gstRatePercent ?? undefined,
                 status: available >= quantity ? "ok" : "insufficient",
@@ -165,19 +167,35 @@ const quoteOrder = async (req, res) => {
         const priced = lines.filter(line => Number.isSafeInteger(line.unitPricePaise));
         const subtotalPaise = priced.reduce((sum, line) => sum + line.lineTotalPaise, 0);
         const shippingPaise = calculateShippingPaise(subtotalPaise, settings?.shipping);
-        const discountPaise = onlineDiscountPaise(settings, subtotalPaise);
+        // A coupon that cannot be used leaves the normal price and says why.
+        let coupon = null;
+        let couponMessage = "";
+        if (req.body.couponCode) {
+            try {
+                coupon = await checkCoupon({ code: req.body.couponCode, items: priced, subtotalPaise, userId: req.auth.userId });
+            } catch (error) {
+                if (error.code !== "COUPON_UNAVAILABLE") throw error;
+                couponMessage = error.message;
+                res.locals.couponRefused = true;
+            }
+        }
+        const couponPaise = coupon?.discountPaise || 0;
+        const totalPaise = subtotalPaise + shippingPaise - couponPaise;
+        const discountPaise = onlineDiscountPaise(settings, subtotalPaise - couponPaise);
         return res.json({
             success: true,
             lines,
             subtotalPaise,
             shippingPaise,
-            totalPaise: subtotalPaise + shippingPaise,
-            ...codAdvanceTerms(settings, subtotalPaise + shippingPaise),
+            coupon,
+            couponMessage,
+            totalPaise,
+            ...codAdvanceTerms(settings, totalPaise),
             // totalPaise is the cash price; paying the whole order online costs this much less.
             onlineDiscountPaise: discountPaise,
             // GST already inside the cash and the online total; null until every product has a rate.
-            taxPaise: orderTax(priced, subtotalPaise + shippingPaise)?.taxPaise ?? null,
-            onlineTaxPaise: orderTax(priced, subtotalPaise + shippingPaise - discountPaise)?.taxPaise ?? null,
+            taxPaise: orderTax(priced, totalPaise)?.taxPaise ?? null,
+            onlineTaxPaise: orderTax(priced, totalPaise - discountPaise)?.taxPaise ?? null,
             hasIssues: lines.some(line => line.status !== "ok")
         });
     } catch (error) {
@@ -241,7 +259,8 @@ const placeOrder = async (req, res) => {
                 }
             }
 
-            const totalPaise = subtotalPaise + shippingPaise;
+            const coupon = await claimCoupon({ code: body.couponCode, items, subtotalPaise, userId: req.auth.userId, session });
+            const totalPaise = subtotalPaise + shippingPaise - coupon.couponDiscountPaise;
             if (!Number.isSafeInteger(totalPaise)) {
                 throw Object.assign(new Error("Order total exceeds the supported amount."), { status: 400 });
             }
@@ -264,6 +283,7 @@ const placeOrder = async (req, res) => {
                 items,
                 subtotalPaise,
                 shippingPaise,
+                ...coupon,
                 totalPaise,
                 address,
                 paymentMethod: "COD",

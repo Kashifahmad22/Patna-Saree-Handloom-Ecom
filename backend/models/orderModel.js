@@ -93,6 +93,10 @@ const orderSchema = new mongoose.Schema({
     shippingPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     // Taken off the items because the whole order is paid online; totalPaise already has it removed.
     onlineDiscountPaise: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger, immutable: true },
+    // The coupon as it was when the order was placed; totalPaise already has it removed.
+    couponId: { type: mongoose.Schema.Types.ObjectId, ref: "coupon", immutable: true },
+    couponCode: { type: String, maxlength: 20, immutable: true },
+    couponDiscountPaise: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger, immutable: true },
     totalPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     amount: { type: Number },
     address: { type: mongoose.Schema.Types.Mixed, required: true },
@@ -147,6 +151,8 @@ const orderSchema = new mongoose.Schema({
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ paymentMethod: 1, paymentStatus: 1, createdAt: -1 });
 orderSchema.index({ date: -1, _id: -1 });
+orderSchema.index({ couponId: 1 }, { sparse: true });
+orderSchema.index({ "items.productId": 1, date: -1 });
 orderSchema.index({ razorpayOrderId: 1 }, { unique: true, sparse: true });
 orderSchema.index(
     { userId: 1, idempotencyKey: 1 },

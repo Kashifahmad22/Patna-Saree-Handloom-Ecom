@@ -18,7 +18,7 @@ const ProductPrice = ({ price, priorPrice, compact = false, from = false, onSale
           <span className='product-price__mrp text-sm text-stone-500 line-through'>
             ₹{priorPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </span>
-          <span className='product-price__off text-xs font-semibold text-emerald-800'>{discountPercent}% off</span>
+          <span className='product-price__off text-xs font-semibold'>{discountPercent}% off</span>
         </>
       )}
     </div>

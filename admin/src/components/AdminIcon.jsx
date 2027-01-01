@@ -7,6 +7,7 @@ const PATHS = {
   box: <><path d='M21 8 12 3 3 8v8l9 5 9-5V8Z' /><path d='m3 8 9 5 9-5M12 13v8' /></>,
   orders: <><path d='M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6l2-4Z' /><path d='M4 6h16M9 11h6M9 15h6' /></>,
   alert: <><path d='M12 3 2 20h20L12 3Z' /><path d='M12 10v4M12 17h.01' /></>,
+  tag: <><path d='M3.5 12.3V4.5a1 1 0 0 1 1-1h7.8l8.2 8.2a1.4 1.4 0 0 1 0 2L13.7 20.5a1.4 1.4 0 0 1-2 0L3.5 12.3Z' /><circle cx='8' cy='8' r='1.4' /></>,
   percent: <><path d='M19 5 5 19' /><circle cx='7.5' cy='7.5' r='2.5' /><circle cx='16.5' cy='16.5' r='2.5' /></>,
   star: <><path d='m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z' /></>,
   mail: <><rect x='3' y='5' width='18' height='14' rx='2' /><path d='m3 7 9 6 9-6' /></>,

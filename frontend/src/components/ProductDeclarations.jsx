@@ -20,17 +20,14 @@ const ProductDeclarations = ({ product, support = {} }) => {
   if (!info.makerName && !Number.isFinite(product.mrp)) return null
 
   return (
-    <details className='product-specifications mt-4' open>
-      <summary>Product information <span aria-hidden='true'>＋</span></summary>
-      <dl className='mt-3 text-sm'>
+    <section>
+      <h3 className='info-box__label'>Product information</h3>
+      <dl className='detail-rows'>
         {rows.map(([label, value]) => (
-          <div key={label} className='grid grid-cols-[minmax(7rem,0.8fr)_1.2fr] gap-3 py-2.5'>
-            <dt className='font-medium text-stone-700'>{label}</dt>
-            <dd className='text-stone-600 [overflow-wrap:anywhere]'>{value}</dd>
-          </div>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-    </details>
+    </section>
   )
 }
 
