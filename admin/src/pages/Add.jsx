@@ -391,19 +391,17 @@ const Add = ({ token }) => {
   const currentTags = collectionTags.split(',').map(tag => tag.trim().toLowerCase())
   const unusedTags = (assist.suggestions.collections || []).filter(tag => !currentTags.includes(tag.toLowerCase())).slice(0, 8)
 
-  const addUploads = event => {
-    const selected = Array.from(event.target.files || [])
-    event.target.value = ''
+  const addUploads = selected => {
     if (product.images.length + uploads.length + selected.length > maxImageCount) {
       toast.error(`A product can have up to ${maxImageCount} images.`)
-      return
+      return false
     }
     const invalidFile = selected.find(file => !allowedImageTypes.has(file.type) || file.size > maxImageSize)
     if (invalidFile) {
       toast.error(!allowedImageTypes.has(invalidFile.type)
         ? `${invalidFile.name} is not a supported image. Use JPG, PNG, or WebP.`
         : `${invalidFile.name} is larger than 8 MB.`)
-      return
+      return false
     }
     const hasPrimaryImage = product.images.some(image => image.role === 'primary') ||
       uploads.some(item => item.role === 'primary')
@@ -415,6 +413,7 @@ const Add = ({ token }) => {
         altText: ''
       }))
     ])
+    return true
   }
 
   const setVariant = (index, field, value) => setProduct(current => ({
@@ -692,12 +691,14 @@ const Add = ({ token }) => {
 
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product images</h2>
-        <p className='text-sm text-gray-500'>
-          JPG, PNG, or WebP; up to 12 images, 8 MB each. Exactly one image is the primary image shown on cards and
-          first in the gallery. New uploads are added after saved images. Alt text describes the image for screen
-          readers and search engines; leave it blank to use the product name.
-        </p>
-        <input aria-label='Add product photos' type='file' accept='image/jpeg,image/png,image/webp' multiple onChange={addUploads} className='w-full min-w-0 max-w-full' />
+        <PhotoAutofill key={formKey} token={token} photos={uploads.map(item => item.file)} productType={product.productType}
+          available={assist.aiAvailable} startOn={!editId} onAdd={addUploads} onDraft={fillFromDraft} />
+        {(product.images.length > 0 || uploads.length > 0) && (
+          <p className='text-sm text-gray-500'>
+            The primary photo is shown on product cards and first in the gallery. Alt text describes a photo for screen
+            readers and search engines; leave it blank to use the product name.
+          </p>
+        )}
         {primaryMessage(product.images, uploads) && (
           imagesUnchanged(product.images, uploads, savedImages)
             ? <p role='status' className='text-sm text-amber-800 border border-amber-300 bg-amber-50 p-2'>
@@ -721,8 +722,6 @@ const Add = ({ token }) => {
             onAlt={setUploadAlt} onMove={moveUpload}
             onRemove={i => setUploads(current => current.filter((_, j) => j !== i))} />
         ))}
-        <PhotoAutofill token={token} photos={uploads.map(item => item.file)} productType={product.productType}
-          available={assist.aiAvailable} onDraft={fillFromDraft} />
       </section>
 
       <section className='admin-card grid gap-3'>
