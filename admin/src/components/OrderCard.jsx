@@ -132,6 +132,7 @@ const OrderCard = ({ order, token, onChanged }) => {
         <section>
           <h3>Payment</h3>
           <p>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Online (Razorpay)'}</p>
+          {order.onlineDiscountPaise > 0 && <p>Online payment discount: {formatPaise(order.onlineDiscountPaise)}</p>}
           {hasAdvance(order) && (
             <>
               <p>Advance: {formatPaise(order.codAdvancePaise)}, {isAdvancePaid(order) ? 'paid online' : 'not paid'}</p>

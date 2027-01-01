@@ -12,7 +12,7 @@ import {
     whatsappConsentFields
 } from "../utils/orderValidation.js";
 import { isValidIdempotencyKey } from "../utils/paymentSecurity.js";
-import { COD_TOO_SMALL_MESSAGE, codAdvanceTerms, usesRazorpay } from "../utils/codAdvance.js";
+import { COD_TOO_SMALL_MESSAGE, codAdvanceTerms, onlineDiscountPaise, usesRazorpay } from "../utils/codAdvance.js";
 import { imagesForVariant } from "../utils/catalogueValidation.js";
 import {
     FULFILLMENT_STATUSES,
@@ -162,6 +162,8 @@ const quoteOrder = async (req, res) => {
             shippingPaise,
             totalPaise: subtotalPaise + shippingPaise,
             ...codAdvanceTerms(settings, subtotalPaise + shippingPaise),
+            // totalPaise is the cash price; paying the whole order online costs this much less.
+            onlineDiscountPaise: onlineDiscountPaise(settings, subtotalPaise),
             hasIssues: lines.some(line => line.status !== "ok")
         });
     } catch (error) {

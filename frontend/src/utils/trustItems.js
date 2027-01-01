@@ -8,7 +8,10 @@ const rupees = paise => `₹${(paise / 100).toLocaleString('en-IN', { maximumFra
 export const trustItems = settings => {
   const { checkout = {}, shipping = {}, policies = {}, support = {} } = settings || {}
   const items = []
-  if (checkout.prepaidAvailable) {
+  if (checkout.onlineDiscountPercent > 0) {
+    const offer = `${checkout.onlineDiscountPercent}% off when you pay online`
+    items.push({ icon: 'card', title: offer, text: 'Taken off at checkout. Pay by UPI, card or netbanking via Razorpay.', label: offer })
+  } else if (checkout.prepaidAvailable) {
     items.push({ icon: 'card', title: 'Secure online payment', text: 'UPI, cards and netbanking via Razorpay.', label: 'Secure UPI & card payments' })
   }
   if (Number.isSafeInteger(shipping.freeShippingThresholdPaise)) {

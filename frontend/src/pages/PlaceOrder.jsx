@@ -66,15 +66,21 @@ const PlaceOrder = () => {
     const codCheckoutRequestKey = useRef(null)
     const submitLock = useRef(false)
     const [summaryState, setSummaryState] = useState('loading')
-    // The live quote decides what is due now; the store setting only fills in until it arrives.
+    // The live quote decides what is due now and what paying online saves.
     const codAvailable = quote?.codAvailable !== false
     const advancePaise = pendingPaymentOrder?.paymentMethod === 'COD'
         ? pendingPaymentOrder.amount
-        : (quote?.codAdvancePaise ?? siteSettings.checkout.codAdvancePaise) || 0
+        : quote?.codAdvancePaise || 0
     const balancePaise = pendingPaymentOrder?.paymentMethod === 'COD'
         ? pendingPaymentOrder.balancePaise
         : quote ? quote.totalPaise - advancePaise : null
-    const needsAdvance = paymentMethod === 'COD' && advancePaise > 0
+    // Without live prices only the percentage is known; the server works out the amount.
+    const advancePercent = siteSettings.checkout.codAdvancePercent || 0
+    const codNeedsAdvance = quote || pendingPaymentOrder ? advancePaise > 0 : advancePercent > 0
+    const advanceText = advancePaise > 0 ? formatInr(advancePaise) : `${advancePercent}%`
+    const needsAdvance = paymentMethod === 'COD' && codNeedsAdvance
+    const discountPercent = siteSettings.checkout.onlineDiscountPercent || 0
+    const onlineSavingPaise = quote?.onlineDiscountPaise || 0
     const paysNow = paymentMethod === 'Razorpay' || needsAdvance
     useEffect(() => {
         if (!codAvailable && !pendingPaymentOrder) setPaymentMethodState('Razorpay')
@@ -353,7 +359,7 @@ const PlaceOrder = () => {
 
             <aside className='checkout-summary'>
                 <h2 className='checkout-heading'>Order summary</h2>
-                <CheckoutSummary onStatusChange={setSummaryState} onQuote={setQuote} />
+                <CheckoutSummary onStatusChange={setSummaryState} onQuote={setQuote} paysOnline={paymentMethod === 'Razorpay'} />
                 <fieldset className='mt-8'>
                     <legend className='checkout-heading'>Payment method</legend>
                     {prepaidAvailable && (
@@ -362,8 +368,9 @@ const PlaceOrder = () => {
                                 checked={paymentMethod === 'Razorpay'} disabled={Boolean(pendingPaymentOrder)}
                                 onChange={() => setPaymentMethod('Razorpay')} />
                             <span>
-                                <strong>Pay online <em className='checkout-option__tag'>Recommended</em></strong>
+                                <strong>Pay online <em className='checkout-option__tag'>{discountPercent > 0 ? `${discountPercent}% off` : 'Recommended'}</em></strong>
                                 <small>Pay now through the secure Razorpay window. Nothing to pay at your door.</small>
+                                {onlineSavingPaise > 0 && <small className='checkout-option__saving'>You save {formatInr(onlineSavingPaise)} instantly.</small>}
                                 <small className='checkout-option__methods'>UPI · Cards · Netbanking</small>
                             </span>
                         </label>
@@ -376,10 +383,10 @@ const PlaceOrder = () => {
                             <strong>Cash on delivery</strong>
                             {!codAvailable
                                 ? <small>Not available for an order of this amount. Please pay online.</small>
-                                : advancePaise > 0
+                                : codNeedsAdvance
                                     ? (
                                         <small>
-                                            Pay {formatInr(advancePaise)} now to confirm your order, then {balancePaise === null
+                                            Pay {advanceText} now{advancePaise > 0 && advancePercent > 0 && ` (${advancePercent}% of the total)`} to confirm your order, then {balancePaise === null
                                                 ? 'the rest' : <strong className='checkout-option__amount'>{formatInr(balancePaise)}</strong>} in cash when it is delivered.
                                         </small>
                                     )
@@ -389,7 +396,7 @@ const PlaceOrder = () => {
                     {siteSettings.checkout.prepaidAvailable && paymentMethod === 'COD' && !pendingPaymentOrder && (
                         <div className='checkout-prepaid-nudge'>
                             <p>
-                                <strong>Skip the cash at your door.</strong> Pay securely online with UPI, cards or
+                                <strong>{discountPercent > 0 ? `Get ${discountPercent}% off instantly.` : 'Skip the cash at your door.'}</strong> Pay securely online with UPI, cards or
                                 netbanking through Razorpay, and there is nothing to pay when your order arrives.
                             </p>
                             <button type='button' onClick={() => setPaymentMethod('Razorpay')}>Pay online instead</button>
@@ -413,7 +420,7 @@ const PlaceOrder = () => {
                             {submitting
                                 ? 'Processing…'
                                 : needsAdvance
-                                    ? `Pay ${formatInr(advancePaise)} advance`
+                                    ? `Pay ${advanceText} advance`
                                     : paymentMethod === 'COD'
                                         ? 'Place COD order'
                                         : pendingPaymentOrder

@@ -9,14 +9,17 @@ For the person who runs PSH Sarees day to day. Everything here is done in the ad
 3. **Ship.** Set the status to *Packed*, enter the courier and tracking number, press *Save shipping details*, then set *Shipped*. The customer is emailed.
 4. **Deliver.** Set *Out for delivery*, then *Delivered*. For cash orders, press *Mark COD cash as collected* once you have the money.
 
-## Asking for an advance on cash orders
+## Online discount and cash advance
 
-In **Storefront settings → Cash on delivery**, enter the amount, for example 200, and save. Leave it blank for no advance.
+Both are in **Storefront settings → Online discount and cash advance**. They start at 5% and 30%; enter 0 to turn one off. A change applies to new orders only.
 
-- At checkout a cash customer pays that amount online, and the courier collects the rest. The order is confirmed only after the advance is paid.
+**Paying online:** the customer gets 5% off the items at once. Shipping is not discounted. Refunds are limited to what they actually paid.
+
+**Cash on delivery:** there is no discount, and 30% of the order total is paid first.
+
+- At checkout a cash customer pays the advance online, and the courier collects the rest. The order is confirmed only after the advance is paid.
 - *Awaiting advance* means it is not paid yet. Do not pack it; it closes by itself if the customer does not pay within about 15 minutes.
 - *COD, advance paid* means go ahead. The packing slip shows only the cash still to collect.
-- An order that costs no more than the advance can only be paid online.
 - Say in your terms and returns policies when the advance is given back.
 
 ## When something goes wrong

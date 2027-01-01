@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import { ShopContext } from '../context/ShopContext'
 import { formatRupees } from '../utils/currency'
+import { formatInr } from '../utils/orderDisplay'
 
 const CartTotal = () => {
 
@@ -13,6 +14,8 @@ const CartTotal = () => {
     const shippingFee = getShippingAmount(subtotalPaise)
     const total = subtotal === 0 ? 0 : subtotal + shippingFee
     const freeShippingThreshold = siteSettings.shipping.freeShippingThresholdPaise
+    const onlineDiscountPercent = siteSettings.checkout?.onlineDiscountPercent || 0
+    const onlineSavingPaise = Math.round(subtotalPaise * onlineDiscountPercent / 100)
     const formatPrice = formatRupees
 
   return (
@@ -40,6 +43,11 @@ const CartTotal = () => {
                 <dt className='font-bold'>Total payable</dt>
                 <dd className='font-bold'>{formatPrice(total)}</dd>
             </div>
+            {onlineSavingPaise > 0 && (
+                <p className='text-sm text-green-800'>
+                    Pay online and get {onlineDiscountPercent}% off: you save {formatInr(onlineSavingPaise)}.
+                </p>
+            )}
       </dl>
     </div>
   )

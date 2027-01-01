@@ -86,6 +86,8 @@ const orderSchema = new mongoose.Schema({
     items: { type: [orderItemSchema], required: true, validate: value => value.length > 0 },
     subtotalPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     shippingPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
+    // Taken off the items because the whole order is paid online; totalPaise already has it removed.
+    onlineDiscountPaise: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger, immutable: true },
     totalPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     amount: { type: Number },
     address: { type: mongoose.Schema.Types.Mixed, required: true },

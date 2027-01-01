@@ -9,8 +9,8 @@ import { formatInr } from '../utils/orderDisplay'
 const optionText = options => Object.entries(options || {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(' · ')
 
 // Line items and totals come from the server quote (POST /api/order/quote); the cart total is only an estimate fallback.
-const CheckoutSummary = ({ onStatusChange, onQuote }) => {
-  const { backendUrl, token, cartItems, getCartAmountPaise } = useContext(ShopContext)
+const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
+  const { backendUrl, token, cartItems, siteSettings, getCartAmountPaise } = useContext(ShopContext)
   const [quote, setQuote] = useState(null)
   const [state, setState] = useState('loading')
 
@@ -65,6 +65,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote }) => {
   }
 
   const changed = Number.isFinite(getCartAmountPaise?.()) && getCartAmountPaise() !== quote.subtotalPaise && state === 'ready'
+  const discountPaise = paysOnline ? quote.onlineDiscountPaise || 0 : 0
 
   return (
     <div className='checkout-lines'>
@@ -102,7 +103,10 @@ const CheckoutSummary = ({ onStatusChange, onQuote }) => {
       <dl className='order-totals'>
         <dt>Subtotal</dt><dd>{formatInr(quote.subtotalPaise)}</dd>
         <dt>Shipping</dt><dd>{quote.shippingPaise === 0 ? 'Free' : formatInr(quote.shippingPaise)}</dd>
-        <dt className='order-totals__total'>Total payable</dt><dd className='order-totals__total'>{formatInr(quote.totalPaise)}</dd>
+        {discountPaise > 0 && (
+          <><dt>Online payment discount ({siteSettings.checkout.onlineDiscountPercent}%)</dt><dd>-{formatInr(discountPaise)}</dd></>
+        )}
+        <dt className='order-totals__total'>Total payable</dt><dd className='order-totals__total'>{formatInr(quote.totalPaise - discountPaise)}</dd>
       </dl>
     </div>
   )
@@ -110,7 +114,8 @@ const CheckoutSummary = ({ onStatusChange, onQuote }) => {
 
 CheckoutSummary.propTypes = {
   onStatusChange: PropTypes.func,
-  onQuote: PropTypes.func
+  onQuote: PropTypes.func,
+  paysOnline: PropTypes.bool
 }
 
 export default CheckoutSummary

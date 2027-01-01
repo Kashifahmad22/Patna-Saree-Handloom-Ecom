@@ -38,6 +38,7 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
         {totals.shippingPaise !== null && (
           <><dt>Shipping</dt><dd>{totals.shippingPaise === 0 ? 'Free' : formatInr(totals.shippingPaise)}</dd></>
         )}
+        {order.onlineDiscountPaise > 0 && <><dt>Online payment discount</dt><dd>-{formatInr(order.onlineDiscountPaise)}</dd></>}
         {totals.totalPaise !== null && <><dt className='order-totals__total'>Order total</dt><dd className='order-totals__total'>{formatInr(totals.totalPaise)}</dd></>}
         {hasAdvance(order) && order.advancePaid && <><dt>Advance paid</dt><dd>{formatInr(order.codAdvancePaise)}</dd></>}
         {isBalanceDue(order) && <><dt className='order-totals__total'>To pay on delivery</dt><dd className='order-totals__total'>{formatInr(order.balancePaise)}</dd></>}
@@ -73,6 +74,7 @@ OrderDetails.propTypes = {
   order: PropTypes.shape({
     address: PropTypes.object,
     status: PropTypes.string,
+    onlineDiscountPaise: PropTypes.number,
     advancePaid: PropTypes.bool,
     codAdvancePaise: PropTypes.number,
     balancePaise: PropTypes.number,

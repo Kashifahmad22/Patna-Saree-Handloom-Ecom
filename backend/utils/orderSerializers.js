@@ -65,6 +65,7 @@ export const serializeCustomerOrder = order => {
         amount: data.amount,
         subtotalPaise: data.subtotalPaise,
         shippingPaise: data.shippingPaise,
+        onlineDiscountPaise: data.onlineDiscountPaise || 0,
         totalPaise: data.totalPaise,
         address: data.address,
         status: data.status,

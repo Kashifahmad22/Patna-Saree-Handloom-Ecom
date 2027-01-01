@@ -77,3 +77,8 @@ test('an advance order prints the advance and asks the courier to collect only t
   assert.equal(unpaid.collect, '')
   assert.equal(unpaid.payment, 'Awaiting advance')
 })
+
+test('the online payment discount is printed between shipping and the total', () => {
+  const doc = buildOrderDocument({ ...order, paymentMethod: 'Razorpay', paymentStatus: 'paid', onlineDiscountPaise: 25000, totalPaise: 480000 }, settings)
+  assert.deepEqual(doc.totals.slice(-2), [['Online payment discount', '-₹250.00'], ['Total', '₹4,800.00']])
+})

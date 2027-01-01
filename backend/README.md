@@ -130,9 +130,13 @@ API has a single shared admin role, so individual admins are not distinguished).
 
 - COD stays `cod_pending` until an admin uses *Mark COD cash as collected* (only after `Delivered`).
 
+### Discount for paying online
+
+`onlineDiscountPercent` in the storefront settings (default 5, 0 = off, at most 50) is taken off the item subtotal, not shipping, when the whole order is paid online. Cash orders never get it, with or without an advance. Free shipping is judged on the subtotal before the discount. The server works it out and stores it on the order as `onlineDiscountPaise`; `totalPaise` already has it removed, so payment checks and refunds use the discounted total. `POST /api/order/quote` returns `totalPaise` (the cash price) and `onlineDiscountPaise` separately.
+
 ### Advance on cash orders
 
-`codAdvancePaise` in the storefront settings (0 = off) makes cash orders pay that amount online at checkout; the courier collects the rest. It applies only while Razorpay is configured, and an order that costs no more than the advance can only be paid online. The rules live in `utils/codAdvance.js`.
+`codAdvancePercent` in the storefront settings (default 30, 0 = off, at most 90) makes cash orders pay that share of the order total online at checkout, rounded to the nearest rupee; the courier collects the rest. It applies only while Razorpay is configured. The rules live in `utils/codAdvance.js`.
 
 - Checkout calls `POST /api/order/razorpay` with `paymentMethod: "COD"`. The server sets the amount and stores it on the order as `codAdvancePaise`; nothing sent by the browser changes it. `POST /api/order/place` answers `409 COD_ADVANCE_REQUIRED` while an advance applies. `POST /api/order/quote` returns `codAvailable` and `codAdvancePaise`.
 - Until the advance is captured the order uses the prepaid states (`pending`, `failed`, `expired`, ...), reserves stock for 15 minutes and cannot be packed. Capture sets `advancePaidAt` and moves it to `cod_pending`; recording the cash moves it to `paid`.

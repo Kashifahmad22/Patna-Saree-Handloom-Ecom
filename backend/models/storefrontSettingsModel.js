@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_COD_ADVANCE_PERCENT, DEFAULT_ONLINE_DISCOUNT_PERCENT } from "../utils/codAdvance.js";
 
 const linkSchema = new mongoose.Schema({
     label: { type: String, required: true, trim: true, maxlength: 60 },
@@ -42,7 +43,8 @@ const settingsSchema = new mongoose.Schema({
     },
     footerLinks: { type: [linkSchema], default: [] },
     socialLinks: { type: [socialLinkSchema], default: [] },
-    codAdvancePaise: { type: Number, min: 0, validate: Number.isSafeInteger, default: 0 },
+    codAdvancePercent: { type: Number, min: 0, max: 90, validate: Number.isSafeInteger, default: DEFAULT_COD_ADVANCE_PERCENT },
+    onlineDiscountPercent: { type: Number, min: 0, max: 50, validate: Number.isSafeInteger, default: DEFAULT_ONLINE_DISCOUNT_PERCENT },
     shipping: {
         feePaise: { type: Number, min: 0, validate: Number.isSafeInteger, default: 5000 },
         freeShippingThresholdPaise: {

@@ -27,6 +27,6 @@ export const defaultSiteSettings = {
   announcement: { enabled: false, text: '', url: '' },
   heroSlides: [],
   upcomingCategories: ['Lungis', 'Kurtis', "Other women's ethnic wear"],
-  checkout: { codAvailable: true, codAdvancePaise: 0, prepaidAvailable: false, serviceabilityCheckAvailable: false },
+  checkout: { codAvailable: true, codAdvancePercent: 0, onlineDiscountPercent: 0, prepaidAvailable: false, serviceabilityCheckAvailable: false },
   siteUrl: ''
 }

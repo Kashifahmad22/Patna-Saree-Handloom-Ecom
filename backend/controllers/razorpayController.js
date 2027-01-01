@@ -12,6 +12,7 @@ import {
     balancePaise,
     capturedStatus,
     codAdvanceTerms,
+    onlineDiscountPaise,
     hasCodAdvance,
     isOnlinePaymentSettled,
     onlineAmountPaise
@@ -360,7 +361,8 @@ export const createRazorpayOrder = async (req, res) => {
             const subtotalPaise = calculateSubtotalPaise(items);
             const settings = await storefrontSettingsModel.findOne({ key: "primary" }).session(session);
             const shippingPaise = calculateShippingPaise(subtotalPaise, settings?.shipping);
-            const totalPaise = subtotalPaise + shippingPaise;
+            const discountPaise = withAdvance ? 0 : onlineDiscountPaise(settings, subtotalPaise);
+            const totalPaise = subtotalPaise + shippingPaise - discountPaise;
             if (!Number.isSafeInteger(totalPaise) || totalPaise < 100) {
                 throw apiError("Order total is below the supported payment amount.", 400);
             }
@@ -394,6 +396,7 @@ export const createRazorpayOrder = async (req, res) => {
                 items,
                 subtotalPaise,
                 shippingPaise,
+                onlineDiscountPaise: discountPaise,
                 totalPaise,
                 address: normalizeDeliveryAddress(body.address),
                 paymentMethod: withAdvance ? "COD" : "Razorpay",

@@ -9,7 +9,7 @@ import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import notificationEventModel from "../models/notificationEventModel.js";
 import { placeOrder, quoteOrder } from "../controllers/orderController.js";
 import { createRazorpayOrder, processCapturedPayment, razorpayGateway } from "../controllers/razorpayController.js";
-import { codAdvanceTerms, onlineAmountPaise } from "../utils/codAdvance.js";
+import { codAdvanceTerms, onlineAmountPaise, onlineDiscountPaise } from "../utils/codAdvance.js";
 import { applyCodRefund, codRefundProblem } from "../utils/codRefunds.js";
 import { releaseCancelledOrder } from "../utils/orderCancellation.js";
 import { allowedNextStatuses } from "../utils/orderFulfillment.js";
@@ -31,9 +31,9 @@ const KEY = "0b7a9a40-1c1e-4b0e-9f0e-5b7f9d5f3a11";
 const RAZORPAY_ENV = {
     RAZORPAY_MODE: "test", RAZORPAY_KEY_ID: "rzp_test_fake", RAZORPAY_KEY_SECRET: "s", RAZORPAY_WEBHOOK_SECRET: "w"
 };
-// A 2,550 rupee order with a 300 rupee advance leaves 2,250 rupees for the courier to collect.
+// 30% of a 2,550 rupee order is 765 rupees, which leaves 1,785 rupees for the courier to collect.
 const TOTAL = 255000;
-const ADVANCE = 30000;
+const ADVANCE = 76500;
 const BALANCE = TOTAL - ADVANCE;
 
 const query = value => ({
@@ -82,7 +82,7 @@ beforeEach(() => {
     savedEnv = Object.fromEntries(Object.keys(RAZORPAY_ENV).map(key => [key, process.env[key]]));
     Object.assign(process.env, RAZORPAY_ENV);
     created = []; staged = []; stockUpdates = []; gatewayOrders = [];
-    settings = { ...structuredClone(defaultStorefrontSettings), codAdvancePaise: ADVANCE };
+    settings = structuredClone(defaultStorefrontSettings);
     order = makeOrder();
     mock.method(console, "error", () => {});
     mock.method(mongoose, "startSession", async () => ({ withTransaction: fn => fn(), endSession: async () => {} }));
@@ -125,36 +125,85 @@ const checkout = body => ({
     }
 });
 
-// Setting
-test("the advance setting accepts zero or a whole amount of at least one rupee", async () => {
-    const parse = codAdvancePaise => parseStorefrontSettings({ ...structuredClone(defaultStorefrontSettings), codAdvancePaise });
-    assert.equal(parse(0).codAdvancePaise, 0);
-    assert.equal(parse(20000).codAdvancePaise, 20000);
-    for (const bad of [-1, 50, 10.5, "200", null]) assert.throws(() => parse(bad), /advance/i);
-    await new storefrontSettingsModel(parse(20000)).validate();
-    assert.equal(new storefrontSettingsModel(parse(20000)).codAdvancePaise, 20000);
+// Settings
+test("a store that never set them asks for a 30% advance and gives 5% off online payments", () => {
+    const saved = new storefrontSettingsModel({});
+    assert.equal(saved.codAdvancePercent, 30);
+    assert.equal(saved.onlineDiscountPercent, 5);
+    for (const none of [null, {}]) {
+        assert.equal(codAdvanceTerms(none, TOTAL).codAdvancePaise, ADVANCE);
+        assert.equal(onlineDiscountPaise(none, 250000), 12500);
+    }
 });
 
-test("an admin page that does not send the advance cannot erase it", () => {
+test("both percentages accept whole numbers within their limits, and zero turns them off", () => {
+    const parse = change => parseStorefrontSettings({ ...structuredClone(defaultStorefrontSettings), ...change });
+    for (const [field, max] of [["codAdvancePercent", 90], ["onlineDiscountPercent", 50]]) {
+        for (const good of [0, 1, max]) assert.equal(parse({ [field]: good })[field], good);
+        for (const bad of [-1, max + 1, 2.5, "5", null]) assert.throws(() => parse({ [field]: bad }), /whole number/);
+    }
     const body = structuredClone(defaultStorefrontSettings);
-    delete body.codAdvancePaise;
-    assert.equal("codAdvancePaise" in parseStorefrontSettings(body), false);
+    delete body.codAdvancePercent;
+    delete body.onlineDiscountPercent;
+    const parsed = parseStorefrontSettings(body);
+    assert.equal("codAdvancePercent" in parsed || "onlineDiscountPercent" in parsed, false, "a page that omits them cannot erase them");
 });
 
-test("shoppers see the advance only while online payment works; the admin always sees the saved amount", () => {
-    assert.equal(toPublicStorefrontSettings(settings, { prepaidAvailable: true }).checkout.codAdvancePaise, ADVANCE);
+test("shoppers see the terms only while online payment works; the admin always sees the saved ones", () => {
+    const on = toPublicStorefrontSettings(settings, { prepaidAvailable: true }).checkout;
+    assert.deepEqual([on.codAdvancePercent, on.onlineDiscountPercent], [30, 5]);
     const off = toPublicStorefrontSettings(settings, { prepaidAvailable: false });
-    assert.equal(off.checkout.codAdvancePaise, 0);
-    assert.equal(off.codAdvancePaise, ADVANCE);
+    assert.deepEqual([off.checkout.codAdvancePercent, off.checkout.onlineDiscountPercent], [0, 0]);
+    assert.deepEqual([off.codAdvancePercent, off.onlineDiscountPercent], [30, 5]);
 });
 
-test("the advance needs online payment and an order worth more than the advance", () => {
+test("the advance is a share of the whole order, in whole rupees", () => {
     assert.deepEqual(codAdvanceTerms(settings, TOTAL), { codAvailable: true, codAdvancePaise: ADVANCE });
-    assert.deepEqual(codAdvanceTerms(settings, ADVANCE), { codAvailable: false, codAdvancePaise: 0 });
-    assert.deepEqual(codAdvanceTerms({ codAdvancePaise: 0 }, TOTAL), { codAvailable: true, codAdvancePaise: 0 });
-    assert.deepEqual(codAdvanceTerms(null, TOTAL), { codAvailable: true, codAdvancePaise: 0 });
+    assert.equal(codAdvanceTerms(settings, 264800).codAdvancePaise, 79400, "794.40 becomes 794");
+    assert.equal(codAdvanceTerms(settings, 200).codAdvancePaise, 100, "never below the one rupee Razorpay minimum");
+    assert.deepEqual(codAdvanceTerms(settings, 100), { codAvailable: false, codAdvancePaise: 0 });
+    assert.deepEqual(codAdvanceTerms({ codAdvancePercent: 0 }, TOTAL), { codAvailable: true, codAdvancePaise: 0 });
     delete process.env.RAZORPAY_KEY_SECRET;
     assert.deepEqual(codAdvanceTerms(settings, TOTAL), { codAvailable: true, codAdvancePaise: 0 });
+    assert.equal(onlineDiscountPaise(settings, 250000), 0);
+});
+
+// Online payment discount
+test("paying the whole order online takes 5% off the items, not off shipping", async () => {
+    const res = response();
+    await createRazorpayOrder(checkout({ onlineDiscountPaise: 200000 }), res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(created[0].onlineDiscountPaise, 12500);
+    assert.equal(created[0].shippingPaise, 5000);
+    assert.equal(created[0].totalPaise, 242500);
+    assert.equal(gatewayOrders[0].amount, 242500);
+});
+
+test("cash orders never get the discount, with or without an advance", async () => {
+    await createRazorpayOrder(checkout({ paymentMethod: "COD" }), response());
+    settings.codAdvancePercent = 0;
+    await placeOrder(checkout(), response());
+    assert.equal(created.length, 2);
+    for (const doc of created) {
+        assert.equal(doc.onlineDiscountPaise || 0, 0);
+        assert.equal(doc.totalPaise, TOTAL);
+    }
+});
+
+test("free shipping is judged on the price of the items before the discount", async () => {
+    settings.shipping = { ...settings.shipping, freeShippingThresholdPaise: 250000 };
+    await createRazorpayOrder(checkout(), response());
+    assert.equal(created[0].shippingPaise, 0);
+    assert.equal(created[0].totalPaise, 237500);
+});
+
+test("the discount reaches the shopper, the admin and the email", () => {
+    const paid = makeOrder({ paymentMethod: "Razorpay", codAdvancePaise: 0, paymentStatus: "paid", payment: true, onlineDiscountPaise: 12500, totalPaise: 242500 });
+    assert.equal(serializeCustomerOrder(paid).onlineDiscountPaise, 12500);
+    assert.equal(serializeAdminOrder(paid).onlineDiscountPaise, 12500);
+    const email = buildEmail("payment_success", paid, {});
+    assert.match(email.text, /Online payment discount: -₹125\.00/);
+    assert.match(email.text, /Total: ₹2,425\.00/);
 });
 
 // Checkout
@@ -164,6 +213,7 @@ test("the quote tells checkout how much is due now", async () => {
     assert.equal(res.body.totalPaise, TOTAL);
     assert.equal(res.body.codAvailable, true);
     assert.equal(res.body.codAdvancePaise, ADVANCE);
+    assert.equal(res.body.onlineDiscountPaise, 12500);
 });
 
 test("a cash order cannot skip the advance", async () => {
@@ -171,12 +221,12 @@ test("a cash order cannot skip the advance", async () => {
     await placeOrder(checkout(), res);
     assert.equal(res.statusCode, 409);
     assert.equal(res.body.code, "COD_ADVANCE_REQUIRED");
-    assert.match(res.body.message, /₹300/);
+    assert.match(res.body.message, /₹765/);
     assert.equal(created.length, 0);
 });
 
 test("cash on delivery is unchanged while no advance is set", async () => {
-    settings.codAdvancePaise = 0;
+    settings.codAdvancePercent = 0;
     const res = response();
     await placeOrder(checkout(), res);
     assert.equal(res.statusCode, 201);
@@ -198,20 +248,22 @@ test("an advance checkout reserves stock and charges only the advance, whatever 
     assert.equal(staged.length, 0, "nothing is confirmed to the customer before the advance is paid");
 });
 
-test("paying the whole order online still charges the total", async () => {
+test("paying the whole order online takes no advance", async () => {
     const res = response();
     await createRazorpayOrder(checkout(), res);
-    assert.equal(gatewayOrders[0].amount, TOTAL);
     assert.equal(created[0].paymentMethod, "Razorpay");
     assert.equal(created[0].codAdvancePaise, 0);
 });
 
 test("an advance checkout is refused when no advance applies to the order", async () => {
-    settings.codAdvancePaise = 0;
+    settings.codAdvancePercent = 0;
     const off = response();
     await createRazorpayOrder(checkout({ paymentMethod: "COD" }), off);
     assert.equal(off.statusCode, 409);
-    settings.codAdvancePaise = TOTAL;
+    // A one rupee order leaves nothing for the courier to collect.
+    settings.codAdvancePercent = 30;
+    settings.shipping = { ...settings.shipping, feePaise: 0 };
+    mock.method(productModel, "find", () => query([{ _id: PRODUCT_ID, name: "Silk Saree", pricePaise: 100, images: [] }]));
     for (const handler of [createRazorpayOrder, placeOrder]) {
         const res = response();
         await handler(checkout({ paymentMethod: "COD" }), res);
@@ -333,7 +385,7 @@ test("refunding the whole advance before delivery closes the payment", () => {
 
 test("after delivery the advance goes back online and the balance by hand, each within its own limit", () => {
     const target = collected();
-    assert.match(codRefundProblem(target, BALANCE + 1), /Only ₹2250\.00/);
+    assert.match(codRefundProblem(target, BALANCE + 1), /Only ₹1785\.00/);
     applyCodRefund(target, { amountPaise: BALANCE, method: "upi", reference: "UTR1", reason: "Damaged", idempotencyKey: KEY });
     assert.equal(target.paymentStatus, "paid", "the advance is still with the store");
     assert.match(codRefundProblem(target, 1), /Only ₹0\.00/);
@@ -377,11 +429,11 @@ test("customers and the admin see the advance and the balance", () => {
 
 test("the confirmation message states what was paid and what is due", () => {
     const { text } = buildEmail("payment_success", advancePaid());
-    assert.match(text, /advance of ₹300\.00/);
-    assert.match(text, /₹2,250\.00 in cash/);
-    assert.match(text, /To pay on delivery: ₹2,250\.00/);
+    assert.match(text, /advance of ₹765\.00/);
+    assert.match(text, /₹1,785\.00 in cash/);
+    assert.match(text, /To pay on delivery: ₹1,785\.00/);
     assert.doesNotMatch(text, /Payment status: To be paid on delivery/);
-    assert.equal(buildWhatsappParams("payment_success", advancePaid())[2], "₹300.00");
+    assert.equal(buildWhatsappParams("payment_success", advancePaid())[2], "₹765.00");
 
     const cancelled = buildEmail("order_cancelled", advancePaid({ status: "Cancelled" })).text;
     assert.match(cancelled, /reviewing your payment/);
