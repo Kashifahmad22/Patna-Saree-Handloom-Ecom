@@ -38,6 +38,7 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 | Customer asks to cancel a **paid** order, or one with a paid advance | The order shows a yellow note. Refund it, wait until the refund is processed, then set *Cancelled*. Or press *Decline request*. It cannot be shipped until you choose. |
 | Customer asks for a return (within 7 days of delivery) | Reply within 48 hours. Ask for photos if it is damaged or wrong. A parcel that came late can also be returned. You pay the return courier. Set *Return Approved*, or back to *Delivered* to refuse. When the parcel arrives set *Returned* and say if it can be sold again. |
 | Refund for an **online** payment | Use *Refund* on the order. Razorpay sends the money. |
+| A refund fails and says **test mode** | The order was paid with Razorpay test keys, so no real money was taken. Press *It was a test payment: close this order*. |
 | Refund for a **cash** order | Send the money yourself by UPI or bank, then record it on the order with the reference number. |
 | Before you ship a cash order | Call or message the customer to confirm the order and address. This avoids most refused parcels. |
 | Parcel refused or not delivered | Set *Delivery Failed*, then try again or set *Returned*. |

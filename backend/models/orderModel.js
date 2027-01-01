@@ -110,6 +110,10 @@ const orderSchema = new mongoose.Schema({
     },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
+    // Which Razorpay keys took the payment; absent on older orders. Test and live payments do not know each other.
+    razorpayMode: { type: String, enum: ["test", "live"], immutable: true },
+    // Closed by the admin as a payment made in test mode: no real money was ever taken.
+    testPayment: { type: Boolean, default: false },
     razorpaySetupStatus: { type: String, enum: ["creating", "ready", "failed"] },
     idempotencyKey: { type: String },
     reservationExpiresAt: { type: Date },

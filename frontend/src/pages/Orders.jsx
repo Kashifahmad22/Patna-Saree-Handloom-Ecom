@@ -23,6 +23,7 @@ const canRetryPayment = order => {
 
 const paymentNotice = order => {
   if (!usesOnlinePayment(order)) return ''
+  if (order.testPayment) return 'This was a test order. No real money was taken, so there is nothing to refund.'
   if (order.paymentStatus === 'refunded') return 'This payment has been refunded.'
   if (order.paymentIssue === 'stock') {
     return 'We received your payment, but the item is currently unavailable. Our team is reviewing the order and will contact you. You do not need to pay again.'

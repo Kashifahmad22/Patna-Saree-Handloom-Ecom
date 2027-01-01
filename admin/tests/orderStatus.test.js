@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FULFILMENT_STATUSES, canChangeStatus, needsRestockChoice } from '../src/utils/orderStatus.js'
+import { FULFILMENT_STATUSES, canChangeStatus, needsRestockChoice, paymentLabel } from '../src/utils/orderStatus.js'
 import { FULFILLMENT_STATUSES as BACKEND_STATUSES } from '../../backend/utils/orderFulfillment.js'
 
 test('the status control follows what the server allows, including unpaid and refunded online orders', () => {
@@ -27,4 +27,8 @@ test('payment labels tell an unpaid advance from a paid one', async () => {
   assert.equal(paymentLabel({ ...order, paymentStatus: 'cod_pending' }), 'COD, advance paid')
   assert.equal(paymentLabel({ paymentMethod: 'COD', paymentStatus: 'cod_pending' }), 'COD')
   assert.equal(paymentLabel({ payment: true }), 'Paid')
+})
+
+test('an order closed as a test says that no money was taken', () => {
+  assert.equal(paymentLabel({ paymentMethod: 'COD', codAdvancePaise: 100, paymentStatus: 'expired', testPayment: true }), 'Test order, no money taken')
 })

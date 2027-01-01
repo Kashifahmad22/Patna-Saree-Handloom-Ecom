@@ -19,7 +19,7 @@ import {
     verifyRazorpayPayment
 } from "../controllers/razorpayController.js";
 import adminAuth from "../middleware/adminAuth.js";
-import { initiateRefund, syncRefunds } from "../controllers/refundController.js";
+import { closeTestPayment, initiateRefund, syncRefunds } from "../controllers/refundController.js";
 import {
     listAnomalies,
     paymentReviewDetail,
@@ -40,6 +40,7 @@ orderRouter.post("/cod-collected", adminAuth, collectCod);
 orderRouter.post("/payment-review", adminAuth, resolvePaymentReview);
 orderRouter.post("/refund", adminAuth, initiateRefund);
 orderRouter.post("/refund/sync", adminAuth, syncRefunds);
+orderRouter.post("/refund/close-test", adminAuth, closeTestPayment);
 orderRouter.post("/refund/cod", adminAuth, recordCodRefund);
 orderRouter.post("/cancellation/decline", adminAuth, declineCancellation);
 orderRouter.post("/reconcile", adminAuth, reconcileNow);

@@ -238,6 +238,7 @@ test("an advance checkout reserves stock and charges only the advance, whatever 
     await createRazorpayOrder(checkout({ paymentMethod: "COD", codAdvancePaise: 100, amount: 100 }), res);
     assert.equal(res.statusCode, 201);
     assert.equal(gatewayOrders[0].amount, ADVANCE);
+    assert.equal(created[0].razorpayMode, "test", "the order remembers which keys took its payment");
     assert.equal(res.body.amount, ADVANCE);
     assert.equal(res.body.balancePaise, BALANCE);
     assert.equal(created[0].paymentMethod, "COD");

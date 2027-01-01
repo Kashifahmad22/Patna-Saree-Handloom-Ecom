@@ -10,7 +10,7 @@ import notificationEventModel from "../models/notificationEventModel.js";
 import paymentAnomalyModel from "../models/paymentAnomalyModel.js";
 import { reconciliationLockModel, reconciliationRunModel } from "../models/reconciliationRunModel.js";
 import { razorpayGateway, razorpayWebhook } from "../controllers/razorpayController.js";
-import { initiateRefund, syncRefunds } from "../controllers/refundController.js";
+import { closeTestPayment, initiateRefund, syncRefunds } from "../controllers/refundController.js";
 import { reconcileNow, reconcileScheduled } from "../controllers/reconciliationController.js";
 import { reconcilePayments } from "../utils/paymentReconciliation.js";
 import { serializeAdminOrder, serializeCustomerOrder } from "../utils/orderSerializers.js";
@@ -718,4 +718,105 @@ test("the admin reconcile handler validates the targeted order id", async () => 
     const res = jsonResponse();
     await reconcileNow({ body: { orderId: { $ne: "" } } }, res);
     assert.equal(res.statusCode, 400);
+});
+
+// ---- Payments made with a Razorpay test key, seen after the store went live ----
+const liveKeys = () => Object.assign(process.env, { RAZORPAY_MODE: "live", RAZORPAY_KEY_ID: "rzp_live_fakekeyid" });
+const missingAtGateway = () => {
+    gw.payments.fetch = async () => {
+        throw { statusCode: 400, error: { code: "BAD_REQUEST_ERROR", description: "The id provided does not exist" } };
+    };
+};
+const closeTest = async (body = {}) => {
+    const res = jsonResponse();
+    await closeTestPayment({ body: { orderId: ORDER_ID, ...body } }, res);
+    return res;
+};
+
+test("a refund of a payment the current Razorpay keys do not know says why, and refunds nothing", async () => {
+    order = paidOrder();
+    liveKeys();
+    missingAtGateway();
+    const res = await requestRefund();
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.code, "PAYMENT_UNKNOWN");
+    assert.match(res.body.message, /test mode/);
+    assert.equal(order.refunds.length, 0);
+});
+
+test("rejected keys are named as the problem, and an outage still asks to try again", async () => {
+    order = paidOrder();
+    gw.payments.fetch = async () => { throw { statusCode: 401, error: { description: "Authentication failed" } }; };
+    assert.match((await requestRefund()).body.message, /RAZORPAY_KEY_ID/);
+    gw.payments.fetch = async () => { throw new Error("network down"); };
+    assert.equal((await requestRefund()).body.code, "GATEWAY_UNAVAILABLE");
+});
+
+test("a test payment can be closed on a live store: cancelled, stock back, nothing called refunded", async () => {
+    order = paidOrder({ refunds: [{ internalId: "r1", paymentId: PAY_A, amountPaise: TOTAL, status: "pending" }] });
+    liveKeys();
+    missingAtGateway();
+    const before = variants.v1.stockOnHand;
+    const res = await closeTest();
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual([order.status, order.paymentStatus, order.testPayment, order.payment], ["Cancelled", "expired", true, false]);
+    assert.equal(variants.v1.stockOnHand, before + 2);
+    assert.equal(order.refunds[0].status, "failed");
+    assert.equal(order.refundedPaise, 0);
+    assert.equal(serializeCustomerOrder(order).testPayment, true);
+    assert.equal(serializeAdminOrder(order).refundDuePaise, 0);
+    assert.equal((await closeTest()).statusCode, 409, "only once");
+    assert.equal(variants.v1.stockOnHand, before + 2);
+});
+
+test("Razorpay refusing a refund in test mode is explained, and the order can then be closed", async () => {
+    order = paidOrder({ status: "Cancelled" });
+    gw.payments.refund = async () => { throw { statusCode: 400, error: { code: "BAD_REQUEST_ERROR", description: "invalid request sent" } }; };
+    const res = await requestRefund();
+    assert.equal(res.statusCode, 422);
+    assert.match(res.body.message, /invalid request sent/);
+    assert.match(res.body.message, /test mode/);
+    assert.equal(res.body.canCloseTest, true);
+    assert.equal(order.refunds[0].status, "failed");
+    assert.equal((await closeTest()).statusCode, 200);
+    assert.equal(order.testPayment, true);
+});
+
+test("Razorpay refusing a live refund points to the balance and never offers the test shortcut", async () => {
+    order = paidOrder();
+    liveKeys();
+    gw.payments.refund = async () => { throw { statusCode: 400, error: { description: "invalid request sent" } }; };
+    const res = await requestRefund();
+    assert.match(res.body.message, /balance/);
+    assert.ok(!res.body.canCloseTest);
+    assert.equal((await closeTest()).body.code, "PAYMENT_EXISTS");
+});
+
+test("closing an already cancelled test order with an advance moves no stock", async () => {
+    order = paidOrder({ paymentMethod: "COD", codAdvancePaise: 75000, paymentStatus: "cod_pending", status: "Cancelled", advancePaidAt: new Date() });
+    liveKeys();
+    missingAtGateway();
+    const before = stockSnapshot();
+    assert.equal((await closeTest()).statusCode, 200);
+    assert.deepEqual(variants, before);
+    assert.equal(serializeCustomerOrder(order).advancePaid, false);
+});
+
+test("a payment that could be real money is never closed as a test", async () => {
+    const refused = async (overrides, code) => {
+        order = paidOrder(overrides);
+        const res = await closeTest();
+        assert.equal(res.body.code, code);
+        assert.equal(order.paymentStatus, "paid");
+        assert.ok(!order.testPayment);
+    };
+    missingAtGateway();
+    await refused({}, "PAYMENT_UNKNOWN");
+    liveKeys();
+    await refused({ razorpayMode: "live" }, "LIVE_PAYMENT");
+    await refused({ status: "Shipped" }, "ORDER_SHIPPED");
+    gw.payments.fetch = async () => gwPayment();
+    await refused({}, "PAYMENT_EXISTS");
+    gw.payments.fetch = async () => { throw new Error("network down"); };
+    await refused({}, "GATEWAY_UNAVAILABLE");
 });

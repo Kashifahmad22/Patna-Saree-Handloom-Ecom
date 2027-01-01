@@ -1,10 +1,11 @@
 import PropTypes from 'prop-types'
+import RefundError from './RefundError'
 import { formatPaise, refundToSend } from '../utils/refunds'
 import { useRefund } from '../utils/useRefund'
 
 // The whole refund for a cancelled order in one click, at the top of the order where it cannot be missed.
 const RefundDue = ({ order, token, onChanged }) => {
-  const { send, sending, error } = useRefund({ order, token, onChanged })
+  const { send, sending, error, canCloseTest, closeTest } = useRefund({ order, token, onChanged })
   const amount = refundToSend(order)
   if (!amount) return null
   const cancelled = order.status === 'Cancelled'
@@ -18,7 +19,7 @@ const RefundDue = ({ order, token, onChanged }) => {
         onClick={() => send(amount, cancelled ? 'Order cancelled' : 'Cancellation requested by the customer')}>
         {sending ? 'Sending…' : `Refund ${formatPaise(amount)}`}
       </button>
-      {error && <p role='alert' className='text-red-700'>{error}</p>}
+      <RefundError error={error} canCloseTest={canCloseTest} busy={sending} onCloseTest={closeTest} />
     </div>
   )
 }

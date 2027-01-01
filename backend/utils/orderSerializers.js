@@ -82,6 +82,7 @@ export const serializeCustomerOrder = order => {
         paidAt: data.paidAt,
         refundedPaise: data.refundedPaise || 0,
         ...customerRefund(data),
+        testPayment: Boolean(data.testPayment),
         fulfillmentHold: Boolean(data.fulfillmentHold),
         paymentIssue: customerPaymentIssue(data),
         reservationHeld: Boolean(data.reservationHeld),

@@ -9,6 +9,7 @@ import {
   formatPaise,
   validateRefundForm
 } from '../utils/refunds'
+import RefundError from './RefundError'
 import { hasAdvance, isAdvancePaid } from '../utils/orderStatus'
 import { useRefund } from '../utils/useRefund'
 
@@ -19,7 +20,7 @@ const RefundPanel = ({ order, token, onChanged }) => {
   const [amountText, setAmountText] = useState('')
   const [reason, setReason] = useState('')
   const [syncing, setSyncing] = useState(false)
-  const { send, sending, error } = useRefund({ order, token, onChanged })
+  const { send, sending, error, canCloseTest, closeTest } = useRefund({ order, token, onChanged })
   const busy = sending || syncing
   const refunds = (order.refunds || []).filter(refund => !refund.method)
   const summary = order.refundSummary || {}
@@ -79,7 +80,7 @@ const RefundPanel = ({ order, token, onChanged }) => {
           <button type='submit' disabled={busy} className='min-h-10 bg-rose-950 px-4 py-2 text-white disabled:opacity-50'>
             {sending ? 'Submitting…' : 'Request refund'}
           </button>
-          {error && <p role='alert' className='sm:col-span-2 text-red-700'>{error}</p>}
+          <RefundError error={error} canCloseTest={canCloseTest} busy={busy} onCloseTest={closeTest} />
         </form>
       )}
     </div>
