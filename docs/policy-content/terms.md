@@ -1,4 +1,4 @@
-Last updated: 13 December 2026
+Last updated: 1 January 2027
 
 ## 1. About These Terms
 
@@ -32,11 +32,13 @@ Applicable taxes and shipping charges will be displayed during checkout, whereve
 
 Orders must be paid for using the payment methods available on our website.
 
+For Cash on Delivery orders, an advance of 30% of the order total, including shipping, must be paid online to confirm the order. The balance is paid in cash on delivery. The refund of this advance is explained in our Return & Refund Policy.
+
 Online payments are processed through third-party payment gateways.
 
 We reserve the right to cancel orders involving pricing errors, suspected fraud, or payment irregularities, subject to applicable law.
 
-An order is considered confirmed once the payment and order confirmation process has been successfully completed.
+An order is considered confirmed once the payment, or the advance for a Cash on Delivery order, and order confirmation process has been successfully completed.
 
 ## 4. Order Confirmation and Cancellation
 
