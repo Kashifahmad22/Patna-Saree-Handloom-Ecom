@@ -28,6 +28,8 @@ export const defaultSiteSettings = {
   shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: '' },
   announcement: { enabled: false, text: '', url: '' },
   heroSlides: [],
+  sale: null,
+  saleChangesAt: null,
   checkout: { codAvailable: true, codAdvancePercent: 0, onlineDiscountPercent: 0, prepaidAvailable: false, serviceabilityCheckAvailable: false },
   siteUrl: ''
 }

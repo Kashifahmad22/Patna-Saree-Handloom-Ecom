@@ -118,7 +118,7 @@ export const buildProductMeta = (product, { siteUrl, brandName }) => {
   }
 }
 
-export const buildProductJsonLd = (product, { siteUrl, brandName }) => {
+export const buildProductJsonLd = (product, { siteUrl, brandName, saleEndsAt }) => {
   const meta = buildProductMeta(product, { siteUrl, brandName })
   const images = publicImages(product.images)
   const offers = (product.variants || []).filter(variant => variant.active !== false).map(variant => ({
@@ -131,6 +131,7 @@ export const buildProductJsonLd = (product, { siteUrl, brandName }) => {
     url: meta.canonicalUrl,
     priceCurrency: 'INR',
     price: formatPrice(offer.price),
+    ...(saleEndsAt ? { priceValidUntil: new Date(saleEndsAt).toISOString() } : {}),
     availability: `https://schema.org/${offer.inStock ? 'InStock' : 'OutOfStock'}`,
     ...(offers.length > 1 ? { sku: offer.sku } : {})
   })

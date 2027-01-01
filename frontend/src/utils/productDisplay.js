@@ -71,6 +71,9 @@ export const getPriceSummary = product => {
   return { price: lowest / 100, from, priorPrice: !from && prior > lowest ? prior / 100 : null }
 }
 
+// The server sends `regularPrice` only for an option that the live store-wide sale makes cheaper.
+export const isOnSale = product => (product?.variants || []).some(variant => variant.active !== false && Number.isFinite(variant.regularPrice))
+
 const PLACEHOLDER_VALUE = /^(?:n\/?a|na|none|null|undefined|nil|tbd|not specified|unknown|-+|\.+)$/i
 
 // Fabric and colour come only from the admin-entered `details` of the public product; nothing is inferred.

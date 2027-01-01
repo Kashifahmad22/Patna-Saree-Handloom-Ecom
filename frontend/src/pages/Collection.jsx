@@ -55,7 +55,7 @@ CatalogueSelect.propTypes = {
 const toOptions = values => values.map(value => ({ value, label: value }))
 
 const Collection = ({ mode = 'all' }) => {
-  const { backendUrl, products } = useContext(ShopContext)
+  const { backendUrl, products, pricesVersion } = useContext(ShopContext)
   const navigate = useNavigate()
   const { campaignSlug, categorySlug: routeCategory } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -178,7 +178,7 @@ const Collection = ({ mode = 'all' }) => {
     }
   }, [
     backendUrl, campaign, category, canonical, subCategory, productType, page, search, sort, mode, fabric, colour, occasion,
-    minPrice, maxPrice, availableOnly
+    minPrice, maxPrice, availableOnly, pricesVersion
   ])
 
   // Phone and tablet filters open as a drawer: lock the page behind it, close on Escape,

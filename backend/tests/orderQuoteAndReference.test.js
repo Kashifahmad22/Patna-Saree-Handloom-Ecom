@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import productModel from "../models/productModel.js";
 import productVariantModel from "../models/productVariantModel.js";
+import saleModel from "../models/saleModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import { quoteOrder } from "../controllers/orderController.js";
 import { orderReference, serializeCustomerOrder } from "../utils/orderSerializers.js";
@@ -19,12 +20,13 @@ const call = async body => {
 };
 
 const stub = ({ products = [], variants = [], settings = null }) => {
-    const originals = [productModel.find, productVariantModel.find, storefrontSettingsModel.findOne];
+    const originals = [productModel.find, productVariantModel.find, storefrontSettingsModel.findOne, saleModel.find];
     productModel.find = async () => products;
     productVariantModel.find = async () => variants;
     storefrontSettingsModel.findOne = async () => settings;
+    saleModel.find = () => ({ session() { return this; }, lean: async () => [] });
     return () => {
-        [productModel.find, productVariantModel.find, storefrontSettingsModel.findOne] = originals;
+        [productModel.find, productVariantModel.find, storefrontSettingsModel.findOne, saleModel.find] = originals;
     };
 };
 

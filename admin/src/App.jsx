@@ -18,6 +18,7 @@ const PaymentExceptions = lazy(() => import('./pages/PaymentExceptions'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Reviews = lazy(() => import('./pages/Reviews'))
 const Complaints = lazy(() => import('./pages/Complaints'))
+const Sales = lazy(() => import('./pages/Sales'))
 const Subscribers = lazy(() => import('./pages/Subscribers'))
 
 const NotFound = () => (
@@ -76,6 +77,7 @@ const App = () => {
                   <Route path='/payment-exceptions' element={<PaymentExceptions token={token} />} />
                   <Route path='/reviews' element={<Reviews token={token} />} />
                   <Route path='/complaints' element={<Complaints token={token} />} />
+                  <Route path='/sales' element={<Sales token={token} />} />
                   <Route path='/subscribers' element={<Subscribers token={token} />} />
                   <Route path='/settings' element={<Settings token={token} />} />
                   <Route path='*' element={<NotFound />} />

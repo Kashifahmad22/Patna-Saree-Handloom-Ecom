@@ -6,7 +6,7 @@ import OptimizedImage from './OptimizedImage'
 import MerchandisingBadges from './MerchandisingBadges'
 import { RatingBadge } from './RatingBadge'
 import WishlistButton from './WishlistButton'
-import { getAvailableStock, getCardAttributes, getPriceSummary, getProductImage, imagesForVariant, showLowStockNote } from '../utils/productDisplay'
+import { getAvailableStock, getCardAttributes, getPriceSummary, getProductImage, imagesForVariant, isOnSale, showLowStockNote } from '../utils/productDisplay'
 
 const ProductItem = ({ product }) => {
   const image = getProductImage(product)
@@ -19,6 +19,7 @@ const ProductItem = ({ product }) => {
     if (event.type === 'focus' || event.pointerType === 'mouse') setWantsHoverImage(true)
   }
   const { price, from, priorPrice } = getPriceSummary(product)
+  const onSale = isOnSale(product)
   const availableStock = getAvailableStock(product)
   const attributes = getCardAttributes(product)
 
@@ -51,13 +52,17 @@ const ProductItem = ({ product }) => {
               sizes='(min-width: 1024px) 22vw, 50vw'
             />
           )}
-          {priorPrice && <span className='product-card__badge'>{Math.round((priorPrice - price) / priorPrice * 100)}% off</span>}
+          {(priorPrice || onSale) && (
+            <span className={`product-card__badge ${onSale ? 'product-card__badge--sale' : ''}`}>
+              {priorPrice ? `${Math.round((priorPrice - price) / priorPrice * 100)}% off` : 'Sale'}
+            </span>
+          )}
           {!availableStock && <span className='product-card__sold-out'>Unavailable</span>}
         </div>
         <div className='product-card__details'>
           {attributes.length > 0 && <p className='product-card__attributes'>{attributes.join(' · ')}</p>}
           <p className='product-card__name'>{product.name}</p>
-          <ProductPrice price={price} priorPrice={priorPrice} from={from} compact />
+          <ProductPrice price={price} priorPrice={priorPrice} from={from} onSale={onSale} compact />
           <RatingBadge summary={product.ratingSummary} />
           <MerchandisingBadges product={product} className='merch-badges--card' hideLowStock />
           {showLowStockNote(product) && <p className='product-card__low-stock'>Only a few left</p>}
@@ -90,7 +95,8 @@ ProductItem.propTypes = {
       stockOnHand: PropTypes.number,
       reserved: PropTypes.number,
       price: PropTypes.number,
-      priorPrice: PropTypes.number
+      priorPrice: PropTypes.number,
+      regularPrice: PropTypes.number
     }))
   }).isRequired
 }

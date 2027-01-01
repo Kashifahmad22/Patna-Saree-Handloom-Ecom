@@ -10,7 +10,7 @@ const optionText = options => Object.entries(options || {}).filter(([, value]) =
 
 // Line items and totals come from the server quote (POST /api/order/quote); the cart total is only an estimate fallback.
 const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
-  const { backendUrl, token, cartItems, siteSettings, getCartAmountPaise } = useContext(ShopContext)
+  const { backendUrl, token, cartItems, siteSettings, getCartAmountPaise, pricesVersion } = useContext(ShopContext)
   const [quote, setQuote] = useState(null)
   const [state, setState] = useState('loading')
 
@@ -46,7 +46,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
         setState('error')
       })
     return () => { cancelled = true }
-  }, [backendUrl, token, items])
+  }, [backendUrl, token, items, pricesVersion])
 
   useEffect(() => { onStatusChange?.(state) }, [state, onStatusChange])
   useEffect(() => { onQuote?.(quote) }, [quote, onQuote])

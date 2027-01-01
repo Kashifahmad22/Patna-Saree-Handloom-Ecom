@@ -20,6 +20,7 @@ import {
     validatePublishableProduct
 } from "../utils/catalogueValidation.js";
 import { parseCatalogueQuery } from "../utils/catalogueQuery.js";
+import { liveSale, loadSales, salePriceExpression } from "../utils/sales.js";
 import { resolveBadgeFlags, availableUnits, stockState, startingPricePaise } from "../utils/merchandising.js";
 import {
     buildAdminPricePipeline,
@@ -113,7 +114,7 @@ const generatedSlug = value => {
     return `${base}-${new mongoose.Types.ObjectId().toString().slice(-8)}`;
 };
 
-const getProductsWithVariants = async (products, includeInactive = false) => {
+const getProductsWithVariants = async (products, includeInactive = false, sales = []) => {
     const ids = products.map(product => product._id);
     const variantQuery = { productId: { $in: ids } };
     if (!includeInactive) variantQuery.active = true;
@@ -124,7 +125,7 @@ const getProductsWithVariants = async (products, includeInactive = false) => {
         byProduct.set(key, [...(byProduct.get(key) || []), variant]);
     }
     return products.map(product =>
-        toPublicProduct(product, byProduct.get(product._id.toString()) || [])
+        toPublicProduct(product, byProduct.get(product._id.toString()) || [], sales)
     );
 };
 
@@ -252,6 +253,8 @@ const listProducts = async (req, res) => {
             catalogueQuery.minPricePaise !== undefined ||
             catalogueQuery.maxPricePaise !== undefined ||
             catalogueQuery.availableOnly;
+        const sales = await loadSales();
+        const sale = liveSale(sales);
         let products;
         let total;
 
@@ -284,7 +287,7 @@ const listProducts = async (req, res) => {
                             {
                                 $project: {
                                     _id: 0,
-                                    pricePaise: { $ifNull: ["$priceOverridePaise", "$$basePrice"] }
+                                    pricePaise: salePriceExpression({ $ifNull: ["$priceOverridePaise", "$$basePrice"] }, sale)
                                 }
                             }
                         ],
@@ -296,7 +299,7 @@ const listProducts = async (req, res) => {
                         cataloguePricePaise: {
                             $ifNull: [
                                 { $min: "$availableVariantPrices.pricePaise" },
-                                "$pricePaise"
+                                salePriceExpression("$pricePaise", sale)
                             ]
                         },
                         availableVariantCount: { $size: "$availableVariantPrices" }
@@ -330,7 +333,7 @@ const listProducts = async (req, res) => {
         }
         return res.json({
             success: true,
-            products: await getProductsWithVariants(products),
+            products: await getProductsWithVariants(products, false, sales),
             pagination: {
                 page: catalogueQuery.page,
                 limit: catalogueQuery.limit,
@@ -485,8 +488,11 @@ const singleProduct = async (req, res) => {
             ? await productModel.findOne({ _id: req.params.productId, status: "published" })
             : await productModel.findOne({ slug: req.params.productId, status: "published" });
         if (!product) return res.status(404).json({ success: false, message: "Product not found." });
-        const variants = await productVariantModel.find({ productId: product._id, active: true });
-        return res.json({ success: true, product: toPublicProduct(product, variants) });
+        const [variants, sales] = await Promise.all([
+            productVariantModel.find({ productId: product._id, active: true }),
+            loadSales()
+        ]);
+        return res.json({ success: true, product: toPublicProduct(product, variants, sales) });
     } catch (error) {
         return respondError(res, error);
     }

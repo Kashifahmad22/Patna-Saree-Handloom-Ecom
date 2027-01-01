@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { isLowStock } from "./merchandising.js";
 import { priorPricePaise } from "./priceHistory.js";
+import { liveSale, salePricePaise } from "./sales.js";
 import { assertPublishableDeclarations, parseDeclarations } from "./productDeclarations.js";
 import { PRODUCT_TYPES } from "../config/catalogueTaxonomy.js";
 
@@ -317,25 +318,32 @@ export const isValidObjectId = value => mongoose.Types.ObjectId.isValid(value);
 
 const paiseToRupees = paise => paise === null ? null : paise / 100;
 
-export const toPublicProduct = (product, variants) => {
+// Shoppers' responses pass the store-wide sales; the admin gets the normal prices.
+export const toPublicProduct = (product, variants, sales = []) => {
+    const now = Date.now();
+    const sale = liveSale(sales, now);
     const data = product.toObject ? product.toObject() : product;
     return {
         ...data,
         bestseller: data.bestseller === true,
         fastSelling: data.fastSelling === true,
         lowStock: isLowStock(variants.map(variant => variant.toObject ? variant.toObject() : variant)),
-        price: data.pricePaise / 100,
+        pricePaise: salePricePaise(data.pricePaise, sale),
+        price: salePricePaise(data.pricePaise, sale) / 100,
         mrp: data.mrpPaise == null ? null : data.mrpPaise / 100,
         image: (data.images || []).map(image => image.url),
         variants: variants.map(variant => {
             const { priceHistory, ...item } = variant.toObject ? variant.toObject() : variant;
-            const pricePaise = item.priceOverridePaise ?? data.pricePaise;
+            const regularPaise = item.priceOverridePaise ?? data.pricePaise;
+            const pricePaise = salePricePaise(regularPaise, sale);
+            const onSale = pricePaise < regularPaise;
             return {
                 ...item,
                 options: item.options instanceof Map ? Object.fromEntries(item.options) : item.options,
                 price: pricePaise / 100,
+                ...(onSale ? { priceOverridePaise: pricePaise, regularPrice: regularPaise / 100 } : {}),
                 // The lowest price of the 30 days before the current reduction, or null when there is none.
-                priorPrice: paiseToRupees(priorPricePaise(priceHistory))
+                priorPrice: paiseToRupees(priorPricePaise(priceHistory, now, sales))
             };
         })
     };

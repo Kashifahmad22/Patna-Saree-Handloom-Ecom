@@ -122,6 +122,16 @@ test("availability and prices come from the SKUs: out of stock, price overrides 
     assert.equal("availability" in noVariants.jsonLd.offers, false);
 });
 
+test("search engines and link previews get the sale price and when it ends", () => {
+    const sale = { discountType: "flat", discountValue: 100, endsAt: new Date("2027-02-01T00:00:00Z") };
+    const plain = buildProductSeo(product(), [variant()], { siteUrl: SITE, brandName: "PSH" });
+    const seo = buildProductSeo(product(), [variant()], { siteUrl: SITE, brandName: "PSH", sale });
+    assert.equal(seo.pricePaise, plain.pricePaise - 10000);
+    assert.equal(seo.jsonLd.offers.price, (seo.pricePaise / 100).toFixed(2));
+    assert.equal(seo.jsonLd.offers.priceValidUntil, "2027-02-01T00:00:00.000Z");
+    assert.equal("priceValidUntil" in plain.jsonLd.offers, false);
+});
+
 test("custom SEO title and description override generated values", () => {
     const seo = buildProductSeo(product({ seo: { title: "Custom title", description: "Custom description" } }),
         [variant()], { siteUrl: SITE, brandName: "PSH" });
@@ -181,6 +191,7 @@ const fakeDeps = (overrides = {}) => {
         calls,
         deps: {
             getSiteUrl: () => SITE,
+            loadSales: async () => [],
             loadSettings: async () => ({ brand: { publicName: "PSH Test" }, policies: { privacy: "Text", terms: "  " } }),
             findPublishedProduct: async identifier => {
                 calls.product += 1;

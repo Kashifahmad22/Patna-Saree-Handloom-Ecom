@@ -5,6 +5,7 @@ import { ShopContext } from '../context/ShopContext'
 import ProductGallery from '../components/ProductGallery'
 import ProductDeclarations from '../components/ProductDeclarations'
 import ProductPrice from '../components/ProductPrice'
+import SalePrice from '../components/SalePrice'
 import RelatedProducts from '../components/RelatedProducts'
 import ProductReviews from '../components/ProductReviews'
 import MerchandisingBadges from '../components/MerchandisingBadges'
@@ -68,7 +69,7 @@ const sortVariantsBySize = variants => variants
 
 const Product = () => {
   const { productId } = useParams()
-  const { backendUrl, getProductById, updateQuantity, cartItems, navigate, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
+  const { backendUrl, getProductById, pricesVersion, updateQuantity, cartItems, navigate, siteSettings, siteSettingsLoaded, siteSettingsError, openCartDrawer } = useContext(ShopContext)
   const [quantity, setQuantity] = useState('1')
   const [product, setProduct] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -101,6 +102,14 @@ const Product = () => {
     return () => { active = false }
   }, [productId, getProductById])
 
+  // A sale began or ended while the page was open: show the new price without a loading screen.
+  useEffect(() => {
+    if (!pricesVersion) return undefined
+    let active = true
+    getProductById(productId).then(data => { if (active) setProduct(data) }).catch(() => {})
+    return () => { active = false }
+  }, [pricesVersion, productId, getProductById])
+
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return
     setFooterVisible(false)
@@ -127,6 +136,7 @@ const Product = () => {
   const selectedVariant = product?.variants?.find(variant => variant._id === variantId)
   const price = selectedVariant?.price ?? product?.price
   const priorPrice = selectedVariant?.priorPrice ?? null
+  const regularPrice = selectedVariant?.regularPrice ?? null
   const isAvailable = isVariantAvailable(selectedVariant)
   const inCart = cartItems[product?._id]?.[variantId] || 0
   const remaining = remainingQuantity(selectedVariant, inCart)
@@ -147,12 +157,13 @@ const Product = () => {
     if (!product) return
     const options = {
       siteUrl: normaliseSiteUrl(siteSettings.siteUrl) || window.location.origin,
-      brandName: siteSettings.brand.publicName
+      brandName: siteSettings.brand.publicName,
+      saleEndsAt: siteSettings.sale?.endsAt
     }
     applyPageMeta(document, buildProductMeta(product, options), options.brandName)
     setJsonLd(document, 'psh-product-structured-data', buildProductJsonLd(product, options))
     return () => setJsonLd(document, 'psh-product-structured-data', null)
-  }, [product, siteSettings.siteUrl, siteSettings.brand.publicName])
+  }, [product, siteSettings.siteUrl, siteSettings.brand.publicName, siteSettings.sale?.endsAt])
 
   if (loading) return <p className='py-20 text-center text-sm text-stone-600'>Loading product details…</p>
   if (error || !product) {
@@ -227,9 +238,13 @@ const Product = () => {
             <WishlistButton productId={product._id} productName={product.name} className='product-title-row__wish' />
           </div>
           <MerchandisingBadges product={product} />
-          <div className='product-price-block'>
-            <ProductPrice price={price} priorPrice={priorPrice} />
-            <p className='product-price-block__note'>Inclusive of all taxes</p>
+          <div className={`product-price-block ${regularPrice ? 'product-price-block--sale' : ''}`}>
+            {regularPrice
+              ? <SalePrice price={price} regularPrice={regularPrice} priorPrice={priorPrice} mrp={product.mrp} />
+              : <>
+                  <ProductPrice price={price} priorPrice={priorPrice} />
+                  <p className='product-price-block__note'>Inclusive of all taxes</p>
+                </>}
             {priorPrice > price && (
               <p className='product-price-block__note'>The crossed-out price is our lowest price in the 30 days before this reduction.</p>
             )}
@@ -374,7 +389,7 @@ const Product = () => {
       {!footerVisible && (
         <div className='product-sticky-cart fixed inset-x-0 bottom-0 z-30 p-3 sm:hidden'>
           <div className='mx-auto flex max-w-7xl items-center justify-between gap-2'>
-            <ProductPrice price={price} priorPrice={priorPrice} compact />
+            <ProductPrice price={price} priorPrice={priorPrice} onSale={Boolean(regularPrice)} compact />
             <div className='flex flex-1 justify-end gap-2'>
               <button type='button' disabled={!canAdd || addingToCart} onClick={addToBag}
                 className='product-cta product-cta--primary product-cta--compact flex-1'>

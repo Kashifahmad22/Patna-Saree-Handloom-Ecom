@@ -1,6 +1,7 @@
 // Pure helpers for crawler-facing HTML, structured data and the sitemap. Nothing here touches
 // the database or the network, so every function is directly unit-testable.
 import { resolveProductCategory } from "../config/catalogueTaxonomy.js";
+import { salePricePaise } from "./sales.js";
 
 const CLOUDINARY_UPLOAD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/;
 
@@ -64,21 +65,21 @@ const formatPrice = paise => (paise / 100).toFixed(2);
 
 const nonEmptyText = value => typeof value === "string" && value.trim() ? value.trim() : "";
 
-export const buildProductSeo = (product, variants, { siteUrl, brandName }) => {
+export const buildProductSeo = (product, variants, { siteUrl, brandName, sale = null }) => {
     const canonicalUrl = `${siteUrl}${productPath(product)}`;
     const activeVariants = (variants || []).filter(variant => variant.active !== false);
     const offers = activeVariants.map(variant => ({
         sku: variant.sku,
-        pricePaise: Number.isSafeInteger(variant.priceOverridePaise)
+        pricePaise: salePricePaise(Number.isSafeInteger(variant.priceOverridePaise)
             ? variant.priceOverridePaise
-            : product.pricePaise,
+            : product.pricePaise, sale),
         inStock: availableQuantity(variant) > 0
     }));
     const inStockOffers = offers.filter(offer => offer.inStock);
     const pricePool = inStockOffers.length ? inStockOffers : offers;
     const startingPricePaise = pricePool.length
         ? Math.min(...pricePool.map(offer => offer.pricePaise))
-        : product.pricePaise;
+        : salePricePaise(product.pricePaise, sale);
     const availability = offers.length ? (inStockOffers.length ? "InStock" : "OutOfStock") : null;
 
     const description = nonEmptyText(product.seo?.description) ||
@@ -107,6 +108,7 @@ export const buildProductSeo = (product, variants, { siteUrl, brandName }) => {
         url: canonicalUrl,
         priceCurrency: "INR",
         price: formatPrice(offer.pricePaise),
+        ...(sale ? { priceValidUntil: new Date(sale.endsAt).toISOString() } : {}),
         availability: `https://schema.org/${offer.inStock ? "InStock" : "OutOfStock"}`,
         ...(offers.length > 1 ? { sku: offer.sku } : {})
     });
