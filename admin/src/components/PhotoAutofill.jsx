@@ -8,8 +8,10 @@ import { shrinkPhoto } from '../utils/shrinkPhoto'
 const MAX_LABELS = 3
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-// Sends the new photos to the server, which asks the AI for a draft. The admin still checks and saves it.
-const PhotoAutofill = ({ token, photos, productType, available, onDraft }) => {
+// One place to add photos and have them read. The first photos are sent to the AI for a draft as soon as they are
+// added, unless that is switched off. The admin still checks and saves the draft.
+const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, onDraft }) => {
+  const [automatic, setAutomatic] = useState(startOn)
   const [labels, setLabels] = useState([])
   const [working, setWorking] = useState(false)
   const [message, setMessage] = useState('')
@@ -24,10 +26,19 @@ const PhotoAutofill = ({ token, photos, productType, available, onDraft }) => {
       return
     }
     if (labels.length + files.length > MAX_LABELS) toast.error(`Up to ${MAX_LABELS} label photos can be read.`)
-    setLabels([...labels, ...files].slice(0, MAX_LABELS))
+    const next = [...labels, ...files].slice(0, MAX_LABELS)
+    setLabels(next)
+    if (automatic && photos.length > 0) fill(photos, next)
   }
 
-  const fill = async () => {
+  const addPhotos = event => {
+    const files = Array.from(event.target.files || [])
+    event.target.value = ''
+    if (files.length === 0 || !onAdd(files)) return
+    if (available && automatic && photos.length === 0) fill(files, labels)
+  }
+
+  const fill = async (photoFiles, labelFiles) => {
     if (working) return
     const controller = new AbortController()
     controllerRef.current = controller
@@ -35,8 +46,8 @@ const PhotoAutofill = ({ token, photos, productType, available, onDraft }) => {
     setMessage('')
     try {
       const form = new FormData()
-      for (const file of [...photos, ...labels]) form.append('images', await shrinkPhoto(file), 'photo.jpg')
-      form.append('labelCount', String(labels.length))
+      for (const file of [...photoFiles, ...labelFiles]) form.append('images', await shrinkPhoto(file), 'photo.jpg')
+      form.append('labelCount', String(labelFiles.length))
       form.append('productType', productType)
       const { data } = await axios.post(`${backendUrl}/api/product/autofill`, form, { headers: { token }, signal: controller.signal })
       if (controller.signal.aborted) return
@@ -47,7 +58,7 @@ const PhotoAutofill = ({ token, photos, productType, available, onDraft }) => {
         : `${count} ${count === 1 ? 'detail' : 'details'} filled in and highlighted below. Check each one: AI can be wrong.`)
     } catch (error) {
       if (axios.isCancel(error) || controller.signal.aborted) return
-      toast.error(error.response?.data?.message || 'Could not fill in the details. Try again, or fill in the form by hand.')
+      setMessage(error.response?.data?.message || 'Could not fill in the details. Try again, or fill in the form by hand.')
     } finally {
       if (!controller.signal.aborted) setWorking(false)
     }
@@ -55,33 +66,37 @@ const PhotoAutofill = ({ token, photos, productType, available, onDraft }) => {
 
   return (
     <div className='photo-autofill'>
-      <div>
-        <h3 className='font-medium'>Let AI draft the details</h3>
-        <p className='text-sm text-gray-600'>
-          {available
-            ? 'It describes what it sees in your new photos. Photos are sent to Google Gemini. It never fills in price, stock or GST.'
-            : 'Not set up yet. Add GEMINI_API_KEY in the server settings to use this.'}
-        </p>
+      <div className='photo-drop'>
+        <span className='admin-button admin-button--primary' aria-hidden='true'>Add photos</span>
+        <span className='text-sm text-gray-600'>or drop them here. JPG, PNG or WebP, up to 12 photos of 8 MB each.</span>
+        <input aria-label='Add product photos' type='file' accept={IMAGE_TYPES.join(',')} multiple onChange={addPhotos} />
       </div>
-      {available && (
+      {available ? (
         <>
-          <label className='grid gap-1 text-sm'>Supplier label photo (optional)
-            <input type='file' accept={IMAGE_TYPES.join(',')} multiple onChange={addLabels} disabled={working} className='w-full min-w-0' />
-            <span className='text-gray-600'>Fabric, maker and HSN code are filled in only when they are printed here. Label photos are not saved or shown to customers.</span>
+          <label className='flex items-start gap-2 text-sm'>
+            <input type='checkbox' className='mt-1' checked={automatic} onChange={event => setAutomatic(event.target.checked)} />
+            <span>Fill in the details from my photos with AI
+              <span className='block text-gray-600'>Photos are sent to Google Gemini. Price, stock and GST are always yours to enter.</span>
+            </span>
           </label>
-          {labels.length > 0 && (
-            <p className='flex flex-wrap items-center gap-2 text-sm'>
-              {labels.length} label {labels.length === 1 ? 'photo' : 'photos'} added
+          <div className='flex flex-wrap items-center gap-2'>
+            {photos.length > 0 && (
+              <button type='button' onClick={() => fill(photos, labels)} disabled={working} className='admin-button admin-button--ghost admin-button--small'>
+                {working ? 'Reading photos…' : 'Fill from photos'}
+              </button>
+            )}
+            <span className='photo-label admin-button admin-button--ghost admin-button--small'>
+              <span aria-hidden='true'>{labels.length > 0 ? `Label photos: ${labels.length}` : 'Add supplier label (optional)'}</span>
+              <input aria-label='Supplier label photo (optional)' type='file' accept={IMAGE_TYPES.join(',')} multiple onChange={addLabels} disabled={working} />
+            </span>
+            {labels.length > 0 && (
               <button type='button' onClick={() => setLabels([])} disabled={working} className='admin-button admin-button--ghost admin-button--small'>Remove label photos</button>
-            </p>
-          )}
-          <button type='button' onClick={fill} disabled={working || photos.length === 0} className='admin-button admin-button--primary w-fit'>
-            {working ? 'Reading photos…' : 'Fill from photos'}
-          </button>
-          {photos.length === 0 && <p className='text-sm text-gray-600'>Add new product photos first.</p>}
-          <p role='status' className='text-sm'>{message}</p>
+            )}
+            <span className='text-sm text-gray-600'>A label photo fills in fabric, maker and HSN. Customers never see it.</span>
+          </div>
+          <p role='status' className='text-sm font-medium'>{working ? 'Reading your photos. You can keep working on the form.' : message}</p>
         </>
-      )}
+      ) : <p className='text-sm text-gray-600'>AI can fill in the details from your photos once GEMINI_API_KEY is added in the server settings.</p>}
     </div>
   )
 }
@@ -91,6 +106,8 @@ PhotoAutofill.propTypes = {
   photos: PropTypes.arrayOf(PropTypes.instanceOf(File)).isRequired,
   productType: PropTypes.string.isRequired,
   available: PropTypes.bool.isRequired,
+  startOn: PropTypes.bool.isRequired,
+  onAdd: PropTypes.func.isRequired,
   onDraft: PropTypes.func.isRequired
 }
 

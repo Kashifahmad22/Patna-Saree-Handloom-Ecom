@@ -3,6 +3,7 @@ import test, { afterEach, mock } from "node:test";
 import orderModel from "../models/orderModel.js";
 import { allOrders } from "../controllers/orderController.js";
 import { buildOrderQuery } from "../utils/adminOrderQuery.js";
+import { REFUND_DUE_FILTER } from "../utils/refunds.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -18,6 +19,7 @@ test("filters accept known values only", () => {
     assert.deepEqual(buildOrderQuery({ paymentStatus: "cod_pending" }).filter, { $and: [{ paymentStatus: "cod_pending" }] });
     assert.deepEqual(buildOrderQuery({ status: "all", paymentStatus: "all", search: "  " }).filter, {});
     assert.deepEqual(buildOrderQuery({ status: { $ne: "" }, paymentStatus: "bogus", search: { $gt: "" } }).filter, {});
+    assert.deepEqual(buildOrderQuery({ attention: "refund" }).filter, { $and: [REFUND_DUE_FILTER] });
     assert.deepEqual(buildOrderQuery({ attention: "cancellation" }).filter, { $and: [{ "cancellationRequest.status": "open" }] });
 });
 

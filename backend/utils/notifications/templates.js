@@ -1,4 +1,5 @@
 import { balancePaise, hasCodAdvance } from "../codAdvance.js";
+import { refundDuePaise } from "../refunds.js";
 import { escapeHtml } from "../seo.js";
 
 const PAYMENT_METHOD_LABELS = { COD: "Cash on delivery", Razorpay: "Online payment (Razorpay)" };
@@ -94,6 +95,8 @@ const CONTENT = {
         heading: "Order cancelled",
         lead: order => {
             if (order.paymentStatus === "refunded") return "Your order has been cancelled and your payment has been refunded.";
+            const due = refundDuePaise(order);
+            if (due > 0) return `Your order has been cancelled. We will refund ${formatRupees(due)} to the payment method you used and tell you when it is done.`;
             return ["paid", "authorized"].includes(order.paymentStatus) || (hasCodAdvance(order) && order.paymentStatus === "cod_pending")
                 ? "Your order has been cancelled. Our team is reviewing your payment and will contact you."
                 : "Your order has been cancelled. There is nothing to pay.";

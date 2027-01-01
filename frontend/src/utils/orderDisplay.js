@@ -11,11 +11,13 @@ export const formatOrderReference = order => {
 export const formatInr = paise =>
   Number.isFinite(paise) ? `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}` : ''
 
+const shortDate = date => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
 export const formatOrderDate = order => {
   const raw = Number.isFinite(Number(order?.date)) && Number(order.date) > 0 ? Number(order.date) : order?.createdAt
   const date = raw ? new Date(raw) : null
   return date && !Number.isNaN(date.getTime())
-    ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    ? shortDate(date)
     : ''
 }
 
@@ -49,6 +51,19 @@ export const paymentStatusLabel = order => {
   if (status === 'cod_pending' && ['Cancelled', 'Returned'].includes(order.status)) return 'Cash on delivery – nothing to pay'
   if (status && PAYMENT_LABELS[status]) return PAYMENT_LABELS[status]
   return order?.payment ? PAYMENT_LABELS.paid : ''
+}
+
+// One line on where a refund stands, or '' when the order has none.
+export const refundLabel = order => {
+  switch (order?.refundStatus) {
+    case 'due': return `${formatInr(order.refundDuePaise)} to be sent`
+    case 'pending': return `${formatInr(order.refundPendingPaise)} being processed`
+    case 'refunded': {
+      const date = order.refundedAt ? new Date(order.refundedAt) : null
+      return `${formatInr(order.refundedPaise)} refunded${date && !Number.isNaN(date.getTime()) ? ` on ${shortDate(date)}` : ''}`
+    }
+    default: return ''
+  }
 }
 
 // Customer wording for statuses whose admin name is written from the seller's side.

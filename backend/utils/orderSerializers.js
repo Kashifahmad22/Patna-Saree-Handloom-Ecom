@@ -1,7 +1,7 @@
 import { balancePaise, hasCodAdvance } from "./codAdvance.js";
 import { orderTax } from "./gst.js";
 import { allowedNextStatuses } from "./orderFulfillment.js";
-import { adminRefundView, customerRefundStatus } from "./refunds.js";
+import { adminRefundView, customerRefund } from "./refunds.js";
 import { customerCancelMode, returnDeadline } from "./orderRequests.js";
 import { effectiveReviewReason } from "./paymentStateMachine.js";
 
@@ -40,6 +40,7 @@ export const customerPaymentIssue = data => {
         case "inventory_conflict": return "stock";
         case "order_cancelled": return "cancelled_capture";
         case "duplicate_payment": return "duplicate";
+        case "authorized_on_closed_order": return "uncollected";
         default: return "review";
     }
 };
@@ -80,7 +81,7 @@ export const serializeCustomerOrder = order => {
         paymentStatus: data.paymentStatus,
         paidAt: data.paidAt,
         refundedPaise: data.refundedPaise || 0,
-        refundStatus: customerRefundStatus(data),
+        ...customerRefund(data),
         fulfillmentHold: Boolean(data.fulfillmentHold),
         paymentIssue: customerPaymentIssue(data),
         reservationHeld: Boolean(data.reservationHeld),

@@ -27,6 +27,12 @@ const paymentNotice = order => {
   if (order.paymentIssue === 'stock') {
     return 'We received your payment, but the item is currently unavailable. Our team is reviewing the order and will contact you. You do not need to pay again.'
   }
+  if (order.refundStatus === 'due') {
+    return `This order was cancelled. We will send ${formatInr(order.refundDuePaise)} back to the payment method you used, and this page will show when it is done. You do not need to do anything.`
+  }
+  if (order.paymentIssue === 'uncollected') {
+    return 'Your bank approved this payment, but we did not collect the money and the order was not confirmed. If the amount left your account, Razorpay returns it automatically. Please contact us if it does not come back.'
+  }
   if (order.paymentIssue === 'cancelled_capture') {
     return 'Your payment arrived after this order was cancelled. Our team is reviewing it; a refund has not yet been confirmed. You do not need to pay again.'
   }

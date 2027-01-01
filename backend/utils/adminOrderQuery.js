@@ -1,4 +1,5 @@
 import { FULFILLMENT_STATUSES } from "./orderFulfillment.js";
+import { REFUND_DUE_FILTER } from "./refunds.js";
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -43,6 +44,7 @@ export const buildOrderQuery = body => {
     if (FULFILLMENT_STATUSES.includes(status)) clauses.push({ status });
     if (PAYMENT_STATUSES.includes(paymentStatus)) clauses.push({ paymentStatus });
     if (attention === "cancellation") clauses.push({ "cancellationRequest.status": "open" });
+    if (attention === "refund") clauses.push(REFUND_DUE_FILTER);
     const text = typeof search === "string" ? search.trim().slice(0, MAX_SEARCH) : "";
     if (text) clauses.push(searchClause(text));
     return {

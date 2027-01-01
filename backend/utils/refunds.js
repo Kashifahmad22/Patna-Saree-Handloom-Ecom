@@ -76,6 +76,17 @@ export const refundTotals = (order, paymentId = order.razorpayPaymentId, verifie
     };
 };
 
+// Money paid online for an order that was then cancelled, and not yet sent back or on its way.
+export const refundDuePaise = order =>
+    order.status === "Cancelled" && isOnlinePaymentHeld(order) ? refundTotals(order).remainingPaise : 0;
+
+// The same orders as a database query, for the admin's "Refund due" list.
+export const REFUND_DUE_FILTER = Object.freeze({
+    status: "Cancelled",
+    $or: [{ paymentStatus: "paid" }, { paymentStatus: "cod_pending", codAdvancePaise: { $gt: 0 } }],
+    "refunds.status": { $nin: [...IN_FLIGHT_STATUSES] }
+});
+
 // Cash the store collected on delivery and has sent back by hand.
 export const cashRefundTotals = order => {
     const collected = ["paid", "refunded"].includes(order.paymentStatus) ? cashCollectedPaise(order) || 0 : 0;
@@ -306,6 +317,7 @@ export const adminRefundView = order => ({
     refunds: (order.refunds || []).map(record => publicRefund(order, record)),
     refundSummary: refundTotals(order),
     cashRefundSummary: order.paymentMethod === "COD" ? cashRefundTotals(order) : null,
+    refundDuePaise: refundDuePaise(order),
     balancePaise: balancePaise(order),
     paymentBalances: paymentBalances(order)
 });
@@ -315,7 +327,15 @@ export const customerRefundStatus = order => {
     if (order.paymentStatus === "refunded") return "refunded";
     const totals = refundTotals(order);
     if (totals.inFlightPaise > 0) return "pending";
-    if (totals.processedPaise > 0 || order.refundedPaise > 0) return "partial";
     if (totals.failedPaise > 0 && (order.refunds || []).every(record => refundStatusOf(record) === "failed")) return "failed";
+    if (refundDuePaise(order) > 0) return "due";
+    if (totals.processedPaise > 0 || order.refundedPaise > 0) return "partial";
     return "none";
 };
+
+export const customerRefund = order => ({
+    refundStatus: customerRefundStatus(order),
+    refundDuePaise: refundDuePaise(order),
+    refundPendingPaise: refundTotals(order).inFlightPaise,
+    refundedAt: (order.refunds || []).findLast(record => record.processedAt)?.processedAt || null
+});

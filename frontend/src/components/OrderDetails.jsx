@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types'
 import {
-  addressLines, formatInr, hasAdvance, isBalanceDue, orderLines, orderTotals, paymentMethodLabel, paymentStatusLabel
+  addressLines, formatInr, hasAdvance, isBalanceDue, orderLines, orderTotals, paymentMethodLabel, paymentStatusLabel, refundLabel
 } from '../utils/orderDisplay'
 
 // Customer-facing items, totals, payment and delivery address, shared by the Orders page and the confirmation page.
@@ -10,6 +10,7 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
   const address = addressLines(order.address)
   const payment = paymentStatusLabel(order)
   const method = paymentMethodLabel(order)
+  const refund = refundLabel(order)
 
   return (
     <div className='order-details'>
@@ -51,7 +52,13 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
             <h3>Payment</h3>
             {method && <p>{method}</p>}
             {payment && <p>{payment}</p>}
-            {order.fulfillmentHold && <p className='font-medium text-amber-800'>Payment received; order review is in progress.</p>}
+            {order.fulfillmentHold && order.paymentIssue !== 'uncollected' && <p className='font-medium text-amber-800'>Payment received; order review is in progress.</p>}
+          </div>
+        )}
+        {refund && (
+          <div>
+            <h3>Refund</h3>
+            <p>{refund}</p>
           </div>
         )}
         {showStatus && (fulfilment || order.status) && (

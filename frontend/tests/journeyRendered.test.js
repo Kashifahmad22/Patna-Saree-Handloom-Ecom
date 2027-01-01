@@ -279,6 +279,27 @@ test('orders page shows a pending-refund message without claiming completion or 
   assert.equal([...container.querySelectorAll('button')].some(b => /Retry online payment/.test(b.textContent)), false)
 })
 
+test('a cancelled order shows where its refund has got to', async () => {
+  const paid = (id, extra) => ({ ...codOrder, _id: id, orderReference: `PSH-${id}`, status: 'Cancelled', codAdvancePaise: 79400, advancePaid: true, ...extra })
+  handlers.push(['/api/order/userorders', () => ({ success: true, orders: [
+    paid('AAAAAAAAAAA1', { refundStatus: 'due', refundDuePaise: 79400 }),
+    paid('BBBBBBBBBBB2', { refundStatus: 'pending', refundPendingPaise: 79400 }),
+    paid('CCCCCCCCCCC3', { refundStatus: 'refunded', paymentStatus: 'refunded', refundedPaise: 79400, refundedAt: '2026-12-30T06:00:00Z' }),
+    paid('DDDDDDDDDDD4', { refundStatus: 'none', paymentStatus: 'authorized', advancePaid: false, paymentIssue: 'uncollected', fulfillmentHold: true }),
+    paid('EEEEEEEEEEE5', { refundStatus: 'none', paymentStatus: 'expired', advancePaid: false })
+  ] })])
+  const container = await mount(withContext({}, h(mods.Orders)))
+  const [due, pending, done, uncollected, unpaid] = [...container.querySelectorAll('section')].map(s => text(s))
+  assert.match(due, /Refund ?₹794 to be sent/)
+  assert.match(due, /will send ₹794 back to the payment method you used/)
+  assert.doesNotMatch(due, /being reviewed|has been refunded/)
+  assert.match(pending, /Refund ?₹794 being processed/)
+  assert.match(done, /Refund ?₹794 refunded on 30 Dec 2026/)
+  assert.match(uncollected, /did not collect the money/)
+  assert.doesNotMatch(uncollected, /Payment received/)
+  assert.doesNotMatch(unpaid, /refund/i)
+})
+
 test('orders page covers empty, error and signed-out states', async () => {
   handlers.push(['/api/order/userorders', () => ({ success: true, orders: [] })])
   let container = await mount(withContext({}, h(mods.Orders)))
