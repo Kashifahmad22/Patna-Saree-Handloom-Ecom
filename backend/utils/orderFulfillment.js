@@ -1,3 +1,5 @@
+import { isOnlinePaymentHeld, usesRazorpay } from "./codAdvance.js";
+
 // Fulfilment status only. Payment state lives in `paymentStatus` and is never derived from these values.
 const statusTransitions = {
     "Order Placed": ["Processing", "Packing", "Packed", "Cancelled"],
@@ -112,5 +114,4 @@ export const hasDispatchDetails = shipping =>
     Boolean(shipping?.courierName?.trim() && shipping?.trackingNumber?.trim());
 
 export const isEligibleForPrepaidFulfillment = order =>
-    order?.paymentMethod !== "Razorpay" ||
-    (order.paymentStatus === "paid" && !order.fulfillmentHold);
+    !usesRazorpay(order) || (isOnlinePaymentHeld(order) && !order.fulfillmentHold);

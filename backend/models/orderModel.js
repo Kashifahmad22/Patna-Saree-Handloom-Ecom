@@ -95,6 +95,9 @@ const orderSchema = new mongoose.Schema({
         default: "Order Placed"
     },
     paymentMethod: { type: String, required: true },
+    // Paid online at checkout on a cash order; 0 when the whole amount is cash.
+    codAdvancePaise: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger, immutable: true },
+    advancePaidAt: { type: Date },
     payment: { type: Boolean, required: true, default: false },
     paymentStatus: {
         type: String,

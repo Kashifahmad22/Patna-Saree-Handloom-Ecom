@@ -1,3 +1,5 @@
+import { isOnlinePaymentHeld, usesRazorpay } from "./codAdvance.js";
+
 // What a customer may ask for on their own order, following the published returns and cancellation policy.
 const CANCELLABLE_STATUSES = ["Order Placed", "Processing", "Packing", "Packed"];
 export const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -11,9 +13,9 @@ export const RETURN_REASONS = Object.freeze({
 // "cancel": takes effect at once. "request": money was taken online, so the store refunds first, then cancels.
 export const customerCancelMode = order => {
     if (!CANCELLABLE_STATUSES.includes(order.status) || order.cancellationRequest?.status) return "";
-    if (order.paymentMethod === "COD") return "cancel";
+    if (!usesRazorpay(order)) return "cancel";
     if (order.paymentStatus === "refunded") return "";
-    return ["paid", "authorized"].includes(order.paymentStatus) || order.fulfillmentHold ? "request" : "cancel";
+    return isOnlinePaymentHeld(order) || order.paymentStatus === "authorized" || order.fulfillmentHold ? "request" : "cancel";
 };
 
 const deliveredTime = order => {

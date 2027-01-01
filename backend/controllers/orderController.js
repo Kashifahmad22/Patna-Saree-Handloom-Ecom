@@ -12,6 +12,7 @@ import {
     whatsappConsentFields
 } from "../utils/orderValidation.js";
 import { isValidIdempotencyKey } from "../utils/paymentSecurity.js";
+import { COD_TOO_SMALL_MESSAGE, codAdvanceTerms, usesRazorpay } from "../utils/codAdvance.js";
 import { imagesForVariant } from "../utils/catalogueValidation.js";
 import {
     FULFILLMENT_STATUSES,
@@ -35,6 +36,7 @@ import {
 } from "../utils/paymentStateMachine.js";
 import { buildOrderQuery } from "../utils/adminOrderQuery.js";
 import { closeCancellationRequest, releaseCancelledOrder } from "../utils/orderCancellation.js";
+import { formatPaise } from "../utils/refunds.js";
 import { serializeAdminOrder, serializeCustomerOrder } from "../utils/orderSerializers.js";
 import { dispatchNotifications, notifications, stageNotification } from "../utils/notifications/index.js";
 
@@ -159,6 +161,7 @@ const quoteOrder = async (req, res) => {
             subtotalPaise,
             shippingPaise,
             totalPaise: subtotalPaise + shippingPaise,
+            ...codAdvanceTerms(settings, subtotalPaise + shippingPaise),
             hasIssues: lines.some(line => line.status !== "ok")
         });
     } catch (error) {
@@ -166,6 +169,9 @@ const quoteOrder = async (req, res) => {
         return res.status(error.status || 500).json({ success: false, message: "Unable to confirm prices right now." });
     }
 };
+
+// A cash order with an advance is placed by the payment flow and is never confirmed from here.
+const PLAIN_COD = { paymentMethod: "COD", codAdvancePaise: { $not: { $gt: 0 } } };
 
 const placeOrder = async (req, res) => {
     const body = req.body || {};
@@ -181,7 +187,7 @@ const placeOrder = async (req, res) => {
         const existingOrder = await orderModel.findOne({
             userId: req.auth.userId,
             idempotencyKey: body.idempotencyKey,
-            paymentMethod: "COD"
+            ...PLAIN_COD
         });
         if (existingOrder) {
             return res.json({
@@ -223,6 +229,15 @@ const placeOrder = async (req, res) => {
             if (!Number.isSafeInteger(totalPaise)) {
                 throw Object.assign(new Error("Order total exceeds the supported amount."), { status: 400 });
             }
+            const terms = codAdvanceTerms(settings, totalPaise);
+            if (!terms.codAvailable) throw statusError(COD_TOO_SMALL_MESSAGE, 409);
+            if (terms.codAdvancePaise) {
+                throw statusError(
+                    `Cash on delivery now needs an advance of ${formatPaise(terms.codAdvancePaise)}, paid online. Refresh the page to continue.`,
+                    409,
+                    "COD_ADVANCE_REQUIRED"
+                );
+            }
             const user = await userModel.findById(req.auth.userId).session(session);
             if (!user) {
                 throw Object.assign(new Error("Customer account not found."), { status: 404 });
@@ -261,7 +276,7 @@ const placeOrder = async (req, res) => {
             duplicateOrder = await orderModel.findOne({
                 userId: req.auth.userId,
                 idempotencyKey: body.idempotencyKey,
-                paymentMethod: "COD"
+                ...PLAIN_COD
             });
         } catch (lookupError) {
             console.error("Duplicate COD order lookup failed:", { name: lookupError.name || "Error" });
@@ -278,7 +293,11 @@ const placeOrder = async (req, res) => {
             });
         }
         if (error.status) {
-            return res.status(error.status).json({ success: false, message: error.message });
+            return res.status(error.status).json({
+                success: false,
+                message: error.message,
+                ...(error.code ? { code: error.code } : {})
+            });
         }
         if (error.code === 11000) {
             return res.status(409).json({ success: false, message: "Unable to place a duplicate order." });
@@ -458,7 +477,7 @@ const resolvePaymentReview = async (req, res) => {
         session = await mongoose.startSession();
         await session.withTransaction(async () => {
             const order = await orderModel.findById(orderId).session(session);
-            if (!order || order.paymentMethod !== "Razorpay") throw statusError("Order not found.", 404, "ORDER_NOT_FOUND");
+            if (!order || !usesRazorpay(order)) throw statusError("Order not found.", 404, "ORDER_NOT_FOUND");
             if (!order.fulfillmentHold && !order.paymentReviewRequired) {
                 throw statusError("This order has no payment review pending.", 409, "NO_REVIEW_PENDING");
             }

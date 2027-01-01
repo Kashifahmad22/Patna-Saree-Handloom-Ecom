@@ -8,11 +8,13 @@ import EmptyState from '../components/EmptyState'
 import PageHeading from '../components/PageHeading'
 import OrderDetails from '../components/OrderDetails'
 import OrderRequests from '../components/OrderRequests'
-import { formatInr, formatOrderDate, formatOrderReference, fulfilmentLabel } from '../utils/orderDisplay'
+import {
+  formatInr, formatOrderDate, formatOrderReference, fulfilmentLabel, hasAdvance, isPaymentConfirmed, usesOnlinePayment
+} from '../utils/orderDisplay'
 
 // Mirrors the backend payable gate; the server remains authoritative and rejects ineligible retries.
 const canRetryPayment = order => {
-  if (order.paymentMethod !== 'Razorpay' || order.fulfillmentHold || order.paymentIssue) return false
+  if (!usesOnlinePayment(order) || order.fulfillmentHold || order.paymentIssue) return false
   if (order.status !== 'Order Placed') return false
   if (order.paymentStatus === 'failed') return true
   return order.paymentStatus === 'pending' && Boolean(order.reservationHeld) &&
@@ -20,7 +22,7 @@ const canRetryPayment = order => {
 }
 
 const paymentNotice = order => {
-  if (order.paymentMethod !== 'Razorpay') return ''
+  if (!usesOnlinePayment(order)) return ''
   if (order.paymentStatus === 'refunded') return 'This payment has been refunded.'
   if (order.paymentIssue === 'stock') {
     return 'We received your payment, but the item is currently unavailable. Our team is reviewing the order and will contact you. You do not need to pay again.'
@@ -34,7 +36,7 @@ const paymentNotice = order => {
   if (order.paymentIssue === 'review') {
     return 'We have received your payment and our team is reviewing this order. You do not need to pay again.'
   }
-  if (order.status === 'Cancelled' && order.paymentStatus === 'paid') {
+  if (order.status === 'Cancelled' && ['paid', 'cod_pending'].includes(order.paymentStatus)) {
     return 'This order was cancelled. Your payment is being reviewed by our team; a refund has not yet been confirmed.'
   }
   if (order.fulfillmentHold) {
@@ -91,7 +93,7 @@ const Orders = () => {
               { orderId: order._id, ...payment },
               { headers: { token } }
             )
-            if (verification.data.success && verification.data.paymentStatus === 'paid') {
+            if (isPaymentConfirmed(verification.data)) {
               // The server removes only purchased quantities, so reload the cart instead of emptying it.
               if (refreshCart) await refreshCart()
               else setCartItems({})
@@ -202,7 +204,7 @@ const Orders = () => {
           {canRetryPayment(order) && (
               <button type='button' disabled={Boolean(retryingOrderId)}
                 onClick={() => retryPayment(order)} className='button button--wine mt-4 disabled:opacity-50'>
-                {retryingOrderId === order._id ? 'Opening secure payment…' : 'Retry online payment'}
+                {retryingOrderId === order._id ? 'Opening secure payment…' : hasAdvance(order) ? `Pay advance of ${formatInr(order.codAdvancePaise)}` : 'Retry online payment'}
               </button>
             )}
           <OrderRequests order={order} backendUrl={backendUrl} token={token} onChanged={loadOrderData} />

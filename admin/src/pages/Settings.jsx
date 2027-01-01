@@ -24,12 +24,16 @@ const emptySettings = {
   checkout: { codAvailable: true, prepaidAvailable: false }
 }
 
+// Blank means no advance.
+const rupeesInput = paise => paise > 0 ? (paise / 100).toFixed(2) : ''
+
 const Settings = ({ token }) => {
   const [settings, setSettings] = useState(emptySettings)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [saving, setSaving] = useState(false)
   const [shippingFeeInput, setShippingFeeInput] = useState('50.00')
+  const [codAdvanceInput, setCodAdvanceInput] = useState('')
   const [freeShippingThresholdInput, setFreeShippingThresholdInput] = useState('')
   const savingRef = useRef(false)
   const [productImages, setProductImages] = useState([])
@@ -75,6 +79,7 @@ const Settings = ({ token }) => {
         announcement: { ...emptySettings.announcement, ...response.data.settings.announcement },
         heroSlides: Array.isArray(response.data.settings.heroSlides) ? response.data.settings.heroSlides : []
       })
+      setCodAdvanceInput(rupeesInput(response.data.settings.codAdvancePaise))
       setShippingFeeInput((response.data.settings.shipping.feePaise / 100).toFixed(2))
       setFreeShippingThresholdInput(
         response.data.settings.shipping.freeShippingThresholdPaise == null
@@ -144,12 +149,17 @@ const Settings = ({ token }) => {
       const freeThresholdPaise = freeShippingThresholdInput.trim()
         ? toPaise(freeShippingThresholdInput)
         : null
+      const codAdvancePaise = codAdvanceInput.trim() ? toPaise(codAdvanceInput) : 0
+      if (codAdvancePaise === null || (codAdvancePaise > 0 && codAdvancePaise < 100)) {
+        throw new Error('Enter a cash on delivery advance of at least ₹1, or leave it blank for none.')
+      }
       if (feePaise === null) throw new Error('Enter a shipping fee with up to two decimal places.')
       if (freeShippingThresholdInput.trim() && (freeThresholdPaise === null || freeThresholdPaise === 0)) {
         throw new Error('Enter a valid positive free-shipping threshold or leave it blank.')
       }
       const payload = {
         ...settings,
+        codAdvancePaise,
         shipping: {
           ...settings.shipping,
           feePaise,
@@ -167,6 +177,7 @@ const Settings = ({ token }) => {
         throw new Error(response.data.message || 'Unable to save storefront settings.')
       }
       setSettings(response.data.settings)
+      setCodAdvanceInput(rupeesInput(response.data.settings.codAdvancePaise))
       setShippingFeeInput((response.data.settings.shipping.feePaise / 100).toFixed(2))
       setFreeShippingThresholdInput(
         response.data.settings.shipping.freeShippingThresholdPaise == null
@@ -399,6 +410,21 @@ const Settings = ({ token }) => {
         ))}
         <button type='button' className='w-fit text-sm font-medium underline'
           onClick={() => addListItem('socialLinks', { label: '', url: '' })}>Add social link</button>
+      </section>
+
+      <section id='cash-on-delivery' className='admin-card grid gap-4'>
+        <h2 className='text-lg font-medium text-gray-900'>Cash on delivery</h2>
+        <p className='text-sm text-gray-600'>
+          Ask cash customers to pay part of the order online before it is confirmed. The courier collects the rest.
+        </p>
+        <label className='grid gap-1 text-sm sm:max-w-sm'>Advance on cash orders (₹, blank for none)
+          <input type='number' min='0' step='0.01' value={codAdvanceInput}
+            onChange={event => setCodAdvanceInput(event.target.value)} placeholder='For example 200' />
+        </label>
+        <p className='text-sm text-gray-600'>
+          An order that costs no more than the advance can only be paid online.
+          {!settings.checkout?.prepaidAvailable && <strong> Online payment is not set up, so no advance is taken yet.</strong>}
+        </p>
       </section>
 
       <section id='shipping' className='admin-card grid gap-4'>

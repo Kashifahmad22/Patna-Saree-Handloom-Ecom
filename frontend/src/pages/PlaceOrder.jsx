@@ -8,6 +8,7 @@ import { ShopContext } from '../context/ShopContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { openRazorpayCheckout } from '../utils/razorpayCheckout'
+import { formatInr, isPaymentConfirmed } from '../utils/orderDisplay'
 import { validateCheckoutAddress } from '../utils/checkoutValidation'
 import {
     clearPendingCheckout, isRecoverableOrder, readPendingCheckout, savePendingCheckout
@@ -44,6 +45,10 @@ const PlaceOrder = () => {
     const paymentChosen = useRef(false)
     const setPaymentMethod = method => {
         paymentChosen.current = true
+        if (method === paymentMethod) return
+        // A request key belongs to one choice: reusing it would bring back an order for the other amount.
+        checkoutRequestKey.current = null
+        clearPendingCheckout()
         setPaymentMethodState(method)
     }
     // Store settings can arrive after the page mounts: follow them until the shopper picks a method.
@@ -53,6 +58,7 @@ const PlaceOrder = () => {
     }, [prepaidAvailable])
     // Reassurance under the order button, built only from what Storefront Settings actually offer.
     const checkoutTrust = trustItems(siteSettings).filter(item => item.icon !== 'loom' && item.icon !== 'sparkle').slice(0, 3)
+    const [quote, setQuote] = useState(null)
     const [pendingPaymentOrder, setPendingPaymentOrder] = useState(null)
     const [whatsappOptIn, setWhatsappOptIn] = useState(false)
     const [errors, setErrors] = useState({})
@@ -60,6 +66,19 @@ const PlaceOrder = () => {
     const codCheckoutRequestKey = useRef(null)
     const submitLock = useRef(false)
     const [summaryState, setSummaryState] = useState('loading')
+    // The live quote decides what is due now; the store setting only fills in until it arrives.
+    const codAvailable = quote?.codAvailable !== false
+    const advancePaise = pendingPaymentOrder?.paymentMethod === 'COD'
+        ? pendingPaymentOrder.amount
+        : (quote?.codAdvancePaise ?? siteSettings.checkout.codAdvancePaise) || 0
+    const balancePaise = pendingPaymentOrder?.paymentMethod === 'COD'
+        ? pendingPaymentOrder.balancePaise
+        : quote ? quote.totalPaise - advancePaise : null
+    const needsAdvance = paymentMethod === 'COD' && advancePaise > 0
+    const paysNow = paymentMethod === 'Razorpay' || needsAdvance
+    useEffect(() => {
+        if (!codAvailable && !pendingPaymentOrder) setPaymentMethodState('Razorpay')
+    }, [codAvailable, pendingPaymentOrder])
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -103,7 +122,8 @@ const PlaceOrder = () => {
                     { orderId: stored.orderId }, { headers: { token } })
                 if (cancelled) return
                 if (!retry.data.success) throw new Error('not payable')
-                setPaymentMethod('Razorpay')
+                paymentChosen.current = true
+                setPaymentMethodState(order.paymentMethod)
                 setPendingPaymentOrder(retry.data)
             } catch (error) {
                 if (error.response) {
@@ -155,7 +175,7 @@ const PlaceOrder = () => {
                             { orderId: paymentOrder.orderId, ...payment },
                             { headers: { token } }
                         )
-                        if (response.data.success && response.data.paymentStatus === 'paid') {
+                        if (isPaymentConfirmed(response.data)) {
                             await syncCart()
                             setPendingPaymentOrder(null)
                             checkoutRequestKey.current = null
@@ -217,7 +237,7 @@ const PlaceOrder = () => {
             return
         }
 
-        if (paymentMethod === 'Razorpay' && pendingPaymentOrder) {
+        if (paysNow && pendingPaymentOrder) {
             await resumePayment(pendingPaymentOrder.orderId)
             return
         }
@@ -243,14 +263,14 @@ const PlaceOrder = () => {
         submitLock.current = true
         setSubmitting(true)
         try {
-            if (paymentMethod === 'Razorpay') {
+            if (paysNow) {
                 if (!checkoutRequestKey.current) {
                     checkoutRequestKey.current = crypto.randomUUID()
                 }
                 savePendingCheckout({ idempotencyKey: checkoutRequestKey.current })
                 const response = await axios.post(
                     `${backendUrl}/api/order/razorpay`,
-                    { items, address: formData, idempotencyKey: checkoutRequestKey.current, whatsappOptIn },
+                    { items, address: formData, paymentMethod, idempotencyKey: checkoutRequestKey.current, whatsappOptIn },
                     { headers: { token } }
                 )
                 if (!response.data.success) throw new Error(response.data.message || 'Unable to prepare online payment.')
@@ -333,7 +353,7 @@ const PlaceOrder = () => {
 
             <aside className='checkout-summary'>
                 <h2 className='checkout-heading'>Order summary</h2>
-                <CheckoutSummary onStatusChange={setSummaryState} />
+                <CheckoutSummary onStatusChange={setSummaryState} onQuote={setQuote} />
                 <fieldset className='mt-8'>
                     <legend className='checkout-heading'>Payment method</legend>
                     {prepaidAvailable && (
@@ -350,11 +370,20 @@ const PlaceOrder = () => {
                     )}
                     <label className={`checkout-option ${paymentMethod === 'COD' ? 'checkout-option--selected' : ''}`}>
                         <input type='radio' name='paymentMethod' value='COD'
-                            checked={paymentMethod === 'COD'} disabled={Boolean(pendingPaymentOrder)}
+                            checked={paymentMethod === 'COD'} disabled={Boolean(pendingPaymentOrder) || !codAvailable}
                             onChange={() => setPaymentMethod('COD')} />
                         <span>
                             <strong>Cash on delivery</strong>
-                            <small>Pay when your order is delivered.</small>
+                            {!codAvailable
+                                ? <small>Not available for an order of this amount. Please pay online.</small>
+                                : advancePaise > 0
+                                    ? (
+                                        <small>
+                                            Pay {formatInr(advancePaise)} now to confirm your order, then {balancePaise === null
+                                                ? 'the rest' : <strong className='checkout-option__amount'>{formatInr(balancePaise)}</strong>} in cash when it is delivered.
+                                        </small>
+                                    )
+                                    : <small>Pay when your order is delivered.</small>}
                         </span>
                     </label>
                     {siteSettings.checkout.prepaidAvailable && paymentMethod === 'COD' && !pendingPaymentOrder && (
@@ -366,7 +395,7 @@ const PlaceOrder = () => {
                             <button type='button' onClick={() => setPaymentMethod('Razorpay')}>Pay online instead</button>
                         </div>
                     )}
-                    {pendingPaymentOrder && paymentMethod === 'Razorpay' && (
+                    {pendingPaymentOrder && paysNow && (
                         <p role='status' className='mt-3 text-sm text-amber-800'>
                             Your items are reserved until {new Date(pendingPaymentOrder.reservationExpiresAt).toLocaleTimeString('en-IN', {
                                 hour: 'numeric', minute: '2-digit'
@@ -383,11 +412,13 @@ const PlaceOrder = () => {
                             className='button button--wine w-full disabled:cursor-not-allowed disabled:opacity-50'>
                             {submitting
                                 ? 'Processing…'
-                                : paymentMethod === 'COD'
-                                    ? 'Place COD order'
-                                    : pendingPaymentOrder
-                                        ? 'Resume online payment'
-                                        : 'Continue to payment'}
+                                : needsAdvance
+                                    ? `Pay ${formatInr(advancePaise)} advance`
+                                    : paymentMethod === 'COD'
+                                        ? 'Place COD order'
+                                        : pendingPaymentOrder
+                                            ? 'Resume online payment'
+                                            : 'Continue to payment'}
                         </button>
                     </div>
                     {checkoutTrust.length > 0 && (

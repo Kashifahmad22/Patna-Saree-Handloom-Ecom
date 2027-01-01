@@ -1,3 +1,4 @@
+import { isOnlinePaymentHeld, usesRazorpay } from "./codAdvance.js";
 import { paymentBalances } from "./refunds.js";
 import { REVIEW_REASONS, STOCK_NOT_DEDUCTED_REASONS, effectiveReviewReason } from "./paymentStateMachine.js";
 
@@ -16,14 +17,14 @@ export const reviewState = (order, { openMismatchCount = 0 } = {}) => {
     const additional = paymentBalances(order).filter(balance => balance.role === "additional");
     const unrefundedAdditional = additional.filter(balance => balance.processedPaise < balance.capturedPaise);
 
-    const base = { pending, reason, cancelled, stockDeducted: order.paymentStatus === "paid" && !stockNotDeducted };
+    const base = { pending, reason, cancelled, stockDeducted: isOnlinePaymentHeld(order) && !stockNotDeducted };
     if (!pending) {
         const none = deny("NO_REVIEW_PENDING", "This order has no payment review pending.");
         return { ...base, release: none, acknowledge: none };
     }
 
     let release = allow();
-    if (order.paymentStatus !== "paid" || !order.razorpayPaymentId || cancelled || order.status !== "Order Placed" ||
+    if (!usesRazorpay(order) || !isOnlinePaymentHeld(order) || !order.razorpayPaymentId || cancelled || order.status !== "Order Placed" ||
         !stockNotDeducted || reason === REVIEW_REASONS.ORDER_CANCELLED) {
         release = deny("REVIEW_NOT_RELEASABLE", "This review cannot be released for fulfilment.");
     }

@@ -9,7 +9,7 @@ import { formatInr } from '../utils/orderDisplay'
 const optionText = options => Object.entries(options || {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(' · ')
 
 // Line items and totals come from the server quote (POST /api/order/quote); the cart total is only an estimate fallback.
-const CheckoutSummary = ({ onStatusChange }) => {
+const CheckoutSummary = ({ onStatusChange, onQuote }) => {
   const { backendUrl, token, cartItems, getCartAmountPaise } = useContext(ShopContext)
   const [quote, setQuote] = useState(null)
   const [state, setState] = useState('loading')
@@ -49,6 +49,7 @@ const CheckoutSummary = ({ onStatusChange }) => {
   }, [backendUrl, token, items])
 
   useEffect(() => { onStatusChange?.(state) }, [state, onStatusChange])
+  useEffect(() => { onQuote?.(quote) }, [quote, onQuote])
 
   if (state === 'loading') return <p role='status' className='text-sm text-stone-600'>Confirming prices…</p>
   if (state === 'empty') return <p className='text-sm text-stone-600'>Your bag is empty. <Link to='/collection' className='underline'>Continue shopping</Link></p>
@@ -108,7 +109,8 @@ const CheckoutSummary = ({ onStatusChange }) => {
 }
 
 CheckoutSummary.propTypes = {
-  onStatusChange: PropTypes.func
+  onStatusChange: PropTypes.func,
+  onQuote: PropTypes.func
 }
 
 export default CheckoutSummary

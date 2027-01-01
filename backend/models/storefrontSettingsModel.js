@@ -42,6 +42,7 @@ const settingsSchema = new mongoose.Schema({
     },
     footerLinks: { type: [linkSchema], default: [] },
     socialLinks: { type: [socialLinkSchema], default: [] },
+    codAdvancePaise: { type: Number, min: 0, validate: Number.isSafeInteger, default: 0 },
     shipping: {
         feePaise: { type: Number, min: 0, validate: Number.isSafeInteger, default: 5000 },
         freeShippingThresholdPaise: {

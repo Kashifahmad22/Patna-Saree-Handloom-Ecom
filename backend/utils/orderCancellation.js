@@ -1,4 +1,5 @@
 import productVariantModel from "../models/productVariantModel.js";
+import { hasCodAdvance, usesRazorpay } from "./codAdvance.js";
 import { restoreDeductedStock } from "./orderStock.js";
 import {
     REVIEW_REASONS,
@@ -10,12 +11,18 @@ import {
 
 const statusError = (message, status, code) => Object.assign(new Error(message), { status, code });
 
-// Cancels a prepaid order without leaving it payable and without discarding evidence of a payment.
+// Cancels an order with an online payment without leaving it payable and without discarding evidence of a payment.
 // It never marks anything refunded: only a Razorpay-confirmed refund event does that.
 const releasePrepaidOrder = async (order, session, actor) => {
     const stockNotDeducted = order.fulfillmentHold &&
         STOCK_NOT_DEDUCTED_REASONS.includes(effectiveReviewReason(order));
-    if (order.paymentStatus === "paid") {
+    const advanceHeld = hasCodAdvance(order) && order.paymentStatus === "cod_pending";
+    if (advanceHeld && !stockNotDeducted) {
+        // The store may keep or refund an advance, so cancelling does not wait for a refund.
+        await restoreDeductedStock(order.items, session);
+        return;
+    }
+    if (order.paymentStatus === "paid" || advanceHeld) {
         if (!stockNotDeducted) {
             throw statusError(
                 "This order is paid. Refund the payment in full first, then cancel the order once the refund is processed.",
@@ -58,7 +65,7 @@ const releasePrepaidOrder = async (order, session, actor) => {
 
 // Gives back whatever stock the order holds. Callers run it in the transaction that sets the status to Cancelled.
 export const releaseCancelledOrder = async (order, session, actor) => {
-    if (order.paymentMethod === "Razorpay") await releasePrepaidOrder(order, session, actor);
+    if (usesRazorpay(order)) await releasePrepaidOrder(order, session, actor);
     else if (order.paymentMethod === "COD") await restoreDeductedStock(order.items, session);
 };
 

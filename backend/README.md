@@ -129,6 +129,16 @@ Every change is appended to `order.statusHistory` with a timestamp and actor (`a
 API has a single shared admin role, so individual admins are not distinguished).
 
 - COD stays `cod_pending` until an admin uses *Mark COD cash as collected* (only after `Delivered`).
+
+### Advance on cash orders
+
+`codAdvancePaise` in the storefront settings (0 = off) makes cash orders pay that amount online at checkout; the courier collects the rest. It applies only while Razorpay is configured, and an order that costs no more than the advance can only be paid online. The rules live in `utils/codAdvance.js`.
+
+- Checkout calls `POST /api/order/razorpay` with `paymentMethod: "COD"`. The server sets the amount and stores it on the order as `codAdvancePaise`; nothing sent by the browser changes it. `POST /api/order/place` answers `409 COD_ADVANCE_REQUIRED` while an advance applies. `POST /api/order/quote` returns `codAvailable` and `codAdvancePaise`.
+- Until the advance is captured the order uses the prepaid states (`pending`, `failed`, `expired`, ...), reserves stock for 15 minutes and cannot be packed. Capture sets `advancePaidAt` and moves it to `cod_pending`; recording the cash moves it to `paid`.
+- The advance is refunded with `POST /api/order/refund` (at most the advance; refused with `CASH_NOT_SETTLED` from `Shipped` until the cash is collected or the parcel is returned). Collected cash is refunded with `POST /api/order/refund/cod` (at most the balance). The order becomes `refunded` when everything received has gone back.
+- A customer whose advance is paid sends a cancellation request. An admin may cancel such an order without a refund, so keeping the advance is the store's decision; it stays refundable afterwards.
+- Changing the setting never changes existing orders.
 - Prepaid orders become `paid` only after verified Razorpay capture (client verification or signed webhook).
 - A refund is marked `processed` only on gateway evidence: a signed `refund.processed` webhook or a Razorpay fetch that
   reports it processed, never the response to the create call. `refunded` is set only when processed refunds equal the order

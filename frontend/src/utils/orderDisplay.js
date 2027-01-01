@@ -19,6 +19,13 @@ export const formatOrderDate = order => {
     : ''
 }
 
+// A cash order can need an advance: part is paid online at checkout and the courier collects the rest.
+export const hasAdvance = order => order?.paymentMethod === 'COD' && order.codAdvancePaise > 0
+export const usesOnlinePayment = order => order?.paymentMethod === 'Razorpay' || hasAdvance(order)
+export const isPaymentConfirmed = result => Boolean(result?.success) && ['paid', 'cod_pending'].includes(result.paymentStatus)
+// True while the courier still has cash to collect on an order whose advance is paid.
+export const isBalanceDue = order => hasAdvance(order) && order.paymentStatus === 'cod_pending' && !['Cancelled', 'Returned'].includes(order.status)
+
 const PAYMENT_LABELS = {
   cod_pending: 'Cash on delivery – pay when your order arrives',
   pending: 'Awaiting payment',
@@ -34,6 +41,11 @@ export const paymentMethodLabel = order =>
 
 export const paymentStatusLabel = order => {
   const status = order?.paymentStatus
+  if (hasAdvance(order)) {
+    if (status === 'pending') return 'Awaiting advance payment'
+    if (isBalanceDue(order)) return `Advance of ${formatInr(order.codAdvancePaise)} paid – pay ${formatInr(order.balancePaise)} in cash when your order arrives`
+    if (status === 'cod_pending') return `Advance of ${formatInr(order.codAdvancePaise)} paid`
+  }
   if (status === 'cod_pending' && ['Cancelled', 'Returned'].includes(order.status)) return 'Cash on delivery – nothing to pay'
   if (status && PAYMENT_LABELS[status]) return PAYMENT_LABELS[status]
   return order?.payment ? PAYMENT_LABELS.paid : ''
@@ -44,7 +56,7 @@ const FULFILMENT_LABELS = { 'Delivery Failed': 'Delivery unsuccessful', Returned
 
 // An unpaid online order has not entered fulfilment, so its status is the payment state rather than "Order Placed".
 export const fulfilmentLabel = order => {
-  if (order?.paymentMethod === 'Razorpay' && ['pending', 'failed', 'expired'].includes(order.paymentStatus)) {
+  if (usesOnlinePayment(order) && ['pending', 'failed', 'expired'].includes(order.paymentStatus)) {
     return order.paymentStatus === 'pending' ? 'Awaiting payment' : 'Not confirmed'
   }
   return FULFILMENT_LABELS[order?.status] || order?.status || ''

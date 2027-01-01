@@ -4,7 +4,7 @@ import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { backendUrl } from '../config'
 import PageHeader from '../components/PageHeader'
-import { PAYMENT_LABEL, STATUS_TONE } from '../utils/orderStatus'
+import { paymentLabel, STATUS_TONE } from '../utils/orderStatus'
 import AdminIcon from '../components/AdminIcon'
 
 const RANGES = [7, 30, 90]
@@ -248,7 +248,7 @@ const Dashboard = ({ token }) => {
                           <td><strong>{order.customer}</strong><small>#{order._id.slice(-6).toUpperCase()}</small></td>
                           <td>{order.firstItem ? <span className='truncate-cell'>{order.firstItem}</span> : '—'}{order.items > 1 && <small>+{order.items - 1} more</small>}</td>
                           <td>{orderDate(order.date)}</td>
-                          <td>{PAYMENT_LABEL[order.paymentStatus] || order.paymentMethod || '—'}</td>
+                          <td>{order.paymentStatus ? paymentLabel(order) : order.paymentMethod || '—'}</td>
                           <td><span className={`status-pill status-pill--${STATUS_TONE[order.status] || 'info'}`}>{order.status}</span></td>
                           <td className='num'>{formatPaise(order.totalPaise)}</td>
                         </tr>

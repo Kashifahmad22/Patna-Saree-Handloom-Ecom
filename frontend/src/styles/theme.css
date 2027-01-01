@@ -1229,6 +1229,7 @@ ul[aria-label='Active filters'] button { min-height: 34px !important; border: 1p
 
 /* ---------- Checkout: prepaid nudge and reassurance ---------- */
 .checkout-option__methods { margin-top: 4px; color: var(--gold-text) !important; font-weight: 600; letter-spacing: .02em; }
+.checkout-option__amount { display: inline; color: var(--wine-dark); }
 .checkout-prepaid-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; padding: 12px 14px; border: 1px dashed #e2c48f; border-radius: 12px; background: #fffaf0; }
 .checkout-prepaid-nudge p { flex: 1 1 220px; margin: 0; color: #5b4a3a; font-size: 13px; line-height: 1.5; }
 .checkout-prepaid-nudge strong { color: var(--wine-dark); }

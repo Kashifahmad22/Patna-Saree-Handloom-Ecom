@@ -19,3 +19,12 @@ test('only receiving a parcel back asks what to do with the stock', () => {
 test('the status filter offers every status the server can store', () => {
   assert.deepEqual([...FULFILMENT_STATUSES].sort(), [...BACKEND_STATUSES].sort())
 })
+
+test('payment labels tell an unpaid advance from a paid one', async () => {
+  const { paymentLabel } = await import('../src/utils/orderStatus.js')
+  const order = { paymentMethod: 'COD', codAdvancePaise: 30000 }
+  assert.equal(paymentLabel({ ...order, paymentStatus: 'pending' }), 'Awaiting advance')
+  assert.equal(paymentLabel({ ...order, paymentStatus: 'cod_pending' }), 'COD, advance paid')
+  assert.equal(paymentLabel({ paymentMethod: 'COD', paymentStatus: 'cod_pending' }), 'COD')
+  assert.equal(paymentLabel({ payment: true }), 'Paid')
+})

@@ -3,6 +3,8 @@ import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
 import { backendUrl } from '../config'
+import { hasAdvance } from '../utils/orderStatus'
+import { formatPaise } from '../utils/refunds'
 
 const TYPE_LABELS = {
   order_placed: 'Order placed',
@@ -75,7 +77,7 @@ const OrderActivity = ({ order, token, onChanged }) => {
       {canCollectCod && (
         <button type='button' onClick={markCodCollected} disabled={busy === 'cod'}
           className='admin-button admin-button--ghost mb-3 mr-3'>
-          Mark COD cash as collected
+          Mark COD cash as collected{hasAdvance(order) && ` (${formatPaise(order.balancePaise)})`}
         </button>
       )}
       <button type='button' onClick={toggle} aria-expanded={open} className='admin-button admin-button--ghost'>

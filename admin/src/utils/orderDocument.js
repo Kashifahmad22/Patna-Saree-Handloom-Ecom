@@ -1,3 +1,4 @@
+import { hasAdvance, isAdvancePaid } from './orderStatus.js'
 import { formatPaise } from './refunds.js'
 
 // Same reference the customer sees (backend/utils/orderSerializers.js); a test keeps the two in step.
@@ -11,6 +12,12 @@ const PAYMENT_TEXT = {
   paid: 'Paid', failed: 'Payment failed', expired: 'Payment expired', refunded: 'Refunded'
 }
 
+const ADVANCE_TEXT = { pending: 'Awaiting advance', cod_pending: 'Cash on delivery, advance paid' }
+const paymentText = order => {
+  if (order.paymentMethod === 'COD' && order.paymentStatus === 'paid') return 'Cash on delivery, collected'
+  return (hasAdvance(order) && ADVANCE_TEXT[order.paymentStatus]) || PAYMENT_TEXT[order.paymentStatus] || ''
+}
+
 const toPaise = rupees => Math.round(Number(rupees || 0) * 100)
 
 // Everything the printed invoice and packing slip show. Details the store has not filled in are left out, never guessed.
@@ -22,6 +29,7 @@ export const buildOrderDocument = (order, settings) => {
   if (Number.isSafeInteger(order.subtotalPaise)) totals.push(['Subtotal', formatPaise(order.subtotalPaise)])
   if (Number.isSafeInteger(order.shippingPaise)) totals.push(['Shipping', order.shippingPaise ? formatPaise(order.shippingPaise) : 'Free'])
   totals.push(['Total', formatPaise(totalPaise)])
+  if (isAdvancePaid(order)) totals.push(['Advance paid online', formatPaise(order.codAdvancePaise)])
   if (order.refundedPaise > 0) totals.push(['Refunded', formatPaise(order.refundedPaise)])
 
   const awaitingCash = order.paymentMethod === 'COD' && order.paymentStatus === 'cod_pending' &&
@@ -29,7 +37,7 @@ export const buildOrderDocument = (order, settings) => {
   return {
     reference: orderReference(order._id),
     date: new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
-    payment: order.paymentMethod === 'COD' && order.paymentStatus === 'paid' ? 'Cash on delivery, collected' : PAYMENT_TEXT[order.paymentStatus] || '',
+    payment: paymentText(order),
     seller: [
       legal.businessName || brand.publicName || 'PSH Sarees & Ethnic Wear',
       legal.registeredAddress,
@@ -52,7 +60,7 @@ export const buildOrderDocument = (order, settings) => {
       }
     }),
     totals,
-    collect: awaitingCash ? formatPaise(totalPaise) : '',
+    collect: awaitingCash ? formatPaise(totalPaise - (order.codAdvancePaise || 0)) : '',
     courier: [order.shipping?.courierName, order.shipping?.trackingNumber].filter(Boolean).join(' · ')
   }
 }

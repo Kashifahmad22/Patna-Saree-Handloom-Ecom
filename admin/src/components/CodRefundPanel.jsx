@@ -4,8 +4,9 @@ import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
 import { backendUrl } from '../config'
 import {
-  COD_REFUND_METHODS, canRecordCodRefund, codRefundError, formatPaise, refundIdempotencyKey, validateRefundForm
+  COD_REFUND_METHODS, canRecordCodRefund, cashRefundable, codRefundError, formatPaise, refundIdempotencyKey, validateRefundForm
 } from '../utils/refunds'
+import { hasAdvance } from '../utils/orderStatus'
 
 const EMPTY = { amountText: '', reason: '', method: 'upi', reference: '' }
 
@@ -13,7 +14,7 @@ const CodRefundPanel = ({ order, token, onChanged }) => {
   const [form, setForm] = useState(EMPTY)
   const [formKey, setFormKey] = useState(refundIdempotencyKey)
   const [busy, setBusy] = useState(false)
-  const refunds = order.refunds || []
+  const refunds = (order.refunds || []).filter(refund => refund.method)
   const allowed = canRecordCodRefund(order)
   if (order.paymentMethod !== 'COD' || (!allowed && refunds.length === 0)) return null
 
@@ -21,7 +22,7 @@ const CodRefundPanel = ({ order, token, onChanged }) => {
   const submit = async event => {
     event.preventDefault()
     if (busy) return
-    const checked = validateRefundForm(form, order.refundSummary?.remainingPaise || 0)
+    const checked = validateRefundForm(form, cashRefundable(order))
     const problem = checked.error || codRefundError(form)
     if (problem) { toast.error(problem); return }
     setBusy(true)
@@ -45,7 +46,7 @@ const CodRefundPanel = ({ order, token, onChanged }) => {
 
   return (
     <section className='order-panel' aria-label='Cash refund'>
-      <h3>Refund</h3>
+      <h3>{hasAdvance(order) ? 'Refund of the cash collected' : 'Refund'}</h3>
       {refunds.map(refund => (
         <p key={refund.internalId}>
           <strong>{formatPaise(refund.amountPaise)}</strong> sent by {COD_REFUND_METHODS[refund.method] || 'the store'}
@@ -55,7 +56,7 @@ const CodRefundPanel = ({ order, token, onChanged }) => {
       {allowed && (
         <form onSubmit={submit} className='order-form'>
           <p className='order-form__wide order-panel__hint'>
-            Send the money to the customer first, then record it here. Up to {formatPaise(order.refundSummary.remainingPaise)} can be refunded. The customer is emailed.
+            Send the money to the customer first, then record it here. Up to {formatPaise(cashRefundable(order))} can be refunded. The customer is emailed.
           </p>
           <label className='admin-field'>Amount (₹)
             <input inputMode='decimal' required value={form.amountText} onChange={set('amountText')} />

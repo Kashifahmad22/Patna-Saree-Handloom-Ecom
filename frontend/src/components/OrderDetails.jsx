@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types'
 import {
-  addressLines, formatInr, orderLines, orderTotals, paymentMethodLabel, paymentStatusLabel
+  addressLines, formatInr, hasAdvance, isBalanceDue, orderLines, orderTotals, paymentMethodLabel, paymentStatusLabel
 } from '../utils/orderDisplay'
 
 // Customer-facing items, totals, payment and delivery address, shared by the Orders page and the confirmation page.
@@ -39,6 +39,8 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
           <><dt>Shipping</dt><dd>{totals.shippingPaise === 0 ? 'Free' : formatInr(totals.shippingPaise)}</dd></>
         )}
         {totals.totalPaise !== null && <><dt className='order-totals__total'>Order total</dt><dd className='order-totals__total'>{formatInr(totals.totalPaise)}</dd></>}
+        {hasAdvance(order) && order.advancePaid && <><dt>Advance paid</dt><dd>{formatInr(order.codAdvancePaise)}</dd></>}
+        {isBalanceDue(order) && <><dt className='order-totals__total'>To pay on delivery</dt><dd className='order-totals__total'>{formatInr(order.balancePaise)}</dd></>}
       </dl>
 
       <div className='order-meta'>
@@ -71,6 +73,9 @@ OrderDetails.propTypes = {
   order: PropTypes.shape({
     address: PropTypes.object,
     status: PropTypes.string,
+    advancePaid: PropTypes.bool,
+    codAdvancePaise: PropTypes.number,
+    balancePaise: PropTypes.number,
     fulfillmentHold: PropTypes.bool
   }).isRequired,
   showStatus: PropTypes.bool,

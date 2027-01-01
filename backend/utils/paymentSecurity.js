@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { onlineAmountPaise } from "./codAdvance.js";
 
 const matchesHexSignature = (expected, supplied) => {
     if (typeof supplied !== "string" || !/^[a-f\d]{64}$/i.test(supplied)) return false;
@@ -42,7 +43,7 @@ const paymentMatchesOrder = (payment, order) =>
     typeof payment.order_id === "string" &&
     payment.order_id === order.razorpayOrderId &&
     Number.isSafeInteger(payment.amount) &&
-    payment.amount === order.totalPaise &&
+    payment.amount === onlineAmountPaise(order) &&
     payment.currency === "INR";
 
 export const isValidIdempotencyKey = value =>

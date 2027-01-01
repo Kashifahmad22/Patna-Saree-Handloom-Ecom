@@ -10,7 +10,7 @@ import PaymentReviewPanel from './PaymentReviewPanel'
 import RefundPanel from './RefundPanel'
 import { orderReference } from '../utils/orderDocument'
 import { RETURN_REASONS } from '../utils/orderRequests'
-import { PAYMENT_LABEL, STATUS_TONE, canChangeStatus, needsRestockChoice } from '../utils/orderStatus'
+import { STATUS_TONE, canChangeStatus, hasAdvance, isAdvancePaid, needsRestockChoice, paymentLabel } from '../utils/orderStatus'
 import { formatPaise } from '../utils/refunds'
 
 const PAYMENT_REVIEW_LABELS = {
@@ -39,7 +39,6 @@ const OrderCard = ({ order, token, onChanged }) => {
   const address = order.address || {}
   const underReview = order.paymentReviewRequired || order.fulfillmentHold
   const totalPaise = Number.isSafeInteger(order.totalPaise) ? order.totalPaise : Math.round((order.amount || 0) * 100)
-  const payment = order.paymentStatus || (order.payment ? 'paid' : 'pending')
 
   // Every change is confirmed by the server and then reloaded, so the card never shows a guess.
   const send = async (name, path, body) => {
@@ -83,7 +82,7 @@ const OrderCard = ({ order, token, onChanged }) => {
         </div>
         <div className='order-card__summary'>
           <strong>{formatPaise(totalPaise)}</strong>
-          <span className='status-pill status-pill--muted'>{PAYMENT_LABEL[payment] || payment}</span>
+          <span className='status-pill status-pill--muted'>{paymentLabel(order)}</span>
           <span className={`status-pill status-pill--${STATUS_TONE[order.status] || 'info'}`}>{order.status}</span>
         </div>
       </div>
@@ -107,7 +106,7 @@ const OrderCard = ({ order, token, onChanged }) => {
       {underReview && (
         <div role='note' className='order-alert'>
           <p><strong>Payment needs your review:</strong> {PAYMENT_REVIEW_LABELS[order.paymentReviewReason] || 'reason not recorded'}</p>
-          <p>Payment captured: {['paid', 'refunded'].includes(order.paymentStatus) ? 'yes' : 'not confirmed'} · Stock deducted: {
+          <p>Payment captured: {isAdvancePaid(order) || ['paid', 'refunded'].includes(order.paymentStatus) ? 'yes' : 'not confirmed'} · Stock deducted: {
             NOT_DEDUCTED.includes(order.paymentReviewReason) ? 'no' : order.paymentReviewReason ? 'yes' : 'unknown'}</p>
           <p>Nothing has been refunded unless a refund is shown below.</p>
         </div>
@@ -133,6 +132,12 @@ const OrderCard = ({ order, token, onChanged }) => {
         <section>
           <h3>Payment</h3>
           <p>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Online (Razorpay)'}</p>
+          {hasAdvance(order) && (
+            <>
+              <p>Advance: {formatPaise(order.codAdvancePaise)}, {isAdvancePaid(order) ? 'paid online' : 'not paid'}</p>
+              <p>Cash on delivery: {formatPaise(order.balancePaise)}{order.paidAt ? ', collected' : ''}</p>
+            </>
+          )}
           {order.refundedPaise > 0 && <p>Refunded: {formatPaise(order.refundedPaise)}</p>}
           {order.razorpayPaymentId && <p><small>{order.razorpayPaymentId}</small></p>}
           {order.razorpayOrderId && <p><small>{order.razorpayOrderId}</small></p>}

@@ -5,7 +5,7 @@ import { ShopContext } from '../context/ShopContext'
 import EmptyState from '../components/EmptyState'
 import PageHeading from '../components/PageHeading'
 import OrderDetails from '../components/OrderDetails'
-import { formatOrderDate, formatOrderReference } from '../utils/orderDisplay'
+import { formatOrderDate, formatOrderReference, hasAdvance } from '../utils/orderDisplay'
 
 // Reads an existing order only: refreshing this page never posts a new order.
 const OrderConfirmation = () => {
@@ -44,7 +44,7 @@ const OrderConfirmation = () => {
   return (
     <main className='shopping-page' data-testid='order-confirmation'>
       <PageHeading eyebrow='PSH Sarees & Ethnic Wear'
-        title={order ? (isCod ? 'Thank you, your order is placed' : 'Your order') : 'Order details'}
+        title={order ? (isCod && (!hasAdvance(order) || order.advancePaid) ? 'Thank you, your order is placed' : 'Your order') : 'Order details'}
         intro={reference ? <>Order reference: <strong>{reference}</strong></> : undefined} />
 
       {loading && <p role='status' className='py-10 text-center text-sm text-stone-600'>Loading your order…</p>}
@@ -66,7 +66,7 @@ const OrderConfirmation = () => {
         <section className='panel order-card'>
           <div className='order-confirmation__summary'>
             {formatOrderDate(order) && <p>Placed on {formatOrderDate(order)}</p>}
-            {isCod && (
+            {isCod && !hasAdvance(order) && (
               <p>
                 You chose Cash on Delivery. No payment is needed now. Please pay the order total
                 when your order is delivered.

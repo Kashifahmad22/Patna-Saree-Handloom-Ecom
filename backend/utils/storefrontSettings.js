@@ -40,6 +40,7 @@ export const defaultStorefrontSettings = {
     ],
     socialLinks: [],
     shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: "" },
+    codAdvancePaise: 0,
     announcement: { enabled: true, text: DEFAULT_ANNOUNCEMENT_TEXT, url: "" },
     upcomingCategories: ["Lungis", "Kurtis", "Other women's ethnic wear"]
 };
@@ -152,6 +153,14 @@ const toPublicHeroSlides = value => (Array.isArray(value) ? value : []).slice(0,
         ctaUrl: slide.ctaUrl || ""
     }));
 
+// Zero turns the advance off; Razorpay cannot charge less than one rupee.
+const parseCodAdvance = value => {
+    if (!Number.isSafeInteger(value) || value < 0 || (value > 0 && value < 100)) {
+        throw invalidInput("The cash on delivery advance must be zero or at least 100 paise (₹1).");
+    }
+    return value;
+};
+
 export const parseStorefrontSettings = raw => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         throw invalidInput("Storefront settings are required.");
@@ -196,6 +205,7 @@ export const parseStorefrontSettings = raw => {
         // Omitted when the client does not send them, so an older admin build cannot erase saved values.
         ...(raw.policies === undefined ? {} : { policies: parsePolicies(raw.policies) }),
         ...(raw.announcement === undefined ? {} : { announcement: parseAnnouncement(raw.announcement) }),
+        ...(raw.codAdvancePaise === undefined ? {} : { codAdvancePaise: parseCodAdvance(raw.codAdvancePaise) }),
         ...(raw.heroSlides === undefined ? {} : { heroSlides: parseHeroSlides(raw.heroSlides) }),
         brand: {
             publicName: cleanText(brand.publicName, "Public brand name", 100, false),
@@ -257,10 +267,17 @@ export const toPublicStorefrontSettings = (settings, { prepaidAvailable = false 
         footerLinks: source.footerLinks,
         socialLinks: source.socialLinks,
         shipping: source.shipping,
+        codAdvancePaise: source.codAdvancePaise || 0,
         announcement: toPublicAnnouncement(source.announcement),
         heroSlides: toPublicHeroSlides(source.heroSlides),
         upcomingCategories: source.upcomingCategories,
-        checkout: { codAvailable: true, prepaidAvailable, serviceabilityCheckAvailable: false },
+        checkout: {
+            codAvailable: true,
+            // An advance can only be taken while online payment works.
+            codAdvancePaise: prepaidAvailable ? source.codAdvancePaise || 0 : 0,
+            prepaidAvailable,
+            serviceabilityCheckAvailable: false
+        },
         siteUrl: getSiteUrl()
     };
 };

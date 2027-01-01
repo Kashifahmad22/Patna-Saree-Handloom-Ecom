@@ -9,16 +9,28 @@ For the person who runs PSH Sarees day to day. Everything here is done in the ad
 3. **Ship.** Set the status to *Packed*, enter the courier and tracking number, press *Save shipping details*, then set *Shipped*. The customer is emailed.
 4. **Deliver.** Set *Out for delivery*, then *Delivered*. For cash orders, press *Mark COD cash as collected* once you have the money.
 
+## Asking for an advance on cash orders
+
+In **Storefront settings → Cash on delivery**, enter the amount, for example 200, and save. Leave it blank for no advance.
+
+- At checkout a cash customer pays that amount online, and the courier collects the rest. The order is confirmed only after the advance is paid.
+- *Awaiting advance* means it is not paid yet. Do not pack it; it closes by itself if the customer does not pay within about 15 minutes.
+- *COD, advance paid* means go ahead. The packing slip shows only the cash still to collect.
+- An order that costs no more than the advance can only be paid online.
+- Say in your terms and returns policies when the advance is given back.
+
 ## When something goes wrong
 
 | Situation | What to do |
 |---|---|
 | Customer cancels a cash order before it ships | Nothing. It cancels itself and the stock goes back. |
-| Customer asks to cancel a **paid** order | The order shows a yellow note. Refund it, wait until the refund is processed, then set *Cancelled*. Or press *Decline request*. It cannot be shipped until you choose. |
+| Customer asks to cancel a **paid** order, or one with a paid advance | The order shows a yellow note. Refund it, wait until the refund is processed, then set *Cancelled*. Or press *Decline request*. It cannot be shipped until you choose. |
 | Customer asks for a return (within 48 hours of delivery) | Ask for photos. Set *Return Approved*, or back to *Delivered* to refuse. When the parcel arrives set *Returned* and say if it can be sold again. |
 | Refund for an **online** payment | Use *Refund* on the order. Razorpay sends the money. |
 | Refund for a **cash** order | Send the money yourself by UPI or bank, then record it on the order with the reference number. |
 | Parcel refused or not delivered | Set *Delivery Failed*, then try again or set *Returned*. |
+| Cash customer with an advance refuses the parcel | Set *Delivery Failed*, then *Returned* when it is back. Keep the advance, or use *Refund of the advance* on the order, as your policy says. |
+| Full refund after a cash order with an advance | Two parts: *Refund of the advance* goes back online; send the cash part yourself and record it. |
 | "Payment needs your review" | Do not ship. Open the review details on the order, then refund or resolve. |
 
 ## Marketing emails

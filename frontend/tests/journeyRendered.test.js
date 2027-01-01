@@ -684,3 +684,112 @@ test('without online payment there is no prepaid nudge', async () => {
   assert.equal(container.querySelector('.checkout-prepaid-nudge'), null)
   assert.equal(container.querySelector('input[value="Razorpay"]'), null)
 })
+
+// ---- cash on delivery with an advance ----
+const advanceSettings = () => ({
+  ...mods.settings.defaultSiteSettings,
+  checkout: { ...mods.settings.defaultSiteSettings.checkout, prepaidAvailable: true, codAdvancePaise: 30000 }
+})
+const advanceQuote = extra => quote({ codAvailable: true, codAdvancePaise: 30000, ...extra })
+const ADVANCE_ADDRESS = { firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', phone: '9876543210', street: '1 MG Road', city: 'Patna', state: 'Bihar', zipcode: '800001' }
+const checkoutProduct = { _id: 'p1', variants: [{ _id: 'v1' }] }
+const advanceCheckout = (extra = {}) => withContext({
+  siteSettings: advanceSettings(), cartItems: { p1: { v1: 1 } }, products: [checkoutProduct], ...extra
+}, h(mods.PlaceOrder), ['/place-order'])
+const rupeesOf = paise => `₹${(paise / 100).toLocaleString('en-IN')}`
+
+test('choosing cash on delivery states the advance due now and the balance due at the door', async () => {
+  window.sessionStorage.clear()
+  handlers.push(['/api/order/quote', () => advanceQuote()])
+  const container = await mount(advanceCheckout())
+  await act(async () => { container.querySelector('input[value="COD"]').click() })
+  const balance = rupeesOf(quote().totalPaise - 30000)
+  assert.match(text(container.querySelector('input[value="COD"]').closest('label')), new RegExp(`Pay ₹300 now.*${balance.replace(/[.,]/g, '.')}.*delivered`))
+  assert.ok([...container.querySelectorAll('button[type="submit"]')].some(b => /Pay ₹300 advance/.test(b.textContent)))
+})
+
+test('the advance is paid through Razorpay and never through the plain cash route', async () => {
+  window.sessionStorage.clear()
+  let opened
+  window.Razorpay = class { constructor(options) { opened = options } on() {} open() {} }
+  const visited = []
+  handlers.push(['/api/order/quote', () => advanceQuote()])
+  handlers.push(['/api/order/verifyRazorpay', () => ({ success: true, paymentStatus: 'cod_pending', message: 'Advance received.' })])
+  handlers.push(['/api/order/razorpay', () => ({
+    success: true, keyId: 'k', orderId: PENDING_ID, razorpayOrderId: 'order_1', amount: 30000, currency: 'INR',
+    paymentMethod: 'COD', balancePaise: 234800, reservationExpiresAt: new Date(Date.now() + 600000).toISOString()
+  })])
+  try {
+    const container = await mount(advanceCheckout({ navigate: to => visited.push(to) }))
+    await act(async () => { container.querySelector('input[value="COD"]').click() })
+    await fill(container, ADVANCE_ADDRESS)
+    await act(async () => { container.querySelector('button[type="submit"]').click() })
+    await flush()
+    const created = calls.filter(c => c.url.endsWith('/api/order/razorpay'))
+    assert.equal(created.length, 1)
+    assert.equal(created[0].body.paymentMethod, 'COD')
+    assert.equal(calls.some(c => c.url.includes('/api/order/place')), false)
+    assert.equal(opened.amount, 30000)
+    await act(async () => { await opened.handler({ razorpay_payment_id: 'p' }) })
+    await flush()
+    assert.deepEqual(visited, ['/orders'], 'a confirmed advance finishes the checkout')
+    assert.equal(window.sessionStorage.getItem('psh.pendingCheckout'), null)
+  } finally { delete window.Razorpay }
+})
+
+test('switching payment method starts a new checkout request, so the wrong amount is never charged', async () => {
+  window.sessionStorage.clear()
+  handlers.push(['/api/order/quote', () => advanceQuote()])
+  handlers.push(['/api/order/razorpay', () => { throw new Error('gateway down') }])
+  const container = await mount(advanceCheckout())
+  await fill(container, ADVANCE_ADDRESS)
+  const submit = async () => { await act(async () => { container.querySelector('button[type="submit"]').click() }); await flush() }
+  await submit()
+  await submit()
+  await act(async () => { container.querySelector('input[value="COD"]').click() })
+  await submit()
+  const keys = calls.filter(c => c.url.endsWith('/api/order/razorpay')).map(c => c.body.idempotencyKey)
+  assert.equal(keys.length, 3)
+  assert.equal(keys[0], keys[1], 'a retry of the same choice keeps its key')
+  assert.notEqual(keys[1], keys[2])
+})
+
+test('an order no larger than the advance can only be paid online', async () => {
+  window.sessionStorage.clear()
+  handlers.push(['/api/order/quote', () => advanceQuote({ codAvailable: false, codAdvancePaise: 0 })])
+  const container = await mount(advanceCheckout())
+  const cod = container.querySelector('input[value="COD"]')
+  assert.equal(cod.disabled, true)
+  assert.match(text(cod.closest('label')), /Not available for an order of this amount/)
+})
+
+test('a refresh recovers an unpaid advance as a cash order', async () => {
+  window.sessionStorage.clear(); storePending()
+  const unpaid = pendingOrder({ paymentMethod: 'COD', codAdvancePaise: 30000, balancePaise: 234800 })
+  handlers.push(['/api/order/quote', () => advanceQuote()])
+  handlers.push(['/api/order/userorders', () => ({ success: true, orders: [unpaid] })])
+  handlers.push(['/api/order/razorpay/retry', () => ({
+    success: true, orderId: PENDING_ID, paymentMethod: 'COD', amount: 30000, balancePaise: 234800, reservationExpiresAt: unpaid.reservationExpiresAt
+  })])
+  const container = await mount(advanceCheckout())
+  assert.equal(container.querySelector('input[value="COD"]').checked, true)
+  assert.match(text(container), /Your items are reserved until/)
+})
+
+test('my orders shows the advance and balance, and offers to pay an advance that is still due', async () => {
+  const order = (id, extra) => ({ ...codOrder, _id: id, orderReference: `PSH-${id}`, codAdvancePaise: 30000, balancePaise: 234800, ...extra })
+  handlers.push(['/api/order/userorders', () => ({ success: true, orders: [
+    order('AAAAAAAAAAA1', { advancePaid: true }),
+    order('BBBBBBBBBBB2', { paymentStatus: 'pending', reservationHeld: true, reservationExpiresAt: new Date(Date.now() + 600000).toISOString() }),
+    order('CCCCCCCCCCC3', { advancePaid: true, status: 'Cancelled' })
+  ] })])
+  const container = await mount(withContext({}, h(mods.Orders)))
+  const [paid, due, cancelled] = [...container.querySelectorAll('section')]
+  assert.match(text(paid), /Advance paid ?₹300/)
+  assert.match(text(paid), /To pay on delivery ?₹2,348/)
+  assert.match(text(due), /Awaiting payment/)
+  assert.ok([...due.querySelectorAll('button')].some(b => /Pay advance/.test(b.textContent)))
+  assert.equal([...paid.querySelectorAll('button')].some(b => /Pay advance|Retry/.test(b.textContent)), false)
+  assert.doesNotMatch(text(cancelled), /To pay on delivery|nothing to pay/)
+  assert.match(text(cancelled), /payment is being reviewed/)
+})

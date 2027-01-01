@@ -37,3 +37,11 @@ test('in-flight refunds are detected and paise format as rupees', () => {
   assert.equal(hasInFlightRefund({ refunds: [{ status: 'failed' }] }), false)
   assert.equal(formatPaise(250005), '₹2,500.05')
 })
+
+test('an advance can be refunded online, but not while the courier still has to collect the balance', () => {
+  const base = { paymentMethod: 'COD', codAdvancePaise: 30000, paymentStatus: 'cod_pending', status: 'Order Placed', refundSummary: { remainingPaise: 30000 } }
+  assert.equal(canShowRefundForm(base), true)
+  for (const status of ['Shipped', 'Out for delivery', 'Delivered']) assert.equal(canShowRefundForm({ ...base, status }), false)
+  assert.equal(canShowRefundForm({ ...base, status: 'Delivered', paymentStatus: 'paid' }), true)
+  assert.equal(canShowRefundForm({ ...base, paymentStatus: 'pending' }), false)
+})
