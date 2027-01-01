@@ -121,8 +121,8 @@ const Footer = () => {
   const listedShopUrls = new Set(shopLinks.map(link => link.url))
   const availableCategoryLinks = categories.filter(category =>
     !listedShopUrls.has(`/category/${category.slug}`))
-  const hasLegalDetails = Boolean(legal.businessName || legal.gstin || legal.sellerInformation || legal.grievanceOfficer?.name)
-  const hasContact = Boolean(legal.registeredAddress || support.phone || whatsappUrl || support.email || support.businessHours)
+  const hasLegalDetails = Boolean(legal.businessName || legal.registeredAddress || legal.gstin || legal.sellerInformation)
+  const hasContact = Boolean(legal.grievanceOfficer?.name || support.phone || whatsappUrl || support.email || support.businessHours)
 
   return (
     <footer className='site-footer'>
@@ -145,6 +145,14 @@ const Footer = () => {
           </Link>
           {brand.tagline && <p className='footer-brand__tagline'>{brand.tagline}</p>}
           {brand.description && <p className='footer-brand__description'>{brand.description}</p>}
+          {hasLegalDetails && (
+            <p className='footer-legal'>
+              {legal.businessName && <span>Sold by <strong>{legal.businessName}</strong></span>}
+              {legal.registeredAddress && <span>{legal.registeredAddress}</span>}
+              {legal.gstin && <span>GSTIN: {legal.gstin}</span>}
+              {legal.sellerInformation && <span>{legal.sellerInformation}</span>}
+            </p>
+          )}
           {siteSettings.socialLinks.length > 0 && (
             <ul className='footer-social-links' aria-label='Follow us'>
               {siteSettings.socialLinks.map(link => (
@@ -186,25 +194,17 @@ const Footer = () => {
               {support.phone && <li><Icon name='phone' size={16} /><a href={`tel:${support.phone.replace(/[\s()-]/g, '')}`}>{support.phone}</a></li>}
               {whatsappUrl && <li><Icon name='whatsapp' size={16} /><a href={whatsappUrl} target='_blank' rel='noreferrer'>Chat on WhatsApp</a></li>}
               {support.email && <li className='footer-contact__wide'><Icon name='mail' size={16} /><a href={`mailto:${support.email}`}>{support.email}</a></li>}
-              {legal.registeredAddress && <li className='footer-contact__wide'><Icon name='pin' size={16} /><span>{legal.registeredAddress}</span></li>}
               {support.businessHours && <li className='footer-contact__wide'><Icon name='clock' size={16} /><span>{support.businessHours}</span></li>}
             </ul>
+            {legal.grievanceOfficer?.name && (
+              <p className='footer-legal'><span>Grievance officer</span><span><GrievanceOfficer officer={legal.grievanceOfficer} /></span></p>
+            )}
           </section>
         )}
       </div>
 
-      {hasLegalDetails && (
-        <dl className='footer-legal'>
-          {legal.businessName && <div><dt>Sold by</dt><dd><strong>{legal.businessName}</strong></dd></div>}
-          {legal.gstin && <div><dt>GSTIN</dt><dd>{legal.gstin}</dd></div>}
-          {legal.sellerInformation && <div><dt>Seller information</dt><dd>{legal.sellerInformation}</dd></div>}
-          {legal.grievanceOfficer?.name && <div><dt>Grievance officer</dt><dd><GrievanceOfficer officer={legal.grievanceOfficer} /></dd></div>}
-        </dl>
-      )}
-
       {/* One quiet closing line, part of the footer rather than a separate bar under it. */}
       <div className='footer-bottom'>
-        <span className='footer-bottom__ornament' aria-hidden='true' />
         <p className='footer-bottom__copyright'>
           © {new Date().getFullYear()} {brand.publicName}. All rights reserved.
           {shipping.message && <span className='footer-factual-note'> {shipping.message}</span>}
