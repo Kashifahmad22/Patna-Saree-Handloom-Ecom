@@ -105,10 +105,10 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline, locked = false }
       <CouponBox applied={quote.coupon} message={quote.couponMessage} locked={locked} />
       <dl className='order-totals'>
         <dt>Subtotal</dt><dd>{formatInr(quote.subtotalPaise)}</dd>
-        {quote.coupon && <><dt>Coupon {quote.coupon.code}</dt><dd>-{formatInr(quote.coupon.discountPaise)}</dd></>}
+        {quote.coupon && <><dt className='order-totals__saving'>Coupon {quote.coupon.code}</dt><dd className='order-totals__saving'>-{formatInr(quote.coupon.discountPaise)}</dd></>}
         <dt>Shipping</dt><dd>{quote.shippingPaise === 0 ? 'Free' : formatInr(quote.shippingPaise)}</dd>
         {discountPaise > 0 && (
-          <><dt>Online payment discount ({siteSettings.checkout.onlineDiscountPercent}%)</dt><dd>-{formatInr(discountPaise)}</dd></>
+          <><dt className='order-totals__saving'>Online payment discount ({siteSettings.checkout.onlineDiscountPercent}%)</dt><dd className='order-totals__saving'>-{formatInr(discountPaise)}</dd></>
         )}
         <dt className='order-totals__total'>Total payable</dt><dd className='order-totals__total'>{formatInr(quote.totalPaise - discountPaise)}</dd>
         {Number.isFinite(taxPaise) && <><dt>Includes GST of</dt><dd>{formatInr(taxPaise)}</dd></>}

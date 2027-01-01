@@ -39,8 +39,8 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
         {totals.shippingPaise !== null && (
           <><dt>Shipping</dt><dd>{totals.shippingPaise === 0 ? 'Free' : formatInr(totals.shippingPaise)}</dd></>
         )}
-        {order.couponDiscountPaise > 0 && <><dt>Coupon {order.couponCode}</dt><dd>-{formatInr(order.couponDiscountPaise)}</dd></>}
-        {order.onlineDiscountPaise > 0 && <><dt>Online payment discount</dt><dd>-{formatInr(order.onlineDiscountPaise)}</dd></>}
+        {order.couponDiscountPaise > 0 && <><dt className='order-totals__saving'>Coupon {order.couponCode}</dt><dd className='order-totals__saving'>-{formatInr(order.couponDiscountPaise)}</dd></>}
+        {order.onlineDiscountPaise > 0 && <><dt className='order-totals__saving'>Online payment discount</dt><dd className='order-totals__saving'>-{formatInr(order.onlineDiscountPaise)}</dd></>}
         {totals.totalPaise !== null && <><dt className='order-totals__total'>Order total</dt><dd className='order-totals__total'>{formatInr(totals.totalPaise)}</dd></>}
         {Number.isFinite(order.taxPaise) && <><dt>Includes GST of</dt><dd>{formatInr(order.taxPaise)}</dd></>}
         {hasAdvance(order) && order.advancePaid && <><dt>Advance paid</dt><dd>{formatInr(order.codAdvancePaise)}</dd></>}

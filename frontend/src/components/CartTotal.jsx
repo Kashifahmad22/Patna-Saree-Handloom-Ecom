@@ -28,7 +28,7 @@ const CartTotal = ({ coupon = null }) => {
                 <dd>{formatPrice(subtotal)}</dd>
             </div>
             {couponPaise > 0 && (
-                <div className='flex justify-between gap-4 text-green-800'>
+                <div className='flex justify-between gap-4 text-rose-900'>
                     <dt>Coupon {coupon.code}</dt>
                     <dd>-{formatInr(couponPaise)}</dd>
                 </div>
@@ -52,7 +52,7 @@ const CartTotal = ({ coupon = null }) => {
                 <dd className='font-bold'>{formatPrice(total)}</dd>
             </div>
             {onlineSavingPaise > 0 && (
-                <p className='text-sm text-green-800'>
+                <p className='text-sm text-rose-900'>
                     Pay online and get {onlineDiscountPercent}% off: you save {formatInr(onlineSavingPaise)}.
                 </p>
             )}
