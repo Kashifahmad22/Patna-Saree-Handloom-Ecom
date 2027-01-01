@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import { isLowStock } from "./merchandising.js";
+import { priorPricePaise } from "./priceHistory.js";
+import { assertPublishableDeclarations, parseDeclarations } from "./productDeclarations.js";
 import { PRODUCT_TYPES } from "../config/catalogueTaxonomy.js";
 
 const invalidInput = message => Object.assign(new Error(message), { status: 400 });
@@ -197,6 +199,7 @@ export const parseProductPayload = (raw, { deferAttributes = false } = {}) => {
         throw invalidInput("Product details must be a key/value object.");
     }
     if (!deferAttributes) normaliseDetailAttributes(product.details);
+    product.declarations = parseDeclarations(product.declarations);
     if (product.status !== undefined && !    ["draft", "published", "archived"].includes(product.status)) {
             throw invalidInput("Product status must be draft, published, or archived.");
     }
@@ -307,9 +310,12 @@ export const validatePublishableProduct = (product, images) => {
     if (!product.variants.some(variant => variant.active !== false)) {
         throw invalidInput("At least one active SKU is required before publishing.");
     }
+    assertPublishableDeclarations(product);
 };
 
 export const isValidObjectId = value => mongoose.Types.ObjectId.isValid(value);
+
+const paiseToRupees = paise => paise === null ? null : paise / 100;
 
 export const toPublicProduct = (product, variants) => {
     const data = product.toObject ? product.toObject() : product;
@@ -322,12 +328,14 @@ export const toPublicProduct = (product, variants) => {
         mrp: data.mrpPaise == null ? null : data.mrpPaise / 100,
         image: (data.images || []).map(image => image.url),
         variants: variants.map(variant => {
-            const item = variant.toObject ? variant.toObject() : variant;
+            const { priceHistory, ...item } = variant.toObject ? variant.toObject() : variant;
             const pricePaise = item.priceOverridePaise ?? data.pricePaise;
             return {
                 ...item,
                 options: item.options instanceof Map ? Object.fromEntries(item.options) : item.options,
-                price: pricePaise / 100
+                price: pricePaise / 100,
+                // The lowest price of the 30 days before the current reduction, or null when there is none.
+                priorPrice: paiseToRupees(priorPricePaise(priceHistory))
             };
         })
     };

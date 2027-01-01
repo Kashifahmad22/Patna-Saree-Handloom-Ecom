@@ -1830,6 +1830,7 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .review-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .review-card__stars { display: inline-flex; gap: 2px; color: #d99a1e; }
 .review-card__verified { color: #11683f; font-size: 11px; font-weight: 600; }
+.review-card__source { color: var(--muted); font-size: 11px; }
 .review-card__title { margin: 0; font-family: var(--sans); font-size: 15px; font-weight: 600; letter-spacing: 0; }
 .review-card__body { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
 .review-card--clamp .review-card__body { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
@@ -1896,3 +1897,12 @@ a.announcement-bar__viewport:focus-visible { outline: 2px solid #e9cf9c; }
 .order-request label { font-weight: 600; }
 .order-request input, .order-request select, .order-request textarea { width: min(100%, 460px); min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 15px; }
 .order-request__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
+/* Payment help: one folded line at checkout and on the contact page. */
+.payment-help { margin-top: 20px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.payment-help summary { min-height: 44px; padding: 10px 0; color: var(--wine); font-weight: 600; cursor: pointer; }
+.payment-help ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.payment-help a, .footer-legal a { text-decoration: underline; text-underline-offset: 3px; }
+.order-request .notice--error { margin: 4px 0; }
+.review-card__top { flex-wrap: wrap; }
+.complaint-sent { scroll-margin-top: 200px; outline: none; }

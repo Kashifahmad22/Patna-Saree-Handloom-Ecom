@@ -48,7 +48,7 @@ afterEach(async () => {
   mounted = null
 })
 
-const variant = (overrides = {}) => ({ _id: 'v', sku: 'SECRET-SKU-1', stockOnHand: 9, reserved: 0, active: true, price: 1000, ...overrides })
+const variant = (overrides = {}) => ({ _id: 'v', sku: 'SECRET-SKU-1', stockOnHand: 9, reserved: 0, active: true, price: 1000, priorPrice: 1500, ...overrides })
 const makeProduct = (overrides = {}) => ({
   _id: 'p1', slug: 'red-saree', name: 'Red Silk Saree', price: 1000, mrp: 1500, productType: 'saree', category: 'Sarees',
   details: { fabric: 'Banarasi Silk', colour: 'Maroon' }, images: [{ url: 'https://mock.test/p1.jpg', role: 'primary' }],
@@ -104,7 +104,7 @@ test('identical prices across active variants show a normal price, not "From"', 
   assert.match(text(card), /\b33% off/)
 })
 
-test('different active-variant prices show "From" the lowest and withhold the single-MRP discount', async () => {
+test('different active-variant prices show "From" the lowest and withhold the earlier-price discount', async () => {
   const card = await render(makeProduct({ variants: [variant({ _id: 'a', price: 1200 }), variant({ _id: 'b', price: 900 })] }))
   assert.match(text(card), /From ₹900/)
   assert.doesNotMatch(text(card), /% off|₹1,500/)
@@ -118,17 +118,20 @@ test('inactive variants never influence the displayed price', async () => {
 })
 
 test('missing or invalid price data degrades safely', async () => {
-  assert.deepEqual(display.getPriceSummary({ variants: [], price: NaN }), { price: null, from: false, mrp: null })
-  assert.deepEqual(display.getPriceSummary({ variants: [variant({ price: -5 }), variant({ price: 'x' })] }), { price: null, from: false, mrp: null })
-  assert.deepEqual(display.getPriceSummary(undefined), { price: null, from: false, mrp: null })
+  assert.deepEqual(display.getPriceSummary({ variants: [], price: NaN }), { price: null, from: false, priorPrice: null })
+  assert.deepEqual(display.getPriceSummary({ variants: [variant({ price: -5 }), variant({ price: 'x' })] }), { price: null, from: false, priorPrice: null })
+  assert.deepEqual(display.getPriceSummary(undefined), { price: null, from: false, priorPrice: null })
   assert.equal(display.getPriceSummary({ variants: [variant({ price: NaN })], price: 700 }).price, 700)
   const card = await render(makeProduct({ price: undefined, mrp: undefined, variants: [] }))
   assert.match(text(card), /Price unavailable/)
 })
 
-test('MRP at or below the price shows no discount, and float noise does not create a fake "From"', async () => {
-  assert.equal(display.getPriceSummary({ price: 1000, mrp: 1000, variants: [] }).mrp, null)
-  assert.equal(display.getPriceSummary({ price: 1000, mrp: 900, variants: [] }).mrp, null)
+test('an earlier price at or below the price shows no discount, the MRP never does, and float noise creates no fake "From"', async () => {
+  assert.equal(display.getPriceSummary({ variants: [variant({ priorPrice: 1000 })] }).priorPrice, null)
+  assert.equal(display.getPriceSummary({ variants: [variant({ priorPrice: 900 })] }).priorPrice, null)
+  assert.equal(display.getPriceSummary({ price: 1000, mrp: 2000, variants: [variant({ priorPrice: null })] }).priorPrice, null)
+  assert.equal(display.getPriceSummary({ variants: [variant({ priorPrice: 1500 }), variant({ priorPrice: 1200 })] }).priorPrice, 1200)
+  assert.equal(display.getPriceSummary({ variants: [variant({ priorPrice: 1500 }), variant({ priorPrice: null })] }).priorPrice, null, 'not every option was reduced')
   assert.equal(display.getPriceSummary({ variants: [variant({ price: 0.1 + 0.2 }), variant({ price: 0.3 })] }).from, false)
 })
 

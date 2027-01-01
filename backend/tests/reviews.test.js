@@ -261,3 +261,10 @@ test("SEO emits aggregateRating only for products with published reviews", () =>
     assert.match(withRating, /"ratingValue":4.7/);
     assert.match(withRating, /"reviewCount":3/);
 });
+
+test("the storefront can tell a review the store entered from one a customer wrote", async () => {
+    const { toPublicReview } = await import("../utils/reviews.js");
+    const base = { _id: "r", rating: 5, body: "Nice", displayName: "A", createdAt: new Date() };
+    assert.equal(toPublicReview({ ...base, source: "imported" }).enteredByStore, true);
+    assert.equal(toPublicReview({ ...base, source: "customer" }).enteredByStore, false);
+});

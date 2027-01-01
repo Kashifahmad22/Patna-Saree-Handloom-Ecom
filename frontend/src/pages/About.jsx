@@ -43,7 +43,7 @@ const About = () => {
         </ul>
 
         <h2>The PSH edit</h2>
-        <p>Sarees lead our collection today. Suits, suit sets and dresses are planned as the catalogue grows.</p>
+        <p>Sarees lead our collection. We choose them from makers and suppliers in Surat, Ahmedabad and Banaras.</p>
 
         <div className='info-actions'>
           <Link to='/collection' className='button button--wine'>Explore the collection</Link>

@@ -137,7 +137,7 @@ test("policy text is optional, validated, length-capped and omitted when not sen
     const settings = validSettings();
     settings.policies = { privacy: "  Privacy text  ", terms: "", shipping: "Shipping text" };
     const parsed = parseStorefrontSettings(settings);
-    assert.deepEqual(parsed.policies, { privacy: "Privacy text", terms: "", shipping: "Shipping text", returns: "" });
+    assert.deepEqual(parsed.policies, { privacy: "Privacy text", terms: "", shipping: "Shipping text", returns: "", selfAudit: "" });
     await new storefrontSettingsModel(parsed).validate();
 
     settings.policies = { privacy: "x".repeat(MAX_POLICY_LENGTH + 1) };
@@ -148,9 +148,9 @@ test("policy text is optional, validated, length-capped and omitted when not sen
     assert.throws(() => parseStorefrontSettings(settings), /Policy settings must be an object/);
 });
 
-test("public settings always expose all four policy keys, empty by default, with no extras", () => {
+test("public settings always expose every policy key, empty by default, with no extras", () => {
     const empty = toPublicStorefrontSettings(defaultStorefrontSettings);
-    assert.deepEqual(empty.policies, { privacy: "", terms: "", shipping: "", returns: "" });
+    assert.deepEqual(empty.policies, { privacy: "", terms: "", shipping: "", returns: "", selfAudit: "" });
 
     const legacyDocument = validSettings();
     delete legacyDocument.policies;
@@ -162,4 +162,18 @@ test("public settings always expose all four policy keys, empty by default, with
     });
     assert.equal(published.policies.privacy, "Published");
     assert.equal(published.policies.terms, "");
+});
+
+test("the grievance officer is saved with checked contact details, and may be left blank", () => {
+    const base = structuredClone(defaultStorefrontSettings);
+    const save = grievanceOfficer => parseStorefrontSettings({ ...base, legal: { ...base.legal, grievanceOfficer } }).legal.grievanceOfficer;
+    assert.deepEqual(save({ name: " Asha Devi ", designation: "Owner", phone: "+91 98765 43210", email: "Help@Example.in" }),
+        { name: "Asha Devi", designation: "Owner", phone: "+91 98765 43210", email: "help@example.in" });
+    assert.deepEqual(save(undefined), { name: "", designation: "", phone: "", email: "" });
+    assert.throws(() => save({ phone: "12" }), { status: 400 });
+    assert.throws(() => save({ email: "x" }), { status: 400 });
+});
+
+test("the dark-pattern self-audit is a page of its own, blank until the owner publishes it", () => {
+    assert.equal(toPublicStorefrontSettings(defaultStorefrontSettings).policies.selfAudit, "");
 });

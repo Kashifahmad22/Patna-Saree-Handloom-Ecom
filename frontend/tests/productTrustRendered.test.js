@@ -105,7 +105,7 @@ const makeConfigured = () => settings({
   policies: { privacy: '', terms: '', shipping: 'We ship from Patna.', returns: 'Returns text.' },
   shipping: { feePaise: 5000, freeShippingThresholdPaise: 200000, message: 'Dispatch details are shared after confirmation.' },
   support: { phone: '+91 99999 00000', whatsapp: '', email: 'care@example.test', businessHours: '10am to 6pm', description: '' },
-  checkout: { codAvailable: true, prepaidAvailable: true, serviceabilityCheckAvailable: false }
+  checkout: { codAvailable: true, codAdvancePercent: 30, prepaidAvailable: true, serviceabilityCheckAvailable: false }
 })
 
 test('configured policies and settings are shown with links to the real policy pages', async () => {
@@ -118,7 +118,7 @@ test('configured policies and settings are shown with links to the real policy p
   assert.equal(row(container, 'Returns').querySelector('a').getAttribute('href'), '/returns-policy')
   const payment = text(row(container, 'Payment'))
   assert.match(payment, /Pay online with UPI, cards or netbanking at checkout\./)
-  assert.doesNotMatch(payment, /cash on delivery|\bCOD\b|not available yet/i)
+  assert.match(payment, /Cash on delivery: pay 30% online to confirm the order and the rest in cash\./)
   const support = row(container, 'Support')
   assert.match(text(support), /Phone: \+91 99999 00000/)
   assert.equal(support.querySelector('a[href^="mailto:"]').getAttribute('href'), 'mailto:care@example.test')
@@ -126,21 +126,23 @@ test('configured policies and settings are shown with links to the real policy p
   assert.equal(support.querySelector('a[href="/contact"]') !== null, true)
 })
 
-test('payment copy leads with paying online when it is offered and never promotes cash on delivery', async () => {
+test('payment copy states each way of paying that is offered, online first, and nothing else', async () => {
   const cases = [
-    // [label, checkout settings, expect the online line]
-    ['online payment offered, COD on', { codAvailable: true, prepaidAvailable: true }, true],
-    ['online payment offered, COD off', { codAvailable: false, prepaidAvailable: true }, true],
-    ['online payment unavailable, COD on', { codAvailable: true, prepaidAvailable: false }, false],
-    ['nothing configured', { codAvailable: false, prepaidAvailable: false }, false],
-    ['checkout object missing entirely', undefined, false]
+    // [label, checkout settings, expect the online line, expect this cash line]
+    ['online payment offered, COD on', { codAvailable: true, codAdvancePercent: 0, prepaidAvailable: true }, true, 'Cash on delivery is available.'],
+    ['online payment offered, COD off', { codAvailable: false, prepaidAvailable: true }, true, ''],
+    ['online payment unavailable, COD on', { codAvailable: true, prepaidAvailable: false }, false, 'Cash on delivery is available.'],
+    ['nothing configured', { codAvailable: false, prepaidAvailable: false }, false, ''],
+    ['checkout object missing entirely', undefined, false, '']
   ]
-  for (const [label, checkout, online] of cases) {
+  for (const [label, checkout, online, cash] of cases) {
     const { container } = await render({ siteSettings: { ...makeConfigured(), checkout } })
     const payment = text(row(container, 'Payment'))
     assert.equal(/Pay online with UPI, cards or netbanking at checkout\./.test(payment), online, label + ': online line')
-    assert.equal(/Payment options are shown at checkout\./.test(payment), !online, label + ': neutral line')
-    assert.doesNotMatch(payment, /cash on delivery|\bCOD\b|not available yet|\blive\b|test mode|guarantee/i, label)
+    assert.equal(/Payment options are shown at checkout\./.test(payment), !online && !cash, label + ': neutral line')
+    assert.equal(/cash on delivery/i.test(payment), Boolean(cash), label + ': cash line')
+    assert.ok(payment.includes(cash), label)
+    assert.doesNotMatch(payment, /not available yet|\blive\b|test mode|guarantee/i, label)
     await act(async () => { mounted.reactRoot.unmount() })
     mounted.container.remove()
     mounted = null

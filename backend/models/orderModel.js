@@ -9,7 +9,9 @@ const orderItemSchema = new mongoose.Schema({
     quantity: { type: Number, min: 1, validate: Number.isSafeInteger },
     unitPricePaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     price: { type: Number },
-    size: { type: String }
+    size: { type: String },
+    hsnCode: { type: String },
+    gstRatePercent: { type: Number }
 }, { _id: false, strict: false });
 
 const shippingSchema = new mongoose.Schema({
@@ -76,7 +78,7 @@ const cancellationRequestSchema = new mongoose.Schema({
 }, { _id: false });
 
 const returnRequestSchema = new mongoose.Schema({
-    reason: { type: String, enum: ["damaged", "defective", "wrong_item", "not_as_described"], required: true },
+    reason: { type: String, enum: ["damaged", "defective", "wrong_item", "not_as_described", "late_delivery"], required: true },
     details: { type: String, maxlength: 500, default: "" },
     requestedAt: { type: Date }
 }, { _id: false });

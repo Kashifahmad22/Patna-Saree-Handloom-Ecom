@@ -65,6 +65,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
   }
 
   const changed = Number.isFinite(getCartAmountPaise?.()) && getCartAmountPaise() !== quote.subtotalPaise && state === 'ready'
+  const taxPaise = paysOnline ? quote.onlineTaxPaise : quote.taxPaise
   const discountPaise = paysOnline ? quote.onlineDiscountPaise || 0 : 0
 
   return (
@@ -107,6 +108,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
           <><dt>Online payment discount ({siteSettings.checkout.onlineDiscountPercent}%)</dt><dd>-{formatInr(discountPaise)}</dd></>
         )}
         <dt className='order-totals__total'>Total payable</dt><dd className='order-totals__total'>{formatInr(quote.totalPaise - discountPaise)}</dd>
+        {Number.isFinite(taxPaise) && <><dt>Includes GST of</dt><dd>{formatInr(taxPaise)}</dd></>}
       </dl>
     </div>
   )

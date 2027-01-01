@@ -108,3 +108,15 @@ test("quote flags unavailable and insufficient lines without throwing", async ()
         assert.equal(res.body.hasIssues, true);
     } finally { restore(); }
 });
+
+test("the quote says how much GST is inside each total", async () => {
+    const product = { _id: id(), name: "Silk Saree", pricePaise: 100000, images: [], declarations: { hsnCode: "5007", gstRatePercent: 5 } };
+    const variant = { _id: id(), productId: product._id, stockOnHand: 5, options: {} };
+    const restore = stub({ products: [product], variants: [variant], settings: { shipping: { feePaise: 5000 } } });
+    try {
+        const ask = { items: [{ productId: String(product._id), variantId: String(variant._id), quantity: 1 }] };
+        assert.equal((await call(ask)).body.taxPaise, 5000);
+        product.declarations = undefined;
+        assert.equal((await call(ask)).body.taxPaise, null);
+    } finally { restore(); }
+});

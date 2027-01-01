@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { ShopContext } from '../context/ShopContext'
 import ProductGallery from '../components/ProductGallery'
+import ProductDeclarations from '../components/ProductDeclarations'
 import ProductPrice from '../components/ProductPrice'
 import RelatedProducts from '../components/RelatedProducts'
 import ProductReviews from '../components/ProductReviews'
@@ -125,7 +126,7 @@ const Product = () => {
 
   const selectedVariant = product?.variants?.find(variant => variant._id === variantId)
   const price = selectedVariant?.price ?? product?.price
-  const mrp = Number.isFinite(product?.mrp) && product.mrp > price ? product.mrp : null
+  const priorPrice = selectedVariant?.priorPrice ?? null
   const isAvailable = isVariantAvailable(selectedVariant)
   const inCart = cartItems[product?._id]?.[variantId] || 0
   const remaining = remainingQuantity(selectedVariant, inCart)
@@ -227,8 +228,11 @@ const Product = () => {
           </div>
           <MerchandisingBadges product={product} />
           <div className='product-price-block'>
-            <ProductPrice price={price} mrp={mrp} />
+            <ProductPrice price={price} priorPrice={priorPrice} />
             <p className='product-price-block__note'>Inclusive of all taxes</p>
+            {priorPrice > price && (
+              <p className='product-price-block__note'>The crossed-out price is our lowest price in the 30 days before this reduction.</p>
+            )}
           </div>
           {showVariantPicker && (
             <fieldset className='variant-options mt-6'>
@@ -345,6 +349,8 @@ const Product = () => {
             </details>
           )}
 
+          <ProductDeclarations product={product} support={siteSettings.support} />
+
           {careInstructions && (
             <details className='product-specifications mt-4'>
               <summary>Wash &amp; care <span aria-hidden='true'>＋</span></summary>
@@ -368,7 +374,7 @@ const Product = () => {
       {!footerVisible && (
         <div className='product-sticky-cart fixed inset-x-0 bottom-0 z-30 p-3 sm:hidden'>
           <div className='mx-auto flex max-w-7xl items-center justify-between gap-2'>
-            <ProductPrice price={price} mrp={mrp} compact />
+            <ProductPrice price={price} priorPrice={priorPrice} compact />
             <div className='flex flex-1 justify-end gap-2'>
               <button type='button' disabled={!canAdd || addingToCart} onClick={addToBag}
                 className='product-cta product-cta--primary product-cta--compact flex-1'>

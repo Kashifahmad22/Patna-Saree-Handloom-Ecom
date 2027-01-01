@@ -7,7 +7,8 @@ const RETURN_REASONS = [
   ['damaged', 'Arrived damaged'],
   ['defective', 'Defective'],
   ['wrong_item', 'Wrong item delivered'],
-  ['not_as_described', 'Not as described']
+  ['not_as_described', 'Not as described'],
+  ['late_delivery', 'Delivered later than promised']
 ]
 
 const COPY = {
@@ -23,7 +24,7 @@ const COPY = {
   },
   return: {
     open: 'Request a return',
-    intro: 'Tell us what went wrong. Keep the item unused, with its tags and packaging, and take photos or a video: our team will ask for them.',
+    intro: 'Tell us what went wrong. Keep the item unused, with its tags and packaging. If it is damaged or wrong, take photos or a video: our team will ask for them. If we accept the return, we pay the return courier.',
     submit: 'Send return request'
   }
 }

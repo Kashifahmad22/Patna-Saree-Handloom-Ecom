@@ -1,6 +1,6 @@
 Last updated: 1 January 2027
 
-At Patna Saree Handloom, we are committed to delivering your favourite sarees safely and conveniently to your doorstep. This policy explains how we process, ship, and deliver orders placed through our online store.
+At Patna Sari Handloom, we are committed to delivering your favourite sarees safely and conveniently to your doorstep. This policy explains how we process, ship, and deliver orders placed through our online store.
 
 ## 1. Order Processing
 
@@ -12,17 +12,15 @@ At Patna Saree Handloom, we are committed to delivering your favourite sarees sa
 
 ## 2. Shipping and Delivery Timeline
 
-- Estimated delivery time is generally **5–10 business days** after dispatch, depending on the delivery location.
-- Deliveries to remote areas may take additional time.
-- Delivery timelines are estimates and may vary due to courier availability, weather conditions, transportation disruptions, or other unforeseen circumstances.
+- Delivery takes **5–10 business days** after dispatch, depending on the delivery location.
+- If a remote area needs longer, we tell you before we dispatch the order, and you may cancel for a full refund.
 
 We aim to dispatch and deliver every order as quickly as possible.
 
 ## 3. Shipping Charges
 
 - Applicable shipping charges, if any, will be displayed at checkout before payment.
-- Any free shipping offers will be communicated through our website or promotional campaigns.
-- Additional delivery charges, where applicable, will be communicated before order confirmation.
+- We never ask for a further delivery charge after you order.
 
 ## 4. Order Tracking
 
@@ -41,7 +39,7 @@ Customers are responsible for providing accurate and complete shipping details, 
 - PIN code
 - Active mobile number
 
-Patna Saree Handloom will not be responsible for delivery issues caused by incorrect or incomplete information provided by the customer. Please contact us immediately if you notice an error in your shipping details.
+Please contact us immediately if you notice an error in your shipping details.
 
 ## 6. Delayed or Undelivered Orders
 
@@ -53,7 +51,9 @@ While we make every effort to deliver orders within the estimated timeframe, del
 - Incorrect delivery information.
 - Other circumstances beyond our reasonable control.
 
-If your order has not arrived within the estimated delivery period, please contact us so that we can assist you.
+If your order has not arrived in the time above, please contact us.
+
+If it arrives later than the time above, you may return it for a full refund and we pay the return courier. The only exception is a delay caused by an event nobody could control, such as a flood or a strike.
 
 ## 7. Damaged or Missing Packages
 
@@ -77,19 +77,17 @@ If Cash on Delivery is available, an advance of **30% of the order total**, incl
 
 Please see our Return, Exchange & Refund Policy for when the advance is refunded.
 
-COD availability may depend on the delivery location and courier partner. Applicable COD charges, if any, will be displayed during checkout.
+Cash on Delivery may not be available for every place. There is no extra charge for it.
 
 ## 9. Contact Information
 
-For any questions regarding shipping, delivery, or order tracking, please contact us:
+For any question about shipping or delivery:
 
-**Business Name:** Patna Saree Handloom (PSH)
-**Business Location:** Begusarai, Bihar, India
-**Email:** support@patnasarihandloom.com
-**Phone:** +91 93042 90028
-**WhatsApp:** +91 79039 61202
-**Website:** www.patnasarihandloom.com
+**Business Name:** Patna Sari Handloom (PSH)  
+**Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
+**Email:** see our Contact page  
+**Phone:** +91 9304290028
 
-Our customer support team will be happy to assist you.
+To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance**
+**Patna Sari Handloom – Tradition, Trust & Elegance.**

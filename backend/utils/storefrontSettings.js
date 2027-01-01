@@ -3,7 +3,7 @@ import { getSiteUrl } from "./siteUrl.js";
 
 const invalidInput = message => Object.assign(new Error(message), { status: 400 });
 const groups = new Set(["shop", "support", "policies"]);
-export const POLICY_KEYS = ["privacy", "terms", "shipping", "returns"];
+export const POLICY_KEYS = ["privacy", "terms", "shipping", "returns", "selfAudit"];
 export const MAX_POLICY_LENGTH = 10000;
 export const MAX_ANNOUNCEMENT_LENGTH = 180;
 export const MAX_ANNOUNCEMENT_MESSAGES = 8;
@@ -25,13 +25,13 @@ export const defaultStorefrontSettings = {
     },
     support: { phone: "", whatsapp: "", email: "", businessHours: "", description: "" },
     legal: {
-        businessName: "Patna Saree Handloom",
+        businessName: "Patna Sari Handloom",
         gstin: "",
         registeredAddress: "",
         sellerInformation: "",
-        grievanceContact: ""
+        grievanceOfficer: { name: "", designation: "", phone: "", email: "" }
     },
-    policies: { privacy: "", terms: "", shipping: "", returns: "" },
+    policies: { privacy: "", terms: "", shipping: "", returns: "", selfAudit: "" },
     footerLinks: [
         { label: "Shop all", url: "/collection", group: "shop" },
         { label: "Sarees", url: "/category/sarees", group: "shop" },
@@ -94,6 +94,27 @@ const cleanText = (value, label, maximum, optional = true) => {
     if (text.length > maximum) throw invalidInput(`${label} cannot exceed ${maximum} characters.`);
     return text;
 };
+
+const cleanPhone = (value, label) => {
+    const phone = cleanText(value, label, 30);
+    if (phone && !/^(?:\+91)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ""))) {
+        throw invalidInput(`${label} must be a valid Indian phone number.`);
+    }
+    return phone;
+};
+
+const cleanEmail = (value, label) => {
+    const email = cleanText(value, label, 254).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw invalidInput(`${label} must be a valid email address.`);
+    return email;
+};
+
+const parseGrievanceOfficer = (value = {}) => ({
+    name: cleanText(value?.name ?? "", "Grievance officer name", 120),
+    designation: cleanText(value?.designation ?? "", "Grievance officer designation", 80),
+    phone: cleanPhone(value?.phone ?? "", "Grievance officer phone"),
+    email: cleanEmail(value?.email ?? "", "Grievance officer email")
+});
 
 const cleanUrl = (value, label, { internal = false, optional = true } = {}) => {
     const text = cleanText(value, label, 500, optional);
@@ -178,18 +199,12 @@ export const parseStorefrontSettings = raw => {
     if (!["madhubani", "none"].includes(brand.footerArtwork)) {
         throw invalidInput("Footer artwork must be Madhubani or none.");
     }
-    const phone = cleanText(support.phone, "Support phone", 30);
+    const phone = cleanPhone(support.phone, "Support phone");
     const whatsapp = cleanText(support.whatsapp, "WhatsApp number", 20);
-    const email = cleanText(support.email, "Support email", 254).toLowerCase();
+    const email = cleanEmail(support.email, "Support email");
     const gstin = cleanText(legal.gstin, "GSTIN", 15).toUpperCase();
-    if (phone && !/^(?:\+91[\s-]?)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ""))) {
-        throw invalidInput("Support phone must be a valid Indian phone number.");
-    }
     if (whatsapp && !/^(?:\+91)?[6-9]\d{9}$/.test(whatsapp.replace(/[\s-]/g, ""))) {
         throw invalidInput("WhatsApp must be a valid Indian mobile number with an optional +91 prefix.");
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw invalidInput("Support email must be a valid email address.");
     }
     if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
         throw invalidInput("GSTIN must be a valid 15-character GST identification number.");
@@ -233,7 +248,7 @@ export const parseStorefrontSettings = raw => {
             gstin,
             registeredAddress: cleanText(legal.registeredAddress, "Registered address", 500),
             sellerInformation: cleanText(legal.sellerInformation, "Seller information", 500),
-            grievanceContact: cleanText(legal.grievanceContact, "Grievance contact", 300)
+            grievanceOfficer: parseGrievanceOfficer(legal.grievanceOfficer)
         },
         footerLinks: cleanList(footerLinks, "Footer links", 20, link => {
             if (!link || typeof link !== "object" || !groups.has(link.group)) {

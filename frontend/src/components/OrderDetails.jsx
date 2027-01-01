@@ -40,6 +40,7 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
         )}
         {order.onlineDiscountPaise > 0 && <><dt>Online payment discount</dt><dd>-{formatInr(order.onlineDiscountPaise)}</dd></>}
         {totals.totalPaise !== null && <><dt className='order-totals__total'>Order total</dt><dd className='order-totals__total'>{formatInr(totals.totalPaise)}</dd></>}
+        {Number.isFinite(order.taxPaise) && <><dt>Includes GST of</dt><dd>{formatInr(order.taxPaise)}</dd></>}
         {hasAdvance(order) && order.advancePaid && <><dt>Advance paid</dt><dd>{formatInr(order.codAdvancePaise)}</dd></>}
         {isBalanceDue(order) && <><dt className='order-totals__total'>To pay on delivery</dt><dd className='order-totals__total'>{formatInr(order.balancePaise)}</dd></>}
       </dl>
@@ -75,6 +76,7 @@ OrderDetails.propTypes = {
     address: PropTypes.object,
     status: PropTypes.string,
     onlineDiscountPaise: PropTypes.number,
+    taxPaise: PropTypes.number,
     advancePaid: PropTypes.bool,
     codAdvancePaise: PropTypes.number,
     balancePaise: PropTypes.number,

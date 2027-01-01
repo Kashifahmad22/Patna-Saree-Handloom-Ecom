@@ -9,6 +9,7 @@ export const ADMIN_NAV = [
   { group: 'Sales', items: [
     { to: '/orders', label: 'Orders', icon: 'orders' },
     { to: '/payment-exceptions', label: 'Payment exceptions', icon: 'alert' },
+    { to: '/complaints', label: 'Complaints', icon: 'alert' },
     { to: '/reviews', label: 'Reviews', icon: 'star' },
     { to: '/subscribers', label: 'Subscribers', icon: 'mail' }
   ] },

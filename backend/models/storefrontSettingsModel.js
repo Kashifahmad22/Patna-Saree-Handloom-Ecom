@@ -29,17 +29,23 @@ const settingsSchema = new mongoose.Schema({
         description: { type: String, trim: true, maxlength: 240, default: "" }
     },
     legal: {
-        businessName: { type: String, trim: true, maxlength: 160, default: "Patna Saree Handloom" },
+        businessName: { type: String, trim: true, maxlength: 160, default: "Patna Sari Handloom" },
         gstin: { type: String, trim: true, uppercase: true, maxlength: 15, default: "" },
         registeredAddress: { type: String, trim: true, maxlength: 500, default: "" },
         sellerInformation: { type: String, trim: true, maxlength: 500, default: "" },
-        grievanceContact: { type: String, trim: true, maxlength: 300, default: "" }
+        grievanceOfficer: {
+            name: { type: String, trim: true, maxlength: 120, default: "" },
+            designation: { type: String, trim: true, maxlength: 80, default: "" },
+            phone: { type: String, trim: true, maxlength: 30, default: "" },
+            email: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" }
+        }
     },
     policies: {
         privacy: { type: String, trim: true, maxlength: 10000, default: "" },
         terms: { type: String, trim: true, maxlength: 10000, default: "" },
         shipping: { type: String, trim: true, maxlength: 10000, default: "" },
-        returns: { type: String, trim: true, maxlength: 10000, default: "" }
+        returns: { type: String, trim: true, maxlength: 10000, default: "" },
+        selfAudit: { type: String, trim: true, maxlength: 10000, default: "" }
     },
     footerLinks: { type: [linkSchema], default: [] },
     socialLinks: { type: [socialLinkSchema], default: [] },

@@ -12,6 +12,7 @@ import Icon from './Icons'
 import { socialIconFor } from '../utils/socialIcon'
 import MadhubaniArtwork from './MadhubaniArtwork'
 import BrandMark from './BrandMark'
+import GrievanceOfficer from './GrievanceOfficer'
 
 const WIDE_FOOTER_QUERY = '(min-width: 768px)'
 
@@ -112,7 +113,8 @@ const Footer = () => {
   const configuredPolicyLinks = siteSettings.footerLinks.filter(link => link.group === 'policies')
   const configuredPolicyUrls = new Set(configuredPolicyLinks.map(link => link.url))
   const policyLinks = [
-    ...policyPages.filter(page => !configuredPolicyUrls.has(page.path))
+    ...policyPages.filter(page => !configuredPolicyUrls.has(page.path) &&
+      (page.key !== 'selfAudit' || siteSettings.policies?.selfAudit))
       .map(page => ({ label: page.label, url: page.path })),
     ...configuredPolicyLinks
   ]
@@ -120,7 +122,7 @@ const Footer = () => {
   const availableCategoryLinks = categories.filter(category =>
     !listedShopUrls.has(`/category/${category.slug}`))
   const hasLegalDetails = Boolean(legal.businessName || legal.gstin || legal.registeredAddress ||
-    legal.sellerInformation || legal.grievanceContact)
+    legal.sellerInformation || legal.grievanceOfficer?.name)
   const hasContact = Boolean(legal.registeredAddress || support.phone || whatsappUrl || support.email || support.businessHours)
 
   return (
@@ -149,7 +151,7 @@ const Footer = () => {
               {legal.businessName && <span>Sold by <strong>{legal.businessName}</strong></span>}
               {legal.gstin && <span>GSTIN: {legal.gstin}</span>}
               {legal.sellerInformation && <span>{legal.sellerInformation}</span>}
-              {legal.grievanceContact && <span>Grievance contact: {legal.grievanceContact}</span>}
+              {legal.grievanceOfficer?.name && <span>Grievance officer: <GrievanceOfficer officer={legal.grievanceOfficer} /></span>}
             </p>
           )}
           {hasContact && (
@@ -188,6 +190,7 @@ const Footer = () => {
         <FooterSection title='Help' wide={wide}>
           {supportLinks.map(link => <li key={`${link.label}-${link.url}`}><FooterLink link={link} /></li>)}
           <li><Link to='/wishlist'>Wishlist</Link></li>
+          <li><Link to='/complaints'>Complaints</Link></li>
         </FooterSection>
 
         <FooterSection title='Policies' wide={wide}>

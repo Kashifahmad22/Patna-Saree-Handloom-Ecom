@@ -15,6 +15,7 @@ import seoRouter from './routes/seoRoute.js'
 import reviewRouter from './routes/reviewRoute.js'
 import adminRouter from './routes/adminRoute.js'
 import newsletterRouter from './routes/newsletterRoute.js'
+import complaintRouter from './routes/complaintRoute.js'
 import { releaseExpiredRazorpayReservations } from './controllers/razorpayController.js'
 import { reconcilePayments } from './utils/paymentReconciliation.js'
 import { reconcileIntervalMs, startReconciliationScheduler } from './utils/reconciliationScheduler.js'
@@ -22,7 +23,7 @@ import { startNotificationWorker } from './utils/notifications/index.js'
 import notificationEventModel from './models/notificationEventModel.js'
 import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
-import { applyHeroBannerUpdate } from './utils/heroBannerUpdate.js'
+import { applyComplianceUpdate } from './utils/complianceUpdate.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
 import { WEBHOOK_PATH, createGeneralApiLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
 
@@ -121,6 +122,7 @@ app.use('/api/delivery', deliveryRouter)
 app.use('/api/review', reviewRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/newsletter', newsletterRouter)
+app.use('/api/complaint', complaintRouter)
 app.use(seoRouter)
 
 app.get('/',(req,res)=>{
@@ -162,7 +164,7 @@ await connectDB()
 // before accepting traffic. A failure here stops startup rather than silently running without duplicate protection.
 await notificationEventModel.init()
 await connectCloudinary()
-if (await applyHeroBannerUpdate()) console.log('Homepage banners updated')
+if (await applyComplianceUpdate() === 'updated') console.log('Policies and shop details updated')
 const reservationReaper = setInterval(() => {
     releaseExpiredRazorpayReservations().catch(error => {
         console.error('Razorpay reservation cleanup failed:', { name: error.name || 'Error' })

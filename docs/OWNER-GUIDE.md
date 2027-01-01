@@ -9,6 +9,14 @@ For the person who runs PSH Sarees day to day. Everything here is done in the ad
 3. **Ship.** Set the status to *Packed*, enter the courier and tracking number, press *Save shipping details*, then set *Shipped*. The customer is emailed.
 4. **Deliver.** Set *Out for delivery*, then *Delivered*. For cash orders, press *Mark COD cash as collected* once you have the money.
 
+5. **Answer complaints.** Open **Complaints**. By law, reply within 48 hours and solve each one within one month. Overdue ones are marked. Your reply is emailed to the customer.
+
+## Adding a product
+
+A product can be saved as a draft at any time. To publish it, the law also needs, under **Legal details**: MRP; the name and address of the maker, packer or marketer; net quantity; size in cm or metres; country of origin (and the importer, if it is not India); HSN code and GST rate. The supplier's label or bill has most of these; your CA knows the HSN code and rate.
+
+**Price cuts:** to show "% off", publish the product at its normal price first and lower the price later. The website then crosses out the lowest price of the 30 days before the cut, for 30 days. The MRP is shown on the product page but is never used for "% off". You cannot type in an old price.
+
 ## Online discount and cash advance
 
 Both are in **Storefront settings → Online discount and cash advance**. They start at 5% and 30%; enter 0 to turn one off. A change applies to new orders only.
@@ -20,7 +28,7 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 - At checkout a cash customer pays the advance online, and the courier collects the rest. The order is confirmed only after the advance is paid.
 - *Awaiting advance* means it is not paid yet. Do not pack it; it closes by itself if the customer does not pay within about 15 minutes.
 - *COD, advance paid* means go ahead. The packing slip shows only the cash still to collect.
-- The policy drafts in `docs/policy-content` say 30%, and say when the advance is given back. If you change the percentage, change it in the shipping, returns and terms policies too.
+- The published policies say 30%, and say that the advance is always given back in full. If you change the percentage, change it in the shipping, returns and terms policies too.
 
 ## When something goes wrong
 
@@ -28,11 +36,12 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 |---|---|
 | Customer cancels a cash order before it ships | Nothing. It cancels itself and the stock goes back. |
 | Customer asks to cancel a **paid** order, or one with a paid advance | The order shows a yellow note. Refund it, wait until the refund is processed, then set *Cancelled*. Or press *Decline request*. It cannot be shipped until you choose. |
-| Customer asks for a return (within 48 hours of delivery) | Ask for photos. Set *Return Approved*, or back to *Delivered* to refuse. When the parcel arrives set *Returned* and say if it can be sold again. |
+| Customer asks for a return (within 7 days of delivery) | Reply within 48 hours. Ask for photos if it is damaged or wrong. A parcel that came late can also be returned. You pay the return courier. Set *Return Approved*, or back to *Delivered* to refuse. When the parcel arrives set *Returned* and say if it can be sold again. |
 | Refund for an **online** payment | Use *Refund* on the order. Razorpay sends the money. |
 | Refund for a **cash** order | Send the money yourself by UPI or bank, then record it on the order with the reference number. |
+| Before you ship a cash order | Call or message the customer to confirm the order and address. This avoids most refused parcels. |
 | Parcel refused or not delivered | Set *Delivery Failed*, then try again or set *Returned*. |
-| Cash customer with an advance refuses the parcel | Set *Delivery Failed*, then *Returned* when it is back. Then use *Refund of the advance* on the order for the advance less the actual courier charges, as your policy says, and tell the customer the amount. |
+| Cash customer with an advance refuses the parcel | Set *Delivery Failed*, then *Returned* when it is back. Then use *Refund of the advance* on the order for the **full** advance; your policy says nothing is deducted. Keep a note of the name, and offer only online payment to someone who refuses again and again. |
 | Full refund after a cash order with an advance | Two parts: *Refund of the advance* goes back online; send the cash part yourself and record it. |
 | "Payment needs your review" | Do not ship. Open the review details on the order, then refund or resolve. |
 
@@ -43,7 +52,9 @@ Download the list from **Subscribers → Export CSV**. Every row has a personal 
 ## Before opening the store
 
 - [ ] Remove the demo products and publish real ones, with real photos, prices and stock.
-- [ ] **Storefront settings:** support phone, WhatsApp and email; registered address and GSTIN; grievance contact; all four policies (drafts are in `docs/policy-content`; have them checked first); banners; announcement text.
+- [ ] **Storefront settings:** support phone, WhatsApp and email; registered address and GSTIN; grievance officer; all four policies (the texts are in `backend/policy-content`; have them checked first); banners; announcement text.
+- [ ] **Self-audit:** read `backend/policy-content/self-audit.md`, check each point yourself, fill in the name, role and date at the end, and paste it into *Storefront settings → Dark Pattern Self-Audit*. Repeat every year.
+- [ ] National Consumer Helpline: register the business as a convergence partner at consumerhelpline.gov.in.
 - [ ] Razorpay: finish KYC, then set the live keys and webhook secret on the server and `RAZORPAY_MODE=live`. In Razorpay, point the webhook at `https://<api address>/api/order/razorpay/webhook`.
 - [ ] Email: set the SMTP values and `EMAIL_FROM`. Without them customers get no order emails and cannot reset a password. Render's free plan blocks outgoing email.
 - [ ] Use a server plan that does not sleep. While it sleeps the first visitor waits, and automatic payment checks stop.
@@ -59,4 +70,4 @@ Transfer, or invite the new owner to, each account: GitHub, Vercel (store and ad
 
 The admin panel has one shared sign-in, so the history cannot show which staff member made a change.
 
-The printed invoice is an order invoice. If you are GST-registered, ask your accountant what a tax invoice needs before relying on it.
+The printed invoice shows the GST split once the GSTIN is saved and the products have a GST rate. It has the order number, not a consecutive invoice number, so ask your CA whether to issue GST tax invoices from your accounting software instead.

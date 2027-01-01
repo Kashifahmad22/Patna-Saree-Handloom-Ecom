@@ -214,7 +214,8 @@ export const POLICY_PATHS = {
     privacy: "/privacy-policy",
     terms: "/terms-and-conditions",
     shipping: "/shipping-policy",
-    returns: "/returns-policy"
+    returns: "/returns-policy",
+    selfAudit: "/self-audit"
 };
 
 // Only canonical top-level category pages are indexable; a product contributes at most one.
@@ -260,6 +261,7 @@ export const buildSitemapEntries = ({ siteUrl, products, policies = {} }) => {
     add("/collection", newest);
     add("/about");
     add("/contact");
+    add("/complaints");
     for (const [key, path] of Object.entries(POLICY_PATHS)) {
         if (nonEmptyText(policies[key])) add(path);
     }

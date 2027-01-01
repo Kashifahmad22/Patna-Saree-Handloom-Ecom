@@ -2,12 +2,14 @@ import { isOnlinePaymentHeld, usesRazorpay } from "./codAdvance.js";
 
 // What a customer may ask for on their own order, following the published returns and cancellation policy.
 const CANCELLABLE_STATUSES = ["Order Placed", "Processing", "Packing", "Packed"];
-export const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
+export const RETURN_WINDOW_DAYS = 7;
+const RETURN_WINDOW_MS = RETURN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 export const RETURN_REASONS = Object.freeze({
     damaged: "Arrived damaged",
     defective: "Defective",
     wrong_item: "Wrong item delivered",
-    not_as_described: "Not as described"
+    not_as_described: "Not as described",
+    late_delivery: "Delivered later than promised"
 });
 
 // "cancel": takes effect at once. "request": money was taken online, so the store refunds first, then cancels.

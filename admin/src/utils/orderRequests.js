@@ -3,7 +3,8 @@ export const RETURN_REASONS = Object.freeze({
   damaged: 'Arrived damaged',
   defective: 'Defective',
   wrong_item: 'Wrong item delivered',
-  not_as_described: 'Not as described'
+  not_as_described: 'Not as described',
+  late_delivery: 'Delivered later than promised'
 })
 
 export const ORDERS_PER_PAGE = 25

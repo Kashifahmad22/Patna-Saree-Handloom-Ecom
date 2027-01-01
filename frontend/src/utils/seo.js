@@ -52,6 +52,7 @@ const STATIC_TITLES = (brandName) => ({
   '/forgot-password': `Reset your password | ${brandName}`,
   '/unsubscribe': `Unsubscribe | ${brandName}`,
   '/reset-password': `Choose a new password | ${brandName}`,
+  '/complaints': `Complaints | ${brandName}`,
   '/wishlist': `Wishlist | ${brandName}`,
   '/verify': `Online Payment Unavailable | ${brandName}`
 })
@@ -63,6 +64,7 @@ const STATIC_DESCRIPTIONS = (brandName) => ({
   '/place-order': `Complete your ${brandName} order with delivery details and payment.`,
   '/orders': `Track your ${brandName} orders, payments and deliveries.`,
   '/login': `Sign in or create a ${brandName} account to check out and track orders.`,
+  '/complaints': `Make a complaint to ${brandName}, get a ticket number and check its status.`,
   '/wishlist': `Sarees and ethnic wear you have saved at ${brandName}.`
 })
 

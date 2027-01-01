@@ -212,7 +212,13 @@ test("reason and operation edge cases are rejected", () => {
 });
 
 test("publishing is rejected when no active variant would remain, and plan counts explicit deactivation", () => {
-    const published = { ...base, status: "published", details: { blousePieceIncluded: true } };
+    const published = {
+        ...base, status: "published", mrpPaise: 999999, details: { blousePieceIncluded: true },
+        declarations: {
+            makerRole: "packer", makerName: "Example", makerAddress: "Surat", netQuantity: "1 piece", dimensions: "5.5 m",
+            countryOfOrigin: "India", hsnCode: "5007", gstRatePercent: 5
+        }
+    };
     const images = [{ role: "primary" }];
     assert.throws(() => validatePublishableProduct({ ...published, variants: [] }, images), { status: 400 });
     assert.doesNotThrow(() => validatePublishableProduct({ ...published, variants: [{ active: true }] }, images));

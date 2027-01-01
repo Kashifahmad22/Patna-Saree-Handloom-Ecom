@@ -82,3 +82,22 @@ test('the online payment discount is printed between shipping and the total', ()
   const doc = buildOrderDocument({ ...order, paymentMethod: 'Razorpay', paymentStatus: 'paid', onlineDiscountPaise: 25000, totalPaise: 480000 }, settings)
   assert.deepEqual(doc.totals.slice(-2), [['Online payment discount', '-₹250.00'], ['Total', '₹4,800.00']])
 })
+
+const taxed = { ...order, tax: { taxablePaise: 480952, taxPaise: 24048, lines: [
+  { hsnCode: '5007', ratePercent: 5, taxablePaise: 240476, taxPaise: 12024 }, { hsnCode: '5007', ratePercent: 5, taxablePaise: 240476, taxPaise: 12024 }
+] } }
+
+test('the invoice splits GST into CGST and SGST inside Bihar and shows IGST for other states', () => {
+  const registered = { ...settings, legal: { ...settings.legal, gstin: '10ABCDE1234F1Z5' } }
+  assert.deepEqual(buildOrderDocument({ ...taxed, address: { ...order.address, state: ' bihar ' } }, registered).tax, {
+    columns: ['HSN', 'GST rate', 'Taxable value', 'CGST', 'SGST'],
+    rows: [['5007', '5%', '₹4,809.52', '₹120.24', '₹120.24']]
+  })
+  assert.deepEqual(buildOrderDocument({ ...taxed, address: { ...order.address, state: 'Delhi' } }, registered).tax.columns.at(-1), 'IGST')
+})
+
+test('without a GSTIN no CGST, SGST or IGST is claimed, and without rates no tax table is printed', () => {
+  assert.deepEqual(buildOrderDocument(taxed, settings).tax.columns, ['HSN', 'GST rate', 'Taxable value', 'GST included'])
+  assert.equal(buildOrderDocument({ ...order, tax: null }, settings).tax, null)
+  assert.equal(buildOrderDocument(order, settings).tax, null)
+})

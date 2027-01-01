@@ -22,6 +22,13 @@ export const policyPages = [
     path: '/returns-policy',
     label: 'Returns, Exchanges & Refund Policy',
     description: 'Return, exchange and refund information for orders placed at this store.'
+  },
+  // Linked in the footer only once it is published.
+  {
+    key: 'selfAudit',
+    path: '/self-audit',
+    label: 'Dark Pattern Self-Audit',
+    description: 'Our own check that this website does not mislead or pressure shoppers.'
   }
 ]
 

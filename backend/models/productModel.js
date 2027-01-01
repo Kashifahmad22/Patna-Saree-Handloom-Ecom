@@ -36,6 +36,21 @@ const productSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.Mixed,
         default: {}
     },
+    // Shown on the product page because the law requires it (see utils/productDeclarations.js).
+    declarations: {
+        type: new mongoose.Schema({
+            makerRole: { type: String, default: "" },
+            makerName: { type: String, default: "" },
+            makerAddress: { type: String, default: "" },
+            netQuantity: { type: String, default: "" },
+            dimensions: { type: String, default: "" },
+            countryOfOrigin: { type: String, default: "" },
+            importerName: { type: String, default: "" },
+            importerAddress: { type: String, default: "" },
+            hsnCode: { type: String, default: "" },
+            gstRatePercent: { type: Number, default: null }
+        }, { _id: false })
+    },
     status: {
         type: String,
         enum: ["draft", "published", "archived"],

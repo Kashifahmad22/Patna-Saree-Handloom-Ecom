@@ -8,13 +8,13 @@ export const defaultSiteSettings = {
   },
   support: { phone: '', whatsapp: '', email: '', businessHours: '', description: '' },
   legal: {
-    businessName: 'Patna Saree Handloom',
+    businessName: 'Patna Sari Handloom',
     gstin: '',
     registeredAddress: '',
     sellerInformation: '',
-    grievanceContact: ''
+    grievanceOfficer: { name: '', designation: '', phone: '', email: '' }
   },
-  policies: { privacy: '', terms: '', shipping: '', returns: '' },
+  policies: { privacy: '', terms: '', shipping: '', returns: '', selfAudit: '' },
   footerLinks: [
     { label: 'Shop all', url: '/collection', group: 'shop' },
     { label: 'Sarees', url: '/category/sarees', group: 'shop' },
