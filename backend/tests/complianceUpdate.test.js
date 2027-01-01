@@ -42,6 +42,20 @@ test("the owner's own edits are left alone", async () => {
     assert.equal(await applyComplianceUpdate(hashes), "skipped");
 });
 
+test("the registered spelling and the support hours are corrected only where the old values are still in place", async () => {
+    stub({ policies: old, legal: { businessName: "Patna Saree Handloom", sellerInformation: "Patna Saree Handloom" }, support: { businessHours: "24*7" } });
+    await applyComplianceUpdate(hashes);
+    const { $set } = write.mock.calls[0].arguments[1];
+    assert.equal($set["legal.businessName"], "Patna Sari Handloom");
+    assert.equal($set["legal.sellerInformation"], "Patna Sari Handloom");
+    assert.equal($set["support.businessHours"], "9:00 AM to 9:00 PM");
+    assert.equal($set.complianceUpdate.previous.businessHours, "24*7");
+    stub({ policies: old, legal: { businessName: "Other" }, support: { businessHours: "10 to 6" } });
+    await applyComplianceUpdate(hashes);
+    assert.deepEqual(Object.keys(write.mock.calls[0].arguments[1].$set).filter(key => /^(legal|support)/.test(key)), []);
+    for (const key of Object.keys(text)) assert.doesNotMatch(text[key], /Saree Handloom/, key);
+});
+
 test("a database problem never stops the server from starting", async () => {
     mock.method(console, "error", () => {});
     mock.method(storefrontSettingsModel, "findOne", () => { throw new Error("down"); });

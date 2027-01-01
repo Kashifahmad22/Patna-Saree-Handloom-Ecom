@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 
-// One-time replacement of the four published policies with backend/policy-content, and completion of the shop address.
+// One-time replacement of the four published policies with backend/policy-content, and correction of the shop details.
 // It runs only if all four are exactly the texts that were reviewed. Afterwards, edit them in the admin panel.
 // The self-audit page is not included: the owner has to sign and publish that one.
 export const OLD_POLICY_HASHES = {
@@ -12,7 +12,13 @@ export const OLD_POLICY_HASHES = {
     returns: "d96a48fa8f3cc5e06dc38d57dfb87989b65614a98a66de572ca3b19c3ad6b1a5"
 };
 export const OLD_ADDRESS = "Traffic Chowk,Begusarai,Bihar";
-const NEW_ADDRESS = "Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101";
+// Shop details corrected in the same step, each only where the old value is still in place.
+const DETAILS = [
+    ["legal", "registeredAddress", OLD_ADDRESS, "Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101"],
+    ["legal", "businessName", "Patna Saree Handloom", "Patna Sari Handloom"],
+    ["legal", "sellerInformation", "Patna Saree Handloom", "Patna Sari Handloom"],
+    ["support", "businessHours", "24*7", "9:00 AM to 9:00 PM"]
+];
 
 const sha256 = value => createHash("sha256").update(value || "").digest("hex");
 
@@ -29,9 +35,10 @@ export const applyComplianceUpdate = async (hashes = OLD_POLICY_HASHES) => {
             filter[`policies.${key}`] = settings.policies[key];
             $set[`policies.${key}`] = readFileSync(new URL(`../policy-content/${key}.md`, import.meta.url), "utf8").trim();
         }
-        if (settings.legal?.registeredAddress === OLD_ADDRESS) {
-            previous.registeredAddress = OLD_ADDRESS;
-            $set["legal.registeredAddress"] = NEW_ADDRESS;
+        for (const [section, field, from, to] of DETAILS) {
+            if (settings[section]?.[field] !== from) continue;
+            previous[field] = from;
+            $set[`${section}.${field}`] = to;
         }
         const result = await storefrontSettingsModel.collection.updateOne(filter, { $set });
         return result.modifiedCount === 1 ? "updated" : "skipped";

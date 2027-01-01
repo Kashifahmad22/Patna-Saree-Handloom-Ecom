@@ -2,9 +2,9 @@ Last updated: 1 January 2027
 
 ## 1. About These Terms
 
-Patna Saree Handloom is a saree and ethnic wear shop in Begusarai, Bihar, India. We buy from makers and suppliers, and sell in our shop and on this website.
+Patna Sari Handloom is a saree and ethnic wear shop in Begusarai, Bihar, India. We buy from makers and suppliers, and sell in our shop and on this website.
 
-Throughout these Terms, "we", "us", and "our" refer to Patna Saree Handloom (PSH). The terms "you", "your", and "customer" refer to anyone accessing or purchasing from our website.
+Throughout these Terms, "we", "us", and "our" refer to Patna Sari Handloom (PSH). The terms "you", "your", and "customer" refer to anyone accessing or purchasing from our website.
 
 We may update these Terms & Conditions. A change applies to orders placed after it is published here, not to orders already placed.
 
@@ -107,7 +107,7 @@ All website content, including:
 - Text, graphics, and designs.
 - Website layout and content.
 
-is owned by or used with permission by Patna Saree Handloom.
+is owned by or used with permission by Patna Sari Handloom.
 
 No content may be copied, reproduced, distributed, or commercially used without prior written permission.
 
@@ -119,7 +119,7 @@ Your use of these services may be subject to their respective terms, policies, a
 
 ## 10. Limitation of Liability
 
-To the extent permitted by applicable law, Patna Saree Handloom shall not be liable for indirect or consequential losses arising from the use of our website or temporary service interruptions.
+To the extent permitted by applicable law, Patna Sari Handloom shall not be liable for indirect or consequential losses arising from the use of our website or temporary service interruptions.
 
 Nothing in these Terms excludes or limits liability that cannot legally be excluded or limited under applicable Indian law, including statutory consumer rights.
 
@@ -143,7 +143,7 @@ Any disputes arising from the use of our website or purchases shall be subject t
 
 For any question about these Terms & Conditions:
 
-**Business Name:** Patna Saree Handloom (PSH)  
+**Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
 **Email:** support@patnasarihandloom.com  
 **Phone:** +91 9304290028  
@@ -151,4 +151,4 @@ For any question about these Terms & Conditions:
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance.**
+**Patna Sari Handloom – Tradition, Trust & Elegance.**

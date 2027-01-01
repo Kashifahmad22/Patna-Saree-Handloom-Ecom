@@ -1,6 +1,6 @@
 Last updated: 1 January 2027
 
-Patna Saree Handloom checked this website against the 13 practices listed in the Guidelines for Prevention and Regulation of Dark Patterns, 2023. This page is our self-declaration under the Consumer Protection (E-Commerce) Rules, 2020. We found none of these practices on the website.
+Patna Sari Handloom checked this website against the 13 practices listed in the Guidelines for Prevention and Regulation of Dark Patterns, 2023. This page is our self-declaration under the Consumer Protection (E-Commerce) Rules, 2020. We found none of these practices on the website.
 
 ## 1. What we checked
 

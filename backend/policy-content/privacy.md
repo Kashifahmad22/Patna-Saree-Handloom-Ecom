@@ -1,6 +1,6 @@
 Last updated: 1 January 2027
 
-At Patna Saree Handloom ("PSH", "we", "our", or "us"), we respect your privacy and are committed to protecting your personal information. This Privacy Policy explains how we collect, use, store, and share your information when you visit our website, browse our products, or make a purchase.
+At Patna Sari Handloom ("PSH", "we", "our", or "us"), we respect your privacy and are committed to protecting your personal information. This Privacy Policy explains how we collect, use, store, and share your information when you visit our website, browse our products, or make a purchase.
 
 We ask for your details only where they are needed, and we say why at the place where we ask.
 
@@ -120,7 +120,7 @@ Any updates will be published on this page with a revised "Last Updated" date.
 
 For any question or request about this policy or your personal information:
 
-**Business Name:** Patna Saree Handloom (PSH)  
+**Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
 **Email:** support@patnasarihandloom.com  
 **Phone:** +91 9304290028  
@@ -128,4 +128,4 @@ For any question or request about this policy or your personal information:
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance.**
+**Patna Sari Handloom – Tradition, Trust & Elegance.**

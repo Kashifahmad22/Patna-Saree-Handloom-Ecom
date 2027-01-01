@@ -164,7 +164,7 @@ await connectDB()
 // before accepting traffic. A failure here stops startup rather than silently running without duplicate protection.
 await notificationEventModel.init()
 await connectCloudinary()
-if (await applyComplianceUpdate() === 'updated') console.log('Policies and shop address updated')
+if (await applyComplianceUpdate() === 'updated') console.log('Policies and shop details updated')
 const reservationReaper = setInterval(() => {
     releaseExpiredRazorpayReservations().catch(error => {
         console.error('Razorpay reservation cleanup failed:', { name: error.name || 'Error' })

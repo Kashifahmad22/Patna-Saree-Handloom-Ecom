@@ -8,7 +8,7 @@ export const defaultSiteSettings = {
   },
   support: { phone: '', whatsapp: '', email: '', businessHours: '', description: '' },
   legal: {
-    businessName: 'Patna Saree Handloom',
+    businessName: 'Patna Sari Handloom',
     gstin: '',
     registeredAddress: '',
     sellerInformation: '',

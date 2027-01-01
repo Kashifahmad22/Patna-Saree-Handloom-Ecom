@@ -1,6 +1,6 @@
 Last updated: 1 January 2027
 
-At Patna Saree Handloom, we are committed to delivering your favourite sarees safely and conveniently to your doorstep. This policy explains how we process, ship, and deliver orders placed through our online store.
+At Patna Sari Handloom, we are committed to delivering your favourite sarees safely and conveniently to your doorstep. This policy explains how we process, ship, and deliver orders placed through our online store.
 
 ## 1. Order Processing
 
@@ -83,7 +83,7 @@ Cash on Delivery may not be available for every place. There is no extra charge 
 
 For any question about shipping or delivery:
 
-**Business Name:** Patna Saree Handloom (PSH)  
+**Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
 **Email:** support@patnasarihandloom.com  
 **Phone:** +91 9304290028  
@@ -91,4 +91,4 @@ For any question about shipping or delivery:
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance.**
+**Patna Sari Handloom – Tradition, Trust & Elegance.**

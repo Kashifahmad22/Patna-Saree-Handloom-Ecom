@@ -29,7 +29,7 @@ const settingsSchema = new mongoose.Schema({
         description: { type: String, trim: true, maxlength: 240, default: "" }
     },
     legal: {
-        businessName: { type: String, trim: true, maxlength: 160, default: "Patna Saree Handloom" },
+        businessName: { type: String, trim: true, maxlength: 160, default: "Patna Sari Handloom" },
         gstin: { type: String, trim: true, uppercase: true, maxlength: 15, default: "" },
         registeredAddress: { type: String, trim: true, maxlength: 500, default: "" },
         sellerInformation: { type: String, trim: true, maxlength: 500, default: "" },

@@ -1,6 +1,6 @@
 Last updated: 1 January 2027
 
-At Patna Saree Handloom, customer satisfaction is our priority. We take great care in selecting, packaging, and delivering our sarees. However, if you experience any issue with your order, we are here to help.
+At Patna Sari Handloom, customer satisfaction is our priority. We take great care in selecting, packaging, and delivering our sarees. However, if you experience any issue with your order, we are here to help.
 
 Please read our Return, Exchange & Refund Policy carefully before placing an order.
 
@@ -120,7 +120,7 @@ Please do not ship any product back without receiving return instructions from o
 
 For any question about returns, exchanges, refunds or cancellation:
 
-**Business Name:** Patna Saree Handloom (PSH)  
+**Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
 **Email:** support@patnasarihandloom.com  
 **Phone:** +91 9304290028  
@@ -128,4 +128,4 @@ For any question about returns, exchanges, refunds or cancellation:
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance.**
+**Patna Sari Handloom – Tradition, Trust & Elegance.**
