@@ -39,6 +39,7 @@ const OrderDetails = ({ order, showStatus = true, fulfilment = '' }) => {
         {totals.shippingPaise !== null && (
           <><dt>Shipping</dt><dd>{totals.shippingPaise === 0 ? 'Free' : formatInr(totals.shippingPaise)}</dd></>
         )}
+        {order.couponDiscountPaise > 0 && <><dt>Coupon {order.couponCode}</dt><dd>-{formatInr(order.couponDiscountPaise)}</dd></>}
         {order.onlineDiscountPaise > 0 && <><dt>Online payment discount</dt><dd>-{formatInr(order.onlineDiscountPaise)}</dd></>}
         {totals.totalPaise !== null && <><dt className='order-totals__total'>Order total</dt><dd className='order-totals__total'>{formatInr(totals.totalPaise)}</dd></>}
         {Number.isFinite(order.taxPaise) && <><dt>Includes GST of</dt><dd>{formatInr(order.taxPaise)}</dd></>}
@@ -83,6 +84,8 @@ OrderDetails.propTypes = {
     address: PropTypes.object,
     status: PropTypes.string,
     onlineDiscountPaise: PropTypes.number,
+    couponCode: PropTypes.string,
+    couponDiscountPaise: PropTypes.number,
     taxPaise: PropTypes.number,
     advancePaid: PropTypes.bool,
     codAdvancePaise: PropTypes.number,

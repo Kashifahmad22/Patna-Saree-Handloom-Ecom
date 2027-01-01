@@ -5,7 +5,8 @@ export const ADMIN_NAV = [
   { group: 'Catalogue', items: [
     { to: '/add', label: 'Add product', icon: 'plus' },
     { to: '/list', label: 'Products', icon: 'box' },
-    { to: '/sales', label: 'Run a sale', icon: 'percent' }
+    { to: '/sales', label: 'Run a sale', icon: 'percent' },
+    { to: '/coupons', label: 'Coupons', icon: 'tag' }
   ] },
   { group: 'Sales', items: [
     { to: '/orders', label: 'Orders', icon: 'orders' },

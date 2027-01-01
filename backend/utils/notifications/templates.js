@@ -158,6 +158,7 @@ export const buildEmail = (type, order, { brandName = "PSH Sarees & Ethnic Wear"
     const totals = [];
     if (Number.isSafeInteger(order.subtotalPaise)) totals.push(["Subtotal", formatRupees(order.subtotalPaise)]);
     if (Number.isSafeInteger(order.shippingPaise)) totals.push(["Shipping", formatRupees(order.shippingPaise)]);
+    if (order.couponDiscountPaise > 0) totals.push([`Coupon ${plain(order.couponCode)}`, `-${formatRupees(order.couponDiscountPaise)}`]);
     if (order.onlineDiscountPaise > 0) totals.push(["Online payment discount", `-${formatRupees(order.onlineDiscountPaise)}`]);
     totals.push(["Total", formatRupees(orderTotalPaise(order))]);
     if (hasCodAdvance(order) && order.advancePaidAt) totals.push(["Advance paid", formatRupees(order.codAdvancePaise)]);

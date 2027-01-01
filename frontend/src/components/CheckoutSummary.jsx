@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { ShopContext } from '../context/ShopContext'
 import CartTotal from './CartTotal'
+import CouponBox from './CouponBox'
 import { formatInr } from '../utils/orderDisplay'
 
 const optionText = options => Object.entries(options || {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(' · ')
 
 // Line items and totals come from the server quote (POST /api/order/quote); the cart total is only an estimate fallback.
-const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
-  const { backendUrl, token, cartItems, siteSettings, getCartAmountPaise, pricesVersion } = useContext(ShopContext)
+const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline, locked = false }) => {
+  const { backendUrl, token, cartItems, siteSettings, getCartAmountPaise, pricesVersion, couponCode } = useContext(ShopContext)
   const [quote, setQuote] = useState(null)
   const [state, setState] = useState('loading')
 
@@ -33,7 +34,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
     }
     let cancelled = false
     setState('loading')
-    axios.post(`${backendUrl}/api/order/quote`, { items }, { headers: { token } })
+    axios.post(`${backendUrl}/api/order/quote`, { items, ...(couponCode ? { couponCode } : {}) }, { headers: { token } })
       .then(response => {
         if (cancelled) return
         if (!response.data.success) throw new Error('quote failed')
@@ -46,7 +47,7 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
         setState('error')
       })
     return () => { cancelled = true }
-  }, [backendUrl, token, items, pricesVersion])
+  }, [backendUrl, token, items, pricesVersion, couponCode])
 
   useEffect(() => { onStatusChange?.(state) }, [state, onStatusChange])
   useEffect(() => { onQuote?.(quote) }, [quote, onQuote])
@@ -101,8 +102,10 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
           </li>
         ))}
       </ul>
+      <CouponBox applied={quote.coupon} message={quote.couponMessage} locked={locked} />
       <dl className='order-totals'>
         <dt>Subtotal</dt><dd>{formatInr(quote.subtotalPaise)}</dd>
+        {quote.coupon && <><dt>Coupon {quote.coupon.code}</dt><dd>-{formatInr(quote.coupon.discountPaise)}</dd></>}
         <dt>Shipping</dt><dd>{quote.shippingPaise === 0 ? 'Free' : formatInr(quote.shippingPaise)}</dd>
         {discountPaise > 0 && (
           <><dt>Online payment discount ({siteSettings.checkout.onlineDiscountPercent}%)</dt><dd>-{formatInr(discountPaise)}</dd></>
@@ -117,7 +120,8 @@ const CheckoutSummary = ({ onStatusChange, onQuote, paysOnline }) => {
 CheckoutSummary.propTypes = {
   onStatusChange: PropTypes.func,
   onQuote: PropTypes.func,
-  paysOnline: PropTypes.bool
+  paysOnline: PropTypes.bool,
+  locked: PropTypes.bool
 }
 
 export default CheckoutSummary

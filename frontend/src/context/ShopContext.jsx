@@ -6,6 +6,7 @@ import axios from 'axios'
 import { availableQuantity, isVariantAvailable } from "../utils/productDisplay";
 import { defaultSiteSettings } from "../config/siteSettings";
 import { tidySiteSettings } from "../utils/contactDisplay";
+import { loadCouponCode, saveCouponCode } from "../utils/coupon";
 import { loadGuestCart, mergeCarts, reconcileGuestCart, saveGuestCart } from "../utils/guestCart";
 
 // The context and its provider are deliberately kept together: every page imports both from here.
@@ -37,6 +38,12 @@ const ShopContextProvider = (props) => {
     const [siteSettingsLoaded, setSiteSettingsLoaded] = useState(false);
     // Goes up whenever a sale starts or ends, so open pages load the new prices.
     const [pricesVersion, setPricesVersion] = useState(0);
+    // The code the shopper chose. The server alone decides whether it is valid and what it is worth.
+    const [couponCode, setCouponCode] = useState(loadCouponCode);
+    const applyCoupon = useCallback(code => {
+        setCouponCode(code);
+        saveCouponCode(code);
+    }, []);
     const guestCartRef = useRef(loadGuestCart());
     const productsRef = useRef([]);
     const navigate = useNavigate();
@@ -373,6 +380,7 @@ const ShopContextProvider = (props) => {
         products, productsLoading, productsError, getProductById, currency,
         refreshProducts: getProductsData,
         refreshPrices, pricesVersion,
+        couponCode, applyCoupon,
         getCartAmountPaise, getShippingAmount,
         siteSettings, siteSettingsError, siteSettingsLoaded,
         search, setSearch, showSearch, setShowSearch,

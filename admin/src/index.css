@@ -374,7 +374,7 @@ form > section.grid{
 .check-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #d99a2b; border-radius: 12px; background: #fffaf0; box-shadow: var(--a-shadow); }
 
 /* Run a sale */
-.sale-form { display: grid; gap: 16px; }
+.sale-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sale-form .admin-card__header { margin-bottom: 0; }
 .sale-form__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .sale-form__effect { padding: 12px 16px; border-radius: var(--a-radius); background: #f7f4f5; color: var(--a-ink); font-size: 14px; }
@@ -387,3 +387,15 @@ form > section.grid{
 .sale-list__meta { margin-top: 2px; color: var(--a-muted); font-size: 13px; }
 .admin-badge.sale-list__status--live { background: #c8102e; color: #fff; }
 .admin-badge.sale-list__status--ended { background: #f0ecee; color: #5d5359; }
+
+.coupon-form__code { display: flex; min-width: 0; align-items: flex-end; gap: 8px; }
+.coupon-form__code .admin-field { flex: 1; min-width: 0; }
+.coupon-form__code input { width: 100%; min-width: 0; }
+.coupon-form__code .admin-button { flex: none; }
+.coupon-form__checks { display: grid; gap: 10px; }
+.coupon-form__check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+.coupon-form__check input { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.coupon-list__code { letter-spacing: .05em; }
+.coupon-list__result { margin-top: 4px; color: var(--a-ink); font-size: 13.5px; font-weight: 600; }
+.admin-badge.coupon-list__status--on { background: #e3f4ea; color: #12603f; }
+.admin-badge.coupon-list__status--off, .admin-badge.coupon-list__status--expired, .admin-badge.coupon-list__status--used { background: #f0ecee; color: #5d5359; }

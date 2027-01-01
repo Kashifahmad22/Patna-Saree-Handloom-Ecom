@@ -25,6 +25,7 @@ const paths = {
   phone: <path d='M6.6 3.5h3l1.5 4-2 1.3a11 11 0 0 0 5.1 5.1l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2C10.4 17.8 6.2 13.6 5.6 6.7a2 2 0 0 1 1-3.2Z' />,
   stopwatch: <><circle cx='12' cy='13.5' r='7.5' /><path d='M12 9.5v4l2.5 1.8M9.5 3h5M12 3v3M18.5 6.5 20 8' /></>,
   bolt: <path d='M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6l1-8Z' />,
+  tag: <><path d='M3.5 12.3V4.5a1 1 0 0 1 1-1h7.8l8.2 8.2a1.4 1.4 0 0 1 0 2L13.7 20.5a1.4 1.4 0 0 1-2 0L3.5 12.3Z' /><circle cx='8' cy='8' r='1.4' /></>,
   clock: <><circle cx='12' cy='12' r='8.5' /><path d='M12 7.5V12l3 2' /></>,
   pin: <><path d='M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z' /><circle cx='12' cy='10' r='2.3' /></>,
   instagram: <><rect x='3.5' y='3.5' width='17' height='17' rx='4.5' /><circle cx='12' cy='12' r='4' /><circle cx='17.2' cy='6.8' r='.6' fill='currentColor' /></>,

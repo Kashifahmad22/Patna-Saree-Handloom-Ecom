@@ -25,7 +25,8 @@ import { isRazorpayConfigured, isRazorpayLive } from './utils/razorpayConfig.js'
 import { configureAdminAuth } from './utils/adminCredentials.js'
 import { applyComplianceUpdate } from './utils/complianceUpdate.js'
 import { resolveTrustProxyHops } from './utils/proxyConfig.js'
-import { WEBHOOK_PATH, createGeneralApiLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
+import couponRouter from './routes/couponRoute.js'
+import { WEBHOOK_PATH, createGeneralApiLimiter, createLiveBadgeLimiter, createWebhookLimiter } from './middleware/rateLimiters.js'
 
 // App Config
 const app = express()
@@ -103,6 +104,7 @@ app.use(WEBHOOK_PATH, createWebhookLimiter(), express.raw({
 }))
 app.use(express.json({ limit: '100kb' }))
 app.use('/api', createGeneralApiLimiter())
+app.use('/api/product', createLiveBadgeLimiter())
 
 app.get('/health', (req, res) => {
     const databaseReady = mongoose.connection.readyState === 1
@@ -117,6 +119,7 @@ app.use('/api/user',userRouter)
 app.use('/api/product',productRouter)
 app.use('/api/cart',cartRouter)
 app.use('/api/order',orderRouter)
+app.use('/api/coupon', couponRouter)
 app.use('/api/storefront', storefrontSettingsRouter)
 app.use('/api/delivery', deliveryRouter)
 app.use('/api/review', reviewRouter)

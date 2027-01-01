@@ -11,6 +11,9 @@ export const isWebhookRequest = req => {
     return path === WEBHOOK_PATH.toLowerCase()
 }
 
+// Open product pages call this every 45 seconds, so it has its own budget and never uses up a shopper's.
+export const isLiveBadgeRequest = req => /^\/api\/product\/[0-9a-f]{24}\/live\/?$/i.test((req.originalUrl || '').split('?')[0])
+
 // req.ip honours the configured trust-proxy hop count. A missing address falls into one shared
 // bucket instead of bypassing the limiter.
 export const clientKey = req => ipKeyGenerator(req.ip || 'unknown', IPV6_SUBNET)
@@ -26,7 +29,7 @@ export const createGeneralApiLimiter = ({ limit = 1500 } = {}) => rateLimit({
     ...baseOptions,
     windowMs: 15 * 60 * 1000,
     limit,
-    skip: isWebhookRequest
+    skip: req => isWebhookRequest(req) || isLiveBadgeRequest(req)
 })
 
 // Separate bucket so storefront traffic cannot throttle Razorpay deliveries and vice versa.
@@ -109,3 +112,24 @@ export const createAutofillLimiter = ({ limit = 60 } = {}) => rateLimit({
     limit,
     message: { success: false, message: 'Too many AI autofills in one hour. Fill in the form by hand, or try again later.' }
 })
+
+export const createLiveBadgeLimiter = ({ limit = 1500 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000,
+    limit,
+    skip: req => !isLiveBadgeRequest(req)
+})
+
+// Stops guessing of private coupon codes: only refused codes count, for each account or, signed out, each connection.
+export const createCouponLimiter = ({ limit = 30 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 10 * 60 * 1000,
+    limit,
+    keyGenerator: req => req.auth?.userId ? `user:${req.auth.userId}` : clientKey(req),
+    skip: req => !req.body?.couponCode,
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode < 400 && !res.locals.couponRefused,
+    message: { success: false, message: 'Too many coupon attempts. Please try again in a few minutes.' }
+})
+// One shared budget for every route that accepts a code.
+export const couponLimiter = createCouponLimiter()

@@ -1,4 +1,4 @@
-// Prices include GST. This splits the tax out of what the customer pays; shipping and the online discount are shared
+// Prices include GST. This splits the tax out of what the customer pays; shipping and the discounts on the order are shared
 // between the items by value, so they carry the same rate as the goods. Returns null unless every item has a rate.
 export const orderTax = (items, totalPaise) => {
     if (!items?.length || !Number.isSafeInteger(totalPaise) || items.some(item => !Number.isFinite(item.gstRatePercent))) return null;

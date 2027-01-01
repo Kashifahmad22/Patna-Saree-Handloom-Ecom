@@ -1,3 +1,4 @@
+import { BOUGHT_WINDOWS } from "./liveBadges.js";
 import mongoose from "mongoose";
 import { isLowStock } from "./merchandising.js";
 import { priorPricePaise } from "./priceHistory.js";
@@ -209,6 +210,12 @@ export const parseProductPayload = (raw, { deferAttributes = false } = {}) => {
     }
     if (product.fastSelling !== undefined && typeof product.fastSelling !== "boolean") {
         throw invalidInput("Fast selling must be true or false.");
+    }
+    if (product.showViewing !== undefined && typeof product.showViewing !== "boolean") {
+        throw invalidInput("The viewing badge can only be switched on or off.");
+    }
+    if (product.boughtWindow !== undefined && product.boughtWindow !== "" && !Object.hasOwn(BOUGHT_WINDOWS, product.boughtWindow)) {
+        throw invalidInput("Choose 24 hours, 7 days or 30 days for the bought badge.");
     }
     if (product.bestseller === true && product.fastSelling === true) {
         throw invalidInput("Choose either Best Seller or Fast Selling, not both.");

@@ -87,6 +87,8 @@ test("badge fields must be strict booleans and cannot both be enabled", () => {
 test("changing a badge requires admin authentication", () => {
     const protectedRoutes = productRouter.stack
         .filter(layer => layer.route && ["post", "put", "patch"].some(method => layer.route.methods[method]))
+        // The only write open to shoppers: a page reporting that it is being viewed. It changes no product.
+        .filter(layer => layer.route.path !== "/:productId/live")
         .map(layer => layer.route.stack[0].handle);
     assert.ok(protectedRoutes.length >= 3);
     for (const handle of protectedRoutes) assert.equal(handle, adminAuth);

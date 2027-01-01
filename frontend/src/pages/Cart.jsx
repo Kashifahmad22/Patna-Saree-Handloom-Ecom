@@ -4,8 +4,10 @@ import { ShopContext } from '../context/ShopContext'
 import EmptyState from '../components/EmptyState'
 import PageHeading from '../components/PageHeading'
 import CartTotal from '../components/CartTotal'
+import CouponBox from '../components/CouponBox'
 import OptimizedImage from '../components/OptimizedImage'
 import useCartLines from '../hooks/useCartLines'
+import { useCartCoupon } from '../hooks/useCartCoupon'
 import { availableQuantity, getProductImage, isVariantAvailable } from '../utils/productDisplay'
 import { formatRupees } from '../utils/currency'
 
@@ -23,6 +25,7 @@ const Cart = () => {
     }
   }
   const { lines: cartData, canCheckout } = useCartLines()
+  const coupon = useCartCoupon(canCheckout)
 
   if (productsLoading && cartData.length === 0) {
     return <main className='shopping-page'><p className='py-20 text-center'>Loading your cart…</p></main>
@@ -128,7 +131,8 @@ const Cart = () => {
 
           <aside className='cart-summary'>
             <h2>Order summary</h2>
-            <CartTotal />
+            <CouponBox {...coupon} />
+            <CartTotal coupon={coupon.applied} />
             <button type='button' disabled={!canCheckout} onClick={() => navigate('/place-order')}
               className='button button--wine mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50'>
               Continue to secure checkout

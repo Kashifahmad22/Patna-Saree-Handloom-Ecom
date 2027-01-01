@@ -8,6 +8,7 @@ import ProductPrice from '../components/ProductPrice'
 import SalePrice from '../components/SalePrice'
 import RelatedProducts from '../components/RelatedProducts'
 import ProductReviews from '../components/ProductReviews'
+import LiveBadges from '../components/LiveBadges'
 import MerchandisingBadges from '../components/MerchandisingBadges'
 import ProductTrustInfo from '../components/ProductTrustInfo'
 import QuantitySelector from '../components/QuantitySelector'
@@ -249,6 +250,7 @@ const Product = () => {
               <p className='product-price-block__note'>The crossed-out price is our lowest price in the 30 days before this reduction.</p>
             )}
           </div>
+          <LiveBadges productId={product._id} showViewing={product.showViewing} boughtWindow={product.boughtWindow} />
           {showVariantPicker && (
             <fieldset className='variant-options mt-6'>
               <legend className='text-sm font-semibold text-stone-900'>

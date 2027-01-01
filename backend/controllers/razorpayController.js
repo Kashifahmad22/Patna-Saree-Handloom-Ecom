@@ -6,6 +6,7 @@ import productVariantModel from "../models/productVariantModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import razorpayWebhookEventModel from "../models/razorpayWebhookEventModel.js";
 import { buildOrderItems } from "./orderController.js";
+import { claimCoupon } from "../utils/coupons.js";
 import { assertExpectedTotal } from "../utils/sales.js";
 import {
     COD_TOO_SMALL_MESSAGE,
@@ -362,8 +363,10 @@ export const createRazorpayOrder = async (req, res) => {
             const subtotalPaise = calculateSubtotalPaise(items);
             const settings = await storefrontSettingsModel.findOne({ key: "primary" }).session(session);
             const shippingPaise = calculateShippingPaise(subtotalPaise, settings?.shipping);
-            const discountPaise = withAdvance ? 0 : onlineDiscountPaise(settings, subtotalPaise);
-            const totalPaise = subtotalPaise + shippingPaise - discountPaise;
+            const coupon = await claimCoupon({ code: body.couponCode, items, subtotalPaise, userId: req.auth.userId, session });
+            const itemsPaise = subtotalPaise - coupon.couponDiscountPaise;
+            const discountPaise = withAdvance ? 0 : onlineDiscountPaise(settings, itemsPaise);
+            const totalPaise = itemsPaise + shippingPaise - discountPaise;
             if (!Number.isSafeInteger(totalPaise) || totalPaise < 100) {
                 throw apiError("Order total is below the supported payment amount.", 400);
             }
@@ -399,6 +402,7 @@ export const createRazorpayOrder = async (req, res) => {
                 subtotalPaise,
                 shippingPaise,
                 onlineDiscountPaise: discountPaise,
+                ...coupon,
                 totalPaise,
                 address: normalizeDeliveryAddress(body.address),
                 paymentMethod: withAdvance ? "COD" : "Razorpay",

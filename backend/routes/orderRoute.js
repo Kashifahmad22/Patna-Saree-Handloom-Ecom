@@ -30,6 +30,7 @@ import { cancelOrder, declineCancellation, requestReturn } from "../controllers/
 import { recordCodRefund } from "../controllers/codRefundController.js";
 import { reconcileNow, reconcileScheduled } from "../controllers/reconciliationController.js";
 import authUser from "../middleware/auth.js";
+import { couponLimiter } from "../middleware/rateLimiters.js";
 
 const orderRouter = express.Router();
 
@@ -52,15 +53,15 @@ orderRouter.post("/anomalies/status", adminAuth, setAnomalyStatus);
 orderRouter.post("/reconcile/scheduled", reconcileScheduled);
 orderRouter.post("/notifications", adminAuth, orderNotifications);
 orderRouter.post("/notifications/retry", adminAuth, retryNotification);
-orderRouter.post("/place", authUser, placeOrder);
-orderRouter.post("/quote", authUser, quoteOrder);
+orderRouter.post("/place", authUser, couponLimiter, placeOrder);
+orderRouter.post("/quote", authUser, couponLimiter, quoteOrder);
 orderRouter.post("/userorders", authUser, userOrders);
 orderRouter.post("/cancel", authUser, cancelOrder);
 orderRouter.post("/return", authUser, requestReturn);
 
 orderRouter.post("/stripe", paymentUnavailable);
 orderRouter.post("/razorpay/webhook", razorpayWebhook);
-orderRouter.post("/razorpay", authUser, createRazorpayOrder);
+orderRouter.post("/razorpay", authUser, couponLimiter, createRazorpayOrder);
 orderRouter.post("/razorpay/retry", authUser, retryRazorpayOrder);
 orderRouter.post("/verifyStripe", paymentUnavailable);
 orderRouter.post("/verifyRazorpay", authUser, verifyRazorpayPayment);

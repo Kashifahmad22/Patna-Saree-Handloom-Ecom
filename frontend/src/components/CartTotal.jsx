@@ -1,9 +1,10 @@
+import PropTypes from 'prop-types'
 import { useContext } from 'react'
 import { ShopContext } from '../context/ShopContext'
 import { formatRupees } from '../utils/currency'
 import { formatInr } from '../utils/orderDisplay'
 
-const CartTotal = () => {
+const CartTotal = ({ coupon = null }) => {
 
     const {
         getShippingAmount, getCartAmount, getCartAmountPaise,
@@ -12,10 +13,11 @@ const CartTotal = () => {
     const subtotal = getCartAmount()
     const subtotalPaise = getCartAmountPaise()
     const shippingFee = getShippingAmount(subtotalPaise)
-    const total = subtotal === 0 ? 0 : subtotal + shippingFee
+    const couponPaise = subtotal === 0 ? 0 : coupon?.discountPaise || 0
+    const total = subtotal === 0 ? 0 : subtotal + shippingFee - couponPaise / 100
     const freeShippingThreshold = siteSettings.shipping.freeShippingThresholdPaise
     const onlineDiscountPercent = siteSettings.checkout?.onlineDiscountPercent || 0
-    const onlineSavingPaise = Math.round(subtotalPaise * onlineDiscountPercent / 100)
+    const onlineSavingPaise = Math.round((subtotalPaise - couponPaise) * onlineDiscountPercent / 100)
     const formatPrice = formatRupees
 
   return (
@@ -25,6 +27,12 @@ const CartTotal = () => {
                 <dt>Subtotal</dt>
                 <dd>{formatPrice(subtotal)}</dd>
             </div>
+            {couponPaise > 0 && (
+                <div className='flex justify-between gap-4 text-green-800'>
+                    <dt>Coupon {coupon.code}</dt>
+                    <dd>-{formatInr(couponPaise)}</dd>
+                </div>
+            )}
             <div className='flex justify-between gap-4'>
                 <dt>{siteSettingsError ? 'Shipping estimate' : 'Shipping'}</dt>
                 <dd>{subtotal > 0 && shippingFee === 0 ? 'Free' : formatPrice(shippingFee)}</dd>
@@ -51,6 +59,10 @@ const CartTotal = () => {
       </dl>
     </div>
   )
+}
+
+CartTotal.propTypes = {
+  coupon: PropTypes.shape({ code: PropTypes.string.isRequired, discountPaise: PropTypes.number.isRequired })
 }
 
 export default CartTotal

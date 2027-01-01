@@ -50,6 +50,8 @@ const blankProduct = () => ({
   status: 'draft',
   bestseller: false,
   fastSelling: false,
+  showViewing: false,
+  boughtWindow: '',
   declarations: { ...BLANK_DECLARATIONS },
   details: {
     fabric: '',
@@ -1020,6 +1022,25 @@ const Add = ({ token }) => {
           <p className='text-sm text-gray-600'>
             <strong>Low Stock</strong> is added automatically when only a few pieces are left in the inventory above.
             It cannot be switched on by hand, and customers never see the exact number.
+          </p>
+          <label className='mt-2 flex items-center gap-3 text-sm font-medium'>
+            <input type='checkbox' checked={product.showViewing === true}
+              onChange={event => setProduct(current => ({ ...current, showViewing: event.target.checked }))} />
+            Show how many people are viewing this product now
+          </label>
+          <label className='grid gap-1 sm:max-w-xs'>
+            <span className='text-sm font-medium'>Show how many were bought</span>
+            <select value={product.boughtWindow || ''} className='px-3 py-2'
+              onChange={event => setProduct(current => ({ ...current, boughtWindow: event.target.value }))}>
+              <option value=''>Do not show</option>
+              <option value='24h'>In 24 hours</option>
+              <option value='7d'>In the last 7 days</option>
+              <option value='30d'>In the last 30 days</option>
+            </select>
+          </label>
+          <p className='text-sm text-gray-600'>
+            The website counts both numbers itself from real visitors and real orders, because showing made-up numbers is against the law.
+            A badge stays hidden until there is something to show: at least 2 people viewing, or 1 piece bought.
           </p>
         </section>
       </MoreDetails>
