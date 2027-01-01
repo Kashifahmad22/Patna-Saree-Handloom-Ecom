@@ -137,8 +137,9 @@ test('an untouched legacy placeholder is kept and not rejected; a changed one is
 
 test('the form wires fabric/colour for every product type, alt text, ordering and uploaded alt text', () => {
   const form = readFileSync(new URL('../src/pages/Add.jsx', import.meta.url), 'utf8')
-  const sareeSection = form.slice(form.indexOf("product.productType === 'saree' && ("))
-  assert.doesNotMatch(sareeSection.slice(0, sareeSection.indexOf('Blouse piece inclusion')), /\['fabric'|\['colour'/)
+  const sareeFields = form.slice(form.indexOf('const SAREE_FIELDS'), form.indexOf('const MORE_DETAIL_PATHS'))
+  assert.match(sareeFields, /\['composition'/)
+  assert.doesNotMatch(sareeFields, /\['fabric'|\['colour'/)
   assert.match(form, /Fabric and colour/)
   assert.match(form, /ATTRIBUTE_FIELDS\.map/)
   assert.match(form, /cleanAttributes\(product\.details, savedDetails\)/)

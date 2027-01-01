@@ -12,15 +12,21 @@ const storage = multer.diskStorage({
     }
 });
 
-const upload = multer({
-    storage,
-    limits: { fileSize: 8 * 1024 * 1024, files: 12 },
-    fileFilter: (req, file, callback) => {
-        if (!allowedTypes.has(file.mimetype)) {
-            return callback(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname));
-        }
-        return callback(null, true);
+const fileFilter = (req, file, callback) => {
+    if (!allowedTypes.has(file.mimetype)) {
+        return callback(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname));
     }
+    return callback(null, true);
+};
+
+const upload = multer({ storage, limits: { fileSize: 8 * 1024 * 1024, files: 12 }, fileFilter });
+
+// Autofill photos are shrunk in the admin panel first and only passed on, so they stay in memory and small:
+// 15 photos at 1 MB also keep the request within what Gemini accepts inline.
+export const autofillUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 1024 * 1024, files: 15 },
+    fileFilter
 });
 
 export default upload;

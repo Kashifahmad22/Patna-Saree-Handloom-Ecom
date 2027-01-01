@@ -66,7 +66,7 @@ test('the list page shows errors and empty states separately and keeps the page 
 test('the edit form loads a single product and never the whole catalogue', () => {
   const add = source('../src/pages/Add.jsx')
   assert.doesNotMatch(add, /product\/admin\/list/)
-  assert.match(add, /api\/product\/admin\/\$\{encodeURIComponent\(editId\)\}/)
+  assert.match(add, /api\/product\/admin\/\$\{encodeURIComponent\(sourceId\)\}/)
   assert.match(add, /loadState !== 'ready'/)
   assert.match(add, /Product not found/)
   assert.match(add, /Retry/)

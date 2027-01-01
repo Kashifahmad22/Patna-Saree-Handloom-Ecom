@@ -94,3 +94,8 @@ test("validates image role count and values", () => {
     assert.throws(() => parseImageRoles('["primary"]', 2), /one image role for each/);
     assert.throws(() => parseImageRoles('["invented"]', 1), /Unsupported image role/);
 });
+
+test("a blank link name is allowed, because it is made from the product name", () => {
+    assert.doesNotThrow(() => parseProductPayload({ ...validSaree(), slug: "" }));
+    assert.throws(() => parseProductPayload({ ...validSaree(), slug: "two  words" }), /Slug may contain/);
+});
