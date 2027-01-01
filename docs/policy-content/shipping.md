@@ -1,4 +1,4 @@
-Last updated: 13 December 2026
+Last updated: 1 January 2027
 
 At Patna Saree Handloom, we are committed to delivering your favourite sarees safely and conveniently to your doorstep. This policy explains how we process, ship, and deliver orders placed through our online store.
 
@@ -69,7 +69,13 @@ We will review the concern and assist with an appropriate resolution in accordan
 
 ## 8. Cash on Delivery (COD)
 
-If Cash on Delivery is available, part of the order total may have to be paid online in advance to confirm the order. The advance and the balance are shown at checkout, and the balance is paid in cash at the time of delivery.
+If Cash on Delivery is available, an advance of **30% of the order total**, including shipping, must be paid online to confirm the order. The remaining 70% is paid in cash at the time of delivery.
+
+- The exact advance and the balance are shown at checkout before you pay.
+- The order is confirmed only after the advance is received. If it is not paid within the time shown at checkout, the order is not confirmed and the items are released.
+- The advance is part of the order total. It is not an extra charge.
+
+Please see our Return, Exchange & Refund Policy for when the advance is refunded.
 
 COD availability may depend on the delivery location and courier partner. Applicable COD charges, if any, will be displayed during checkout.
 

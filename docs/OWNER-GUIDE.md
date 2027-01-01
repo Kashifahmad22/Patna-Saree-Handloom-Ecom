@@ -20,7 +20,7 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 - At checkout a cash customer pays the advance online, and the courier collects the rest. The order is confirmed only after the advance is paid.
 - *Awaiting advance* means it is not paid yet. Do not pack it; it closes by itself if the customer does not pay within about 15 minutes.
 - *COD, advance paid* means go ahead. The packing slip shows only the cash still to collect.
-- Say in your terms and returns policies when the advance is given back.
+- The policy drafts in `docs/policy-content` say 30%, and say when the advance is given back. If you change the percentage, change it in the shipping, returns and terms policies too.
 
 ## When something goes wrong
 
@@ -32,7 +32,7 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 | Refund for an **online** payment | Use *Refund* on the order. Razorpay sends the money. |
 | Refund for a **cash** order | Send the money yourself by UPI or bank, then record it on the order with the reference number. |
 | Parcel refused or not delivered | Set *Delivery Failed*, then try again or set *Returned*. |
-| Cash customer with an advance refuses the parcel | Set *Delivery Failed*, then *Returned* when it is back. Keep the advance, or use *Refund of the advance* on the order, as your policy says. |
+| Cash customer with an advance refuses the parcel | Set *Delivery Failed*, then *Returned* when it is back. Then use *Refund of the advance* on the order for the advance less the actual courier charges, as your policy says, and tell the customer the amount. |
 | Full refund after a cash order with an advance | Two parts: *Refund of the advance* goes back online; send the cash part yourself and record it. |
 | "Payment needs your review" | Do not ship. Open the review details on the order, then refund or resolve. |
 

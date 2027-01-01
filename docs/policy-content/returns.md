@@ -1,4 +1,4 @@
-Last updated: 13 December 2026
+Last updated: 1 January 2027
 
 At Patna Saree Handloom, customer satisfaction is our priority. We take great care in selecting, packaging, and delivering our sarees. However, if you experience any issue with your order, we are here to help.
 
@@ -64,7 +64,7 @@ The actual time taken for the amount to reflect in your account may depend on yo
 
 Refunds for prepaid orders will generally be issued to the original payment method.
 
-For Cash on Delivery orders, our support team will coordinate the appropriate refund method and necessary details with the customer.
+For Cash on Delivery orders, the advance paid online will generally be refunded to the original payment method. For the balance paid in cash, our support team will coordinate the appropriate refund method and necessary details with the customer.
 
 ## 5. Order Cancellation
 
@@ -73,7 +73,18 @@ Customers may request cancellation before their order has been dispatched.
 - Cancellation requests should be submitted as early as possible.
 - Once an order has been dispatched, cancellation may not be possible.
 - If a prepaid order is successfully cancelled, the eligible refund will be initiated to the original payment method.
+- If a Cash on Delivery order is cancelled before dispatch, the advance will be refunded in full to the original payment method.
 - Orders already delivered cannot be treated as cancelled and must follow the applicable return policy.
+
+### Advance on Cash on Delivery orders
+
+Cash on Delivery orders are confirmed with an advance of 30% of the order total, paid online.
+
+- **We cancel the order, or cannot deliver it for a reason that is not yours:** the advance is refunded in full.
+- **You receive a damaged, defective or incorrect product and a refund is approved:** the advance and the cash you paid are both refunded.
+- **You refuse the parcel without a problem with the product, or cannot be reached for delivery:** we deduct the actual courier charges for sending and returning the parcel, and refund the rest of the advance. We will share the amount deducted with you.
+
+Refunds of the advance are generally initiated within 5–7 business days of the cancellation, or of the parcel returning to us.
 
 Nothing in this section limits statutory cancellation or refund rights under applicable law.
 
