@@ -20,7 +20,7 @@ const viewerId = () => {
   }
 }
 
-// Real numbers from the server. "1 viewing now" would only be the shopper, so it starts at two.
+// Real numbers from the server. The viewing number includes this shopper.
 const LiveBadges = ({ productId, showViewing = false, boughtWindow = '' }) => {
   const { backendUrl } = useContext(ShopContext)
   const [live, setLive] = useState(null)
@@ -46,7 +46,7 @@ const LiveBadges = ({ productId, showViewing = false, boughtWindow = '' }) => {
   }, [backendUrl, productId, showViewing, boughtWindow])
 
   const bought = live?.bought?.count > 0 && WINDOWS[live.bought.window] ? live.bought : null
-  const viewing = live?.viewing > 1 ? live.viewing : 0
+  const viewing = live?.viewing > 0 ? live.viewing : 0
   if (!bought && !viewing) return null
   return (
     <ul className='live-badges'>

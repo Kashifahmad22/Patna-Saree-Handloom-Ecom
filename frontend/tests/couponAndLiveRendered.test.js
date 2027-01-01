@@ -131,10 +131,10 @@ test('the product page shows the real numbers, and one shopper keeps one id', as
   assert.ok(sent().length >= 2)
 })
 
-test('nothing is shown when there is nothing true to show, and nothing is asked when the badges are off', async () => {
+test('only true numbers are shown, and nothing is asked when the badges are off', async () => {
   serve(item({ showViewing: true, boughtWindow: '24h' }))
   routes['/api/product/p1/live'] = () => ({ success: true, viewing: 1, bought: { count: 0, window: '24h' } })
-  assert.equal((await openProduct()).querySelector('.live-badges'), null)
+  assert.equal(text((await openProduct()).querySelector('.live-badges')), '1 viewing now', 'no sale is claimed before there is one')
   await act(async () => mounted.unmount()); mounted = null; calls = []
   serve(item())
   assert.equal((await openProduct()).querySelector('.live-badges'), null)

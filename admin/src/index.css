@@ -399,3 +399,14 @@ form > section.grid{
 .coupon-list__result { margin-top: 4px; color: var(--a-ink); font-size: 13.5px; font-weight: 600; }
 .admin-badge.coupon-list__status--on { background: var(--a-brand-soft); color: var(--a-brand); }
 .admin-badge.coupon-list__status--off, .admin-badge.coupon-list__status--expired, .admin-badge.coupon-list__status--used { background: #f0ecee; color: #5d5359; }
+
+/* Product poster page, and the live numbers example in the product form */
+.poster-editor { display: grid; gap: 16px; max-width: 640px; }
+.poster-editor > img { width: 100%; height: auto; border-radius: 14px; }
+.poster-editor__empty { display: grid; justify-items: center; gap: 8px; border: 1px dashed var(--a-line); border-radius: 14px; }
+.poster-editor__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.poster-editor__actions label { position: relative; cursor: pointer; }
+.poster-editor__actions label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.live-preview { display: inline-flex; flex-wrap: wrap; margin: 8px 0 0; border-radius: 14px; background: #fdeef3; font-size: 14px; }
+.live-preview span { padding: 6px 14px; }
+.live-preview span + span { box-shadow: -1px 0 0 #f3c2d3; }

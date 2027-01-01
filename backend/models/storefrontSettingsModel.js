@@ -79,6 +79,15 @@ const settingsSchema = new mongoose.Schema({
         }, { _id: false })],
         default: []
     },
+    // One image on every product page. Empty means nothing is shown there.
+    productPoster: {
+        type: new mongoose.Schema({
+            imageUrl: { type: String, required: true, maxlength: 500 },
+            width: { type: Number, required: true },
+            height: { type: Number, required: true }
+        }, { _id: false }),
+        default: null
+    },
     upcomingCategories: {
         type: [{ type: String, trim: true, maxlength: 60 }],
         default: ["Lungis", "Kurtis", "Other women's ethnic wear"]

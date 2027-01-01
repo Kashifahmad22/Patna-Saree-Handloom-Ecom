@@ -42,11 +42,11 @@ Open **Coupons**. Type a code (or press *Make a code*), choose a percentage or a
 
 ## Live badges on a product
 
-In the product form, open **More details → Product highlights**. For each product you can show how many people are viewing it now, and how many pieces were bought in 24 hours, 7 days or 30 days.
+In the product form, use the section **Bought and viewing numbers**. Both are on for a new product. For each product you can show how many people are viewing it now, and how many pieces were bought in 24 hours, 7 days or 30 days.
 
-The website counts both itself. You cannot type in a number, because made-up popularity is an unfair trade practice. A badge stays hidden until at least 2 people are viewing, or 1 piece was bought. Cancelled, returned, unpaid and test orders are not counted. For a new product, start with *30 days*. Both numbers appear together in one block under the product name.
+The website counts both itself. You cannot type in a number, because made-up popularity is an unfair trade practice. The viewing number includes the customer who is looking. The bought number appears after the first order. Cancelled, returned, unpaid and test orders are not counted. For a new product, start with *30 days*. Both numbers appear together in one block under the product name.
 
-**What fills the product page:** the boxes under the buttons are made from what you enter. Product details come from the product form, delivery days and the return window from your shipping and returns policies, and the seller and help details from Store settings. Anything you leave blank is left out. The banner shows the running sale, or the shop's own banner when there is no sale. Photos you mark for one colour appear on that colour's button.
+**What fills the product page:** the boxes under the buttons are made from what you enter. Product details come from the product form, delivery days and the return window from your shipping and returns policies, and the seller and help details from Store settings. Anything you leave blank is left out. The image between them is yours: **Product poster** in the admin menu. Upload one for a season or sale (best 1200 × 400 pixels, with any words inside the image) and remove it afterwards. With no poster, nothing is shown there. Photos you mark for one colour appear on that colour's button.
 
 ## Online discount and cash advance
 

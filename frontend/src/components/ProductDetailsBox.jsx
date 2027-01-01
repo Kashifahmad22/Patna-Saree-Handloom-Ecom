@@ -84,7 +84,7 @@ const ProductDetailsBox = ({ product, sku = '', support }) => {
   ].filter(note => note && note[1])
 
   return (
-    <InfoBox icon='saree' title='Product details' summary={summary} open>
+    <InfoBox icon='saree' title='Product details' summary={summary}>
       <Tiles title={kind} items={[...rows(details, LABELS), ...extra]} />
       {details.blousePieceIncluded === true && <Tiles title='Blouse' items={rows(details, BLOUSE_LABELS)} />}
       <section>

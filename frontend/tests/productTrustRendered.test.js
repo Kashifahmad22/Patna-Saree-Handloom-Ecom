@@ -110,7 +110,7 @@ const makeConfigured = () => settings({
   checkout: { codAvailable: true, codAdvancePercent: 30, prepaidAvailable: true, serviceabilityCheckAvailable: false }
 })
 
-test('five boxes hold the product facts, one shared group, with the product details open', async () => {
+test('five boxes hold the product facts, one shared group, all closed', async () => {
   const { container } = await render({
     siteSettings: configured,
     product: makeProduct({ details: {
@@ -120,7 +120,7 @@ test('five boxes hold the product facts, one shared group, with the product deta
   })
   assert.deepEqual(titles(container), ['Product details', 'Returns and exchanges', 'Shipping', 'Seller information', 'Need help?'])
   const boxes = [...container.querySelectorAll('details.info-box')]
-  assert.deepEqual(boxes.map(item => item.open), [true, false, false, false, false])
+  assert.deepEqual(boxes.map(item => item.open), [false, false, false, false, false])
   assert.equal(new Set(boxes.map(item => item.getAttribute('name'))).size, 1, 'opening one closes the others')
   const details = text(box(container, 'Product details'))
   for (const expected of [/Organza · Digital print · 5\.5 m/, /FabricOrganza/, /ColourIndigo/, /TasselsHand-tied/, /Blouse.*FabricSilk/, /Dry clean only/, /Saree with blouse piece/, /SKU: SKU-1/, /About this saree.*A saree\./]) assert.match(details, expected)
@@ -170,13 +170,18 @@ test('an available product shows no stock light', async () => {
   assert.doesNotMatch(text(container), /In stock/i)
 })
 
-test('the page banner shows the live sale, and the shop itself when there is none', async () => {
-  let { container } = await render({ siteSettings: configured })
-  assert.match(text(container.querySelector('.product-banner')), /since 2008/i)
+test('the poster is only the uploaded image, and takes no space without one', async () => {
+  const sale = { name: 'Diwali Sale', discount: '20%', startsAt: new Date(Date.now() - 1000).toISOString(), endsAt: new Date(Date.now() + 9e6).toISOString() }
+  let { container } = await render({ siteSettings: { ...configured, sale } })
+  assert.equal(container.querySelector('.product-poster'), null)
   await act(async () => { mounted.reactRoot.unmount() }); mounted.container.remove();
-  const sale = { name: 'Diwali Sale', discount: '20%', startsAt: new Date(Date.now() - 1000).toISOString(), endsAt: new Date(Date.now() + 9e6).toISOString() };
-  ({ container } = await render({ siteSettings: { ...configured, sale } }))
-  assert.match(text(container.querySelector('.product-banner')), /Diwali Sale.*Extra 20% off/i)
+  ({ container } = await render({ siteSettings: { ...configured, productPoster: { imageUrl: 'https://img.test/winter.jpg', width: 1200, height: 400 } } }))
+  const poster = container.querySelector('.product-poster')
+  assert.equal(text(poster), '')
+  const image = poster.querySelector('img')
+  assert.equal(image.getAttribute('src'), 'https://img.test/winter.jpg')
+  assert.deepEqual([image.getAttribute('width'), image.getAttribute('height')], ['1200', '400'], 'the page does not jump while it loads')
+  assert.ok(image.getAttribute('alt'))
 })
 
 test('a long description can be opened in full', async () => {
