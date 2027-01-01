@@ -121,6 +121,8 @@ test("keeps checkout payment capability server-derived and public output allow-l
     });
     assert.deepEqual(publicSettings.checkout, {
         codAvailable: true,
+        codAdvancePercent: 0,
+        onlineDiscountPercent: 0,
         prepaidAvailable: false,
         serviceabilityCheckAvailable: false
     });

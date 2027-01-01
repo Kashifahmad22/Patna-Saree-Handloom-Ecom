@@ -1,4 +1,14 @@
 import { randomUUID } from "node:crypto";
+import {
+    balancePaise,
+    cashCollectedPaise,
+    hasCodAdvance,
+    isOnlinePaymentHeld,
+    isOnlinePaymentSettled,
+    onlineAmountPaise,
+    receivedPaise,
+    usesRazorpay
+} from "./codAdvance.js";
 import { recordPaymentStatus } from "./orderFulfillment.js";
 import { recordPaymentNote } from "./paymentStateMachine.js";
 
@@ -33,10 +43,10 @@ export const capturedEntryOf = (order, paymentId) =>
 const isRegisteredSecondary = (order, paymentId) =>
     (order.duplicatePaymentIds || []).includes(paymentId) || Boolean(capturedEntryOf(order, paymentId));
 
-// The primary payment is only ever accepted when it equals totalPaise exactly. A secondary payment has its own
+// The primary payment is only ever accepted when it equals the amount due online exactly. A secondary payment has its own
 // verified amount; a legacy duplicate with no recorded amount falls back to the order total.
 export const capturedAmountOf = (order, paymentId = order.razorpayPaymentId, verifiedAmount) => {
-    if (paymentId === order.razorpayPaymentId) return order.totalPaise || 0;
+    if (paymentId === order.razorpayPaymentId) return onlineAmountPaise(order) || 0;
     return capturedEntryOf(order, paymentId)?.amountPaise ?? verifiedAmount ?? (order.totalPaise || 0);
 };
 
@@ -45,7 +55,8 @@ export const refundTotals = (order, paymentId = order.razorpayPaymentId, verifie
     let inFlight = 0;
     let failed = 0;
     for (const record of order.refunds || []) {
-        if (paymentOf(order, record) !== paymentId) continue;
+        // Money the store sent itself is not part of any Razorpay balance.
+        if (record.method || paymentOf(order, record) !== paymentId) continue;
         const amount = record.amountPaise || 0;
         const status = refundStatusOf(record);
         if (status === "processed") processed += amount;
@@ -53,7 +64,8 @@ export const refundTotals = (order, paymentId = order.razorpayPaymentId, verifie
         else inFlight += amount;
     }
     // `refundedPaise` predates per-record status, so it can only raise the processed figure.
-    if (paymentId === order.razorpayPaymentId) processed = Math.max(processed, order.refundedPaise || 0);
+    // With an advance it also counts cash refunds, and every such order has full records.
+    if (paymentId === order.razorpayPaymentId && !hasCodAdvance(order)) processed = Math.max(processed, order.refundedPaise || 0);
     const capturedPaise = capturedAmountOf(order, paymentId, verifiedAmount);
     return {
         capturedPaise,
@@ -64,14 +76,26 @@ export const refundTotals = (order, paymentId = order.razorpayPaymentId, verifie
     };
 };
 
+// Cash the store collected on delivery and has sent back by hand.
+export const cashRefundTotals = order => {
+    const collected = ["paid", "refunded"].includes(order.paymentStatus) ? cashCollectedPaise(order) || 0 : 0;
+    const processed = hasCodAdvance(order)
+        ? (order.refunds || []).filter(record => record.method).reduce((sum, record) => sum + record.amountPaise, 0)
+        : order.refundedPaise || 0;
+    return { capturedPaise: collected, processedPaise: processed, remainingPaise: Math.max(0, collected - processed) };
+};
+
+// The courier is still to hand over the balance, so the advance is part of a live sale.
+const CASH_IN_COLLECTION = ["Shipped", "Out for delivery", "Delivered"];
+
 const refundError = (status, code, message) => ({ status, code, message });
 
 // `verifiedPayment` is the payment as fetched from Razorpay by the caller. A payment other than the order's
 // primary one can only be refunded with it, and only while the order is under payment review (or the payment
 // was already registered as a duplicate/secondary capture). Razorpay itself must bind it to this order.
 export const validateRefundRequest = (order, { amountPaise, reason, paymentId, verifiedPayment }) => {
-    if (!order || order.paymentMethod !== "Razorpay") {
-        return refundError(409, "REFUND_NOT_SUPPORTED", "Only prepaid Razorpay orders can be refunded here.");
+    if (!order || !usesRazorpay(order)) {
+        return refundError(409, "REFUND_NOT_SUPPORTED", "Only payments made online through Razorpay can be refunded here.");
     }
     if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
         return refundError(400, "INVALID_AMOUNT", "Refund amount must be a positive whole number of paise.");
@@ -87,8 +111,12 @@ export const validateRefundRequest = (order, { amountPaise, reason, paymentId, v
         if (order.paymentStatus === "refunded") {
             return refundError(409, "REFUND_ALREADY_COMPLETE", "This order has already been fully refunded.");
         }
-        if (order.paymentStatus !== "paid") {
+        if (!isOnlinePaymentHeld(order)) {
             return refundError(409, "NO_CAPTURED_PAYMENT", "A refund needs a captured payment; this order has none.");
+        }
+        if (order.paymentStatus === "cod_pending" && CASH_IN_COLLECTION.includes(order.status)) {
+            return refundError(409, "CASH_NOT_SETTLED",
+                "The balance is still being collected. Mark the cash as collected, or the parcel as returned, before refunding the advance.");
         }
     } else {
         const registered = capturedEntryOf(order, target);
@@ -148,10 +176,10 @@ export const applyRefund = (order, refund, { now = new Date() } = {}) => {
     if (!GATEWAY_STATUSES.includes(target)) return { ignored: "unsupported_status" };
     if (!Number.isSafeInteger(refund.amount) || refund.amount <= 0) return { error: "Refund amount is invalid." };
     if (refund.currency && refund.currency !== "INR") return { error: "Refund currency does not match the order." };
-    if (order.paymentMethod !== "Razorpay") return { error: "Order has no captured payment to refund." };
+    if (!usesRazorpay(order)) return { error: "Order has no captured payment to refund." };
     const paymentId = refund.payment_id;
     if (typeof paymentId !== "string" || !paymentId) return { error: "Refund payment is missing." };
-    const hasCapture = ["paid", "refunded"].includes(order.paymentStatus);
+    const hasCapture = isOnlinePaymentSettled(order);
     const registered = isRegisteredSecondary(order, paymentId);
     // A paid order whose payment id was never stored (order.paid webhook) adopts the id from the signed payload.
     if (!order.razorpayPaymentId && hasCapture && !registered) order.razorpayPaymentId = paymentId;
@@ -173,7 +201,8 @@ export const applyRefund = (order, refund, { now = new Date() } = {}) => {
         const from = refundStatusOf(record);
         if (from === target) return { duplicate: true };
         if (!ALLOWED_MOVES[from].includes(target)) return { ignored: "stale_event" };
-        if (target === "processed" && isPrimary && (order.refundedPaise || 0) + refund.amount > order.totalPaise) {
+        if (target === "processed" && isPrimary &&
+            refundTotals(order, paymentId).processedPaise + refund.amount > onlineAmountPaise(order)) {
             return { error: "Refund exceeds the order total." };
         }
         record.refundId = record.refundId || refund.id;
@@ -208,7 +237,7 @@ export const applyRefund = (order, refund, { now = new Date() } = {}) => {
     // The order is only "refunded" once every verified secondary capture is refunded too.
     const secondaryOutstanding = (order.capturedPayments || []).some(entry =>
         entry.paymentId !== order.razorpayPaymentId && refundTotals(order, entry.paymentId).processedPaise < entry.amountPaise);
-    const fullyRefunded = (order.refundedPaise || 0) === order.totalPaise && !secondaryOutstanding;
+    const fullyRefunded = (order.refundedPaise || 0) === receivedPaise(order) && !secondaryOutstanding;
     const completesOrder = target === "processed" && fullyRefunded;
     if (completesOrder) recordPaymentStatus(order, "refunded", "system");
     return { applied: true, status: target, becameProcessed: target === "processed", fullyRefunded: completesOrder };
@@ -276,6 +305,8 @@ export const paymentBalances = order => {
 export const adminRefundView = order => ({
     refunds: (order.refunds || []).map(record => publicRefund(order, record)),
     refundSummary: refundTotals(order),
+    cashRefundSummary: order.paymentMethod === "COD" ? cashRefundTotals(order) : null,
+    balancePaise: balancePaise(order),
     paymentBalances: paymentBalances(order)
 });
 
@@ -284,7 +315,7 @@ export const customerRefundStatus = order => {
     if (order.paymentStatus === "refunded") return "refunded";
     const totals = refundTotals(order);
     if (totals.inFlightPaise > 0) return "pending";
-    if (totals.processedPaise > 0) return "partial";
+    if (totals.processedPaise > 0 || order.refundedPaise > 0) return "partial";
     if (totals.failedPaise > 0 && (order.refunds || []).every(record => refundStatusOf(record) === "failed")) return "failed";
     return "none";
 };

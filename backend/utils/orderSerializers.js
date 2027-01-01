@@ -1,3 +1,4 @@
+import { balancePaise, hasCodAdvance } from "./codAdvance.js";
 import { allowedNextStatuses } from "./orderFulfillment.js";
 import { adminRefundView, customerRefundStatus } from "./refunds.js";
 import { customerCancelMode, returnDeadline } from "./orderRequests.js";
@@ -64,10 +65,14 @@ export const serializeCustomerOrder = order => {
         amount: data.amount,
         subtotalPaise: data.subtotalPaise,
         shippingPaise: data.shippingPaise,
+        onlineDiscountPaise: data.onlineDiscountPaise || 0,
         totalPaise: data.totalPaise,
         address: data.address,
         status: data.status,
         paymentMethod: data.paymentMethod,
+        codAdvancePaise: data.codAdvancePaise || 0,
+        advancePaid: hasCodAdvance(data) && Boolean(data.advancePaidAt),
+        balancePaise: balancePaise(data),
         payment: data.payment,
         paymentStatus: data.paymentStatus,
         paidAt: data.paidAt,

@@ -6,6 +6,17 @@ import productVariantModel from "../models/productVariantModel.js";
 import storefrontSettingsModel from "../models/storefrontSettingsModel.js";
 import razorpayWebhookEventModel from "../models/razorpayWebhookEventModel.js";
 import { buildOrderItems } from "./orderController.js";
+import {
+    COD_TOO_SMALL_MESSAGE,
+    RAZORPAY_ORDER_FILTER,
+    balancePaise,
+    capturedStatus,
+    codAdvanceTerms,
+    onlineDiscountPaise,
+    hasCodAdvance,
+    isOnlinePaymentSettled,
+    onlineAmountPaise
+} from "../utils/codAdvance.js";
 import { dispatchNotifications, stageNotification } from "../utils/notifications/index.js";
 import { historyEntry, recordPaymentStatus } from "../utils/orderFulfillment.js";
 import { applyRefund } from "../utils/refunds.js";
@@ -53,8 +64,10 @@ const makePaymentResponse = (order, keyId) => ({
     keyId,
     orderId: order._id.toString(),
     razorpayOrderId: order.razorpayOrderId,
-    amount: order.totalPaise,
+    amount: onlineAmountPaise(order),
     currency: "INR",
+    paymentMethod: order.paymentMethod,
+    balancePaise: hasCodAdvance(order) ? balancePaise(order) : 0,
     prefill: getPaymentAddress(order.address),
     reservationExpiresAt: order.reservationExpiresAt
 });
@@ -76,18 +89,18 @@ const releaseReservation = async (order, session) => {
 const paymentMatchesOrder = (payment, order) =>
     payment &&
     payment.order_id === order.razorpayOrderId &&
-    payment.amount === order.totalPaise &&
+    payment.amount === onlineAmountPaise(order) &&
     payment.currency === "INR";
 
 const settleCapturedPayment = async (order, payment, session) => {
     if (!validateCapturedPayment(payment, {
         orderId: order.razorpayOrderId,
-        amountPaise: order.totalPaise
+        amountPaise: onlineAmountPaise(order)
     })) {
         throw apiError("Captured payment does not match the order amount and currency.", 400);
     }
 
-    if (order.paymentStatus === "paid" || order.paymentStatus === "refunded") {
+    if (isOnlinePaymentSettled(order)) {
         if (payment.id && !order.razorpayPaymentId) {
             order.razorpayPaymentId = payment.id;
             await order.save({ session });
@@ -148,10 +161,15 @@ const settleCapturedPayment = async (order, payment, session) => {
         }
     }
 
-    order.payment = true;
-    transitionPayment(order, "paid", note ? { note } : {});
+    transitionPayment(order, capturedStatus(order), note ? { note } : {});
     order.razorpayPaymentId = payment.id || order.razorpayPaymentId;
-    order.paidAt = new Date();
+    if (hasCodAdvance(order)) {
+        // The order is confirmed, but only paid once the courier's cash is recorded.
+        order.advancePaidAt = new Date();
+    } else {
+        order.payment = true;
+        order.paidAt = new Date();
+    }
     if (reviewReason) {
         flagReview(order, reviewReason, {
             note: `Payment captured but the order is on review hold: ${REVIEW_REASON_LABELS[reviewReason]}.`
@@ -269,7 +287,7 @@ const processWebhookEvent = async (eventId, event, payload) => {
                     throw apiError("Webhook payment payload is invalid.", 400);
                 }
                 const order = await orderModel.findOne({ razorpayOrderId: payment.order_id }).session(session);
-                if (!order || order.paymentStatus === "paid") return;
+                if (!order || isOnlinePaymentSettled(order)) return;
                 if (!validateWebhookPayment(payment, order, event)) {
                     throw apiError("Webhook payment does not match the order amount and currency.", 400);
                 }
@@ -294,6 +312,15 @@ const respondWithPaymentOrder = (res, order, status = 200, options = {}) => {
     return res.status(status).json(makePaymentResponse(order, config.keyId));
 };
 
+// A repeated request returns its order, but never one that would charge a different amount than was chosen.
+const replayPaymentOrder = (res, order, withAdvance) => hasCodAdvance(order) === withAdvance
+    ? respondWithPaymentOrder(res, order)
+    : res.status(409).json({
+        success: false,
+        code: "PAYMENT_CHOICE_CHANGED",
+        message: "The payment method was changed. Please start a new checkout."
+    });
+
 export const createRazorpayOrder = async (req, res) => {
     const body = req.body || {};
     const config = getRazorpayConfig();
@@ -306,6 +333,7 @@ export const createRazorpayOrder = async (req, res) => {
     if (!isValidIdempotencyKey(body.idempotencyKey)) {
         return res.status(400).json({ success: false, message: "A valid checkout request key is required." });
     }
+    const withAdvance = body.paymentMethod === "COD";
     const addressError = validateDeliveryAddress(body.address);
     if (addressError) return res.status(400).json({ success: false, message: addressError });
 
@@ -314,7 +342,7 @@ export const createRazorpayOrder = async (req, res) => {
         order = await orderModel.findOne({
             userId: req.auth.userId,
             idempotencyKey: body.idempotencyKey,
-            paymentMethod: "Razorpay"
+            ...RAZORPAY_ORDER_FILTER
         });
     } catch (error) {
         console.error("Existing Razorpay order lookup failed:", { name: error.name || "Error" });
@@ -323,7 +351,7 @@ export const createRazorpayOrder = async (req, res) => {
             message: "Unable to check the existing payment order. Please try again."
         });
     }
-    if (order) return respondWithPaymentOrder(res, order);
+    if (order) return replayPaymentOrder(res, order, withAdvance);
 
     let session;
     try {
@@ -333,9 +361,15 @@ export const createRazorpayOrder = async (req, res) => {
             const subtotalPaise = calculateSubtotalPaise(items);
             const settings = await storefrontSettingsModel.findOne({ key: "primary" }).session(session);
             const shippingPaise = calculateShippingPaise(subtotalPaise, settings?.shipping);
-            const totalPaise = subtotalPaise + shippingPaise;
+            const discountPaise = withAdvance ? 0 : onlineDiscountPaise(settings, subtotalPaise);
+            const totalPaise = subtotalPaise + shippingPaise - discountPaise;
             if (!Number.isSafeInteger(totalPaise) || totalPaise < 100) {
                 throw apiError("Order total is below the supported payment amount.", 400);
+            }
+            const advance = withAdvance ? codAdvanceTerms(settings, totalPaise) : null;
+            if (advance && !advance.codAvailable) throw apiError(COD_TOO_SMALL_MESSAGE, 409);
+            if (advance && !advance.codAdvancePaise) {
+                throw apiError("Cash on delivery no longer needs an advance. Refresh the page to continue.", 409, "COD_ADVANCE_NOT_REQUIRED");
             }
 
             for (const item of items) {
@@ -362,9 +396,11 @@ export const createRazorpayOrder = async (req, res) => {
                 items,
                 subtotalPaise,
                 shippingPaise,
+                onlineDiscountPaise: discountPaise,
                 totalPaise,
                 address: normalizeDeliveryAddress(body.address),
-                paymentMethod: "Razorpay",
+                paymentMethod: withAdvance ? "COD" : "Razorpay",
+                codAdvancePaise: advance?.codAdvancePaise || 0,
                 payment: false,
                 paymentStatus: "pending",
                 statusHistory: [
@@ -384,7 +420,7 @@ export const createRazorpayOrder = async (req, res) => {
             order = await orderModel.findOne({
                 userId: req.auth.userId,
                 idempotencyKey: body.idempotencyKey,
-                paymentMethod: "Razorpay"
+                ...RAZORPAY_ORDER_FILTER
             });
         } catch (lookupError) {
             console.error("Duplicate Razorpay order lookup failed:", { name: lookupError.name || "Error" });
@@ -393,8 +429,8 @@ export const createRazorpayOrder = async (req, res) => {
                 message: "Payment order status could not be confirmed. Check your orders before retrying."
             });
         }
-        if (order) return respondWithPaymentOrder(res, order);
-        if (error.status) return res.status(error.status).json({ success: false, message: error.message });
+        if (order) return replayPaymentOrder(res, order, withAdvance);
+        if (error.status) return res.status(error.status).json(errorBody(error));
         console.error("Razorpay order reservation failed:", { name: error.name || "Error" });
         return res.status(503).json({ success: false, message: "Unable to reserve inventory for payment." });
     } finally {
@@ -404,12 +440,12 @@ export const createRazorpayOrder = async (req, res) => {
     try {
         const client = razorpayGateway.client();
         const gatewayOrder = await client.orders.create({
-            amount: order.totalPaise,
+            amount: onlineAmountPaise(order),
             currency: "INR",
             receipt: order._id.toString(),
             notes: { internal_order_id: order._id.toString() }
         });
-        if (gatewayOrder.amount !== order.totalPaise || gatewayOrder.currency !== "INR" ||
+        if (gatewayOrder.amount !== onlineAmountPaise(order) || gatewayOrder.currency !== "INR" ||
             typeof gatewayOrder.id !== "string") {
             throw new Error("Razorpay returned an unexpected order response.");
         }
@@ -423,7 +459,7 @@ export const createRazorpayOrder = async (req, res) => {
         try {
             await cleanupSession.withTransaction(async () => {
                 const failedOrder = await orderModel.findById(order._id).session(cleanupSession);
-                if (!failedOrder || failedOrder.paymentStatus === "paid") return;
+                if (!failedOrder || isOnlinePaymentSettled(failedOrder)) return;
                 await releaseReservation(failedOrder, cleanupSession);
                 recordPaymentStatus(failedOrder, "failed");
                 failedOrder.razorpaySetupStatus = "failed";
@@ -457,7 +493,7 @@ export const retryRazorpayOrder = async (req, res) => {
                 order = await orderModel.findOne({
                     _id: orderId,
                     userId: req.auth.userId,
-                    paymentMethod: "Razorpay"
+                    ...RAZORPAY_ORDER_FILTER
                 }).session(session);
                 if (!order) throw apiError("Payment order not found.", 404, "ORDER_NOT_FOUND");
                 const block = getPaymentBlock(order, { allowReacquire: true });
@@ -539,7 +575,7 @@ export const verifyRazorpayPayment = async (req, res) => {
         const order = await orderModel.findOne({
             _id: orderId,
             userId: req.auth.userId,
-            paymentMethod: "Razorpay"
+            ...RAZORPAY_ORDER_FILTER
         });
         if (!order) return res.status(404).json({ success: false, message: "Payment order not found." });
         if (callbackOrderId !== order.razorpayOrderId ||
@@ -557,7 +593,7 @@ export const verifyRazorpayPayment = async (req, res) => {
                 success: true,
                 message: updated.fulfillmentHold
                     ? "Payment received and held for order review."
-                    : "Payment confirmed.",
+                    : hasCodAdvance(updated) ? "Advance received. Your order is confirmed." : "Payment confirmed.",
                 paymentStatus: updated.paymentStatus,
                 fulfillmentHold: updated.fulfillmentHold
             });
@@ -631,7 +667,7 @@ export const razorpayWebhook = async (req, res) => {
 
 export const releaseExpiredRazorpayReservations = async () => {
     const expiredOrders = await orderModel.find({
-        paymentMethod: "Razorpay",
+        ...RAZORPAY_ORDER_FILTER,
         reservationHeld: true,
         reservationExpiresAt: { $lte: new Date() },
         paymentStatus: { $in: ["pending", "authorized", "failed"] }

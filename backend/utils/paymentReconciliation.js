@@ -1,6 +1,7 @@
 import { processCapturedPayment } from "../controllers/razorpayController.js";
 import orderModel from "../models/orderModel.js";
 import { reconciliationLockModel, reconciliationRunModel } from "../models/reconciliationRunModel.js";
+import { RAZORPAY_ORDER_FILTER, capturedStatus, isOnlinePaymentHeld, isOnlinePaymentSettled, onlineAmountPaise } from "./codAdvance.js";
 import { recordAnomalies } from "./paymentAnomalies.js";
 import { REVIEW_REASONS, REVIEW_REASON_LABELS, flagReview } from "./paymentStateMachine.js";
 import { classifyGatewayError, razorpayGateway, safeGatewayMessage, withTimeout } from "./razorpayGateway.js";
@@ -23,7 +24,7 @@ const clampInt = (value, fallback, max) => {
 const matchesOrder = (payment, order) =>
     payment && typeof payment.id === "string" && payment.id.length > 0 &&
     payment.order_id === order.razorpayOrderId &&
-    Number.isSafeInteger(payment.amount) && payment.amount === order.totalPaise &&
+    Number.isSafeInteger(payment.amount) && payment.amount === onlineAmountPaise(order) &&
     payment.currency === "INR";
 
 const acquireLease = async (owner, now) => {
@@ -45,22 +46,23 @@ const releaseLease = owner =>
     reconciliationLockModel.updateOne({ _id: LOCK_ID, owner }, { $set: { leaseExpiresAt: new Date(0) } }).catch(() => {});
 
 const buildCandidateFilter = ({ orderId, since, now }) => {
-    if (orderId) return { _id: orderId, paymentMethod: "Razorpay", razorpayOrderId: { $type: "string" } };
+    if (orderId) return { _id: orderId, ...RAZORPAY_ORDER_FILTER, razorpayOrderId: { $type: "string" } };
     return {
-        paymentMethod: "Razorpay",
         razorpayOrderId: { $type: "string" },
         createdAt: { $gte: since },
-        $or: [
-            { paymentStatus: { $in: ["pending", "authorized", "failed", "expired"] } },
-            { paymentStatus: "paid", fulfillmentHold: true }
-        ],
+        $and: [RAZORPAY_ORDER_FILTER, {
+            $or: [
+                { paymentStatus: { $in: ["pending", "authorized", "failed", "expired"] } },
+                { paymentStatus: { $in: ["paid", "cod_pending"] }, fulfillmentHold: true }
+            ]
+        }],
         "reconciliation.lastAttemptAt": { $not: { $gt: new Date(now.getTime() - RECENT_ATTEMPT_MS) } }
     };
 };
 
 const reconcileOrder = async (order, client, now) => {
     const id = String(order._id);
-    if (order.paymentStatus === "paid" && order.fulfillmentHold) {
+    if (isOnlinePaymentHeld(order) && order.fulfillmentHold) {
         // A hold needs a person. Reconciliation reports it and never clears or fulfils it.
         return { outcome: "needs_review", detail: order.paymentReviewReason || "fulfilment hold" };
     }
@@ -90,7 +92,7 @@ const reconcileOrder = async (order, client, now) => {
                 kind: "captured_payment_mismatch", source: "reconciliation", orderId: id,
                 razorpayOrderId: order.razorpayOrderId, paymentId: typeof payment?.id === "string" ? payment.id : undefined,
                 amountPaise: Number.isSafeInteger(payment?.amount) ? payment.amount : undefined, currency: payment?.currency,
-                detail: `Expected ${order.totalPaise} INR paise on ${order.razorpayOrderId}.`
+                detail: `Expected ${onlineAmountPaise(order)} INR paise on ${order.razorpayOrderId}.`
             });
         }
     }
@@ -108,7 +110,7 @@ const reconcileOrder = async (order, client, now) => {
     }
 
     const known = new Set([order.razorpayPaymentId, ...(order.duplicatePaymentIds || [])].filter(Boolean));
-    const settledAlready = order.paymentStatus === "paid" || order.paymentStatus === "refunded";
+    const settledAlready = isOnlinePaymentSettled(order);
     const fresh = valid.filter(payment => !known.has(payment.id));
     if (settledAlready && fresh.length === 0) return { outcome: "already_settled", detail: "" };
 
@@ -119,7 +121,7 @@ const reconcileOrder = async (order, client, now) => {
     }
     const after = await orderModel.findById(order._id);
     if (settledAlready) return { outcome: "duplicate_recorded", detail: `${fresh.length} extra capture(s) recorded for review.` };
-    if (after?.paymentStatus !== "paid") return { outcome: "error", detail: "Order was not settled." };
+    if (after?.paymentStatus !== capturedStatus(order)) return { outcome: "error", detail: "Order was not settled." };
     return after.fulfillmentHold
         ? { outcome: "settled_on_hold", detail: after.paymentReviewReason || "hold" }
         : { outcome: "settled", detail: "" };

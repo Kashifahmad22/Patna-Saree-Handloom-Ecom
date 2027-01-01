@@ -101,7 +101,7 @@ export const getDashboard = async (req, res) => {
                 { $limit: 5 }
             ]),
             orderModel.find({}).sort({ date: -1 }).limit(6)
-                .select("items.name items.quantity totalPaise amount status paymentStatus paymentMethod date address.firstName address.lastName")
+                .select("items.name items.quantity totalPaise amount status paymentStatus paymentMethod codAdvancePaise date address.firstName address.lastName")
                 .lean(),
             productModel.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
             productVariantModel.aggregate([
@@ -186,6 +186,7 @@ export const getDashboard = async (req, res) => {
                 status: order.status,
                 paymentStatus: order.paymentStatus,
                 paymentMethod: order.paymentMethod,
+                codAdvancePaise: order.codAdvancePaise || 0,
                 date: order.date
             })),
             readiness: readinessChecklist({

@@ -1,3 +1,4 @@
+import { DEFAULT_COD_ADVANCE_PERCENT, DEFAULT_ONLINE_DISCOUNT_PERCENT } from "./codAdvance.js";
 import { getSiteUrl } from "./siteUrl.js";
 
 const invalidInput = message => Object.assign(new Error(message), { status: 400 });
@@ -40,6 +41,8 @@ export const defaultStorefrontSettings = {
     ],
     socialLinks: [],
     shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: "" },
+    codAdvancePercent: DEFAULT_COD_ADVANCE_PERCENT,
+    onlineDiscountPercent: DEFAULT_ONLINE_DISCOUNT_PERCENT,
     announcement: { enabled: true, text: DEFAULT_ANNOUNCEMENT_TEXT, url: "" },
     upcomingCategories: ["Lungis", "Kurtis", "Other women's ethnic wear"]
 };
@@ -152,6 +155,14 @@ const toPublicHeroSlides = value => (Array.isArray(value) ? value : []).slice(0,
         ctaUrl: slide.ctaUrl || ""
     }));
 
+// Zero turns the rule off.
+const parsePercent = (value, label, max) => {
+    if (!Number.isSafeInteger(value) || value < 0 || value > max) {
+        throw invalidInput(`${label} must be a whole number from 0 to ${max}.`);
+    }
+    return value;
+};
+
 export const parseStorefrontSettings = raw => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         throw invalidInput("Storefront settings are required.");
@@ -196,6 +207,12 @@ export const parseStorefrontSettings = raw => {
         // Omitted when the client does not send them, so an older admin build cannot erase saved values.
         ...(raw.policies === undefined ? {} : { policies: parsePolicies(raw.policies) }),
         ...(raw.announcement === undefined ? {} : { announcement: parseAnnouncement(raw.announcement) }),
+        ...(raw.codAdvancePercent === undefined ? {} : {
+            codAdvancePercent: parsePercent(raw.codAdvancePercent, "The cash on delivery advance", 90)
+        }),
+        ...(raw.onlineDiscountPercent === undefined ? {} : {
+            onlineDiscountPercent: parsePercent(raw.onlineDiscountPercent, "The online payment discount", 50)
+        }),
         ...(raw.heroSlides === undefined ? {} : { heroSlides: parseHeroSlides(raw.heroSlides) }),
         brand: {
             publicName: cleanText(brand.publicName, "Public brand name", 100, false),
@@ -249,6 +266,8 @@ export const parseStorefrontSettings = raw => {
 export const toPublicStorefrontSettings = (settings, { prepaidAvailable = false } = {}) => {
     const value = settings?.toObject ? settings.toObject() : settings;
     const source = value || defaultStorefrontSettings;
+    const codAdvancePercent = source.codAdvancePercent ?? DEFAULT_COD_ADVANCE_PERCENT;
+    const onlineDiscountPercent = source.onlineDiscountPercent ?? DEFAULT_ONLINE_DISCOUNT_PERCENT;
     return {
         brand: source.brand,
         support: source.support,
@@ -257,10 +276,19 @@ export const toPublicStorefrontSettings = (settings, { prepaidAvailable = false 
         footerLinks: source.footerLinks,
         socialLinks: source.socialLinks,
         shipping: source.shipping,
+        codAdvancePercent,
+        onlineDiscountPercent,
         announcement: toPublicAnnouncement(source.announcement),
         heroSlides: toPublicHeroSlides(source.heroSlides),
         upcomingCategories: source.upcomingCategories,
-        checkout: { codAvailable: true, prepaidAvailable, serviceabilityCheckAvailable: false },
+        checkout: {
+            codAvailable: true,
+            // Neither applies unless online payment works.
+            codAdvancePercent: prepaidAvailable ? codAdvancePercent : 0,
+            onlineDiscountPercent: prepaidAvailable ? onlineDiscountPercent : 0,
+            prepaidAvailable,
+            serviceabilityCheckAvailable: false
+        },
         siteUrl: getSiteUrl()
     };
 };

@@ -15,6 +15,15 @@ export const STATUS_TONE = {
   Cancelled: 'muted', 'Return Requested': 'warning', 'Return Approved': 'warning', Returned: 'muted'
 }
 
+export const hasAdvance = order => order?.paymentMethod === 'COD' && order.codAdvancePaise > 0
+export const isAdvancePaid = order => hasAdvance(order) && Boolean(order.advancePaidAt)
+const ADVANCE_LABEL = { pending: 'Awaiting advance', cod_pending: 'COD, advance paid', expired: 'Advance not paid' }
+
+export const paymentLabel = order => {
+  const status = order.paymentStatus || (order.payment ? 'paid' : 'pending')
+  return (hasAdvance(order) && ADVANCE_LABEL[status]) || PAYMENT_LABEL[status] || status
+}
+
 export const PAYMENT_LABEL = {
   cod_pending: 'COD', pending: 'Awaiting payment', authorized: 'Authorised', paid: 'Paid',
   failed: 'Failed', expired: 'Expired', refunded: 'Refunded'

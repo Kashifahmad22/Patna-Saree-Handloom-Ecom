@@ -1,4 +1,5 @@
 // Pure refund helpers for the admin Orders page. Amounts are integer paise; no floating-point rupee maths.
+import { hasAdvance } from './orderStatus.js'
 
 export const REFUND_STATUS_LABELS = Object.freeze({
   requested: 'Requested – not yet confirmed by Razorpay',
@@ -26,8 +27,12 @@ export const validateRefundForm = ({ amountText, reason }, remainingPaise) => {
   return { paise, reason: trimmed }
 }
 
+// While the courier still has the balance to collect, the server refuses to refund the advance.
+const advanceRefundable = order => hasAdvance(order) && (order.paymentStatus === 'paid' ||
+  (order.paymentStatus === 'cod_pending' && !['Shipped', 'Out for delivery', 'Delivered'].includes(order.status)))
+
 export const canShowRefundForm = order =>
-  order.paymentMethod === 'Razorpay' && order.paymentStatus === 'paid' && (order.refundSummary?.remainingPaise || 0) > 0
+  ((order.paymentMethod === 'Razorpay' && order.paymentStatus === 'paid') || advanceRefundable(order)) && (order.refundSummary?.remainingPaise || 0) > 0
 
 export const hasInFlightRefund = order =>
   (order.refunds || []).some(refund => ['requested', 'pending'].includes(refund.status))
@@ -38,8 +43,11 @@ export const refundIdempotencyKey = () => crypto.randomUUID()
 // Cash orders have no gateway payment: the store sends the money itself and records it here.
 export const COD_REFUND_METHODS = Object.freeze({ upi: 'UPI', bank: 'Bank transfer', cash: 'Cash' })
 
+// Cash collected and not yet sent back; an advance has its own online refund.
+export const cashRefundable = order => (order.cashRefundSummary || order.refundSummary)?.remainingPaise || 0
+
 export const canRecordCodRefund = order =>
-  order.paymentMethod === 'COD' && order.paymentStatus === 'paid' && (order.refundSummary?.remainingPaise || 0) > 0
+  order.paymentMethod === 'COD' && order.paymentStatus === 'paid' && cashRefundable(order) > 0
 
 export const codRefundError = ({ method, reference }) =>
   method !== 'cash' && String(reference ?? '').trim().length < 4 ? 'Enter the UPI or bank reference number (at least 4 characters).' : ''

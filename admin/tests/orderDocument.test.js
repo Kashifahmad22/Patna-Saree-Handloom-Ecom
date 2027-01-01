@@ -67,3 +67,18 @@ test('the order list request carries only the filters in use', () => {
   assert.deepEqual(buildOrderListRequest({ search: '  asha ', status: 'all', paymentStatus: 'paid', attention: '' }, 2),
     { page: 2, limit: 25, search: 'asha', paymentStatus: 'paid' })
 })
+
+test('an advance order prints the advance and asks the courier to collect only the balance', () => {
+  const doc = buildOrderDocument({ ...order, codAdvancePaise: 30000, advancePaidAt: '2026-12-23', balancePaise: 475000 }, settings)
+  assert.deepEqual(doc.totals.slice(-2), [['Total', '₹5,050.00'], ['Advance paid online', '₹300.00']])
+  assert.equal(doc.collect, '₹4,750.00')
+  assert.equal(doc.payment, 'Cash on delivery, advance paid')
+  const unpaid = buildOrderDocument({ ...order, codAdvancePaise: 30000, paymentStatus: 'pending' }, settings)
+  assert.equal(unpaid.collect, '')
+  assert.equal(unpaid.payment, 'Awaiting advance')
+})
+
+test('the online payment discount is printed between shipping and the total', () => {
+  const doc = buildOrderDocument({ ...order, paymentMethod: 'Razorpay', paymentStatus: 'paid', onlineDiscountPaise: 25000, totalPaise: 480000 }, settings)
+  assert.deepEqual(doc.totals.slice(-2), [['Online payment discount', '-₹250.00'], ['Total', '₹4,800.00']])
+})

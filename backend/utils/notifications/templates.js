@@ -1,3 +1,4 @@
+import { balancePaise, hasCodAdvance } from "../codAdvance.js";
 import { escapeHtml } from "../seo.js";
 
 const PAYMENT_METHOD_LABELS = { COD: "Cash on delivery", Razorpay: "Online payment (Razorpay)" };
@@ -37,7 +38,14 @@ const httpsUrl = value => {
 };
 
 export const paymentMethodLabel = order => PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "";
-export const paymentStatusLabel = order => order.status === "Cancelled" && order.paymentStatus === "cod_pending"
+// Cash still to be handed to the courier on an order whose advance is paid.
+const dueOnDelivery = order => hasCodAdvance(order) && order.paymentStatus === "cod_pending" &&
+    !["Cancelled", "Returned"].includes(order.status);
+const ADVANCE_STATUS_LABELS = { cod_pending: "Advance paid", pending: "Awaiting advance", expired: "Advance not paid in time" };
+
+export const paymentStatusLabel = order => hasCodAdvance(order) && ADVANCE_STATUS_LABELS[order.paymentStatus]
+    ? ADVANCE_STATUS_LABELS[order.paymentStatus] + (dueOnDelivery(order) ? ", balance due on delivery" : "")
+    : order.status === "Cancelled" && order.paymentStatus === "cod_pending"
     ? "Nothing to pay"
     : PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
 export const orderReference = order => String(order._id);
@@ -62,6 +70,8 @@ const CONTENT = {
             ? "We received your online payment after this order was cancelled. Our team will review it and contact you."
             : order.fulfillmentHold
             ? "Your online payment was verified. Our team is reviewing your order and will contact you if anything is needed."
+            : hasCodAdvance(order)
+            ? `We have received your advance of ${formatRupees(order.codAdvancePaise)} and your order is confirmed. Please keep ${formatRupees(balancePaise(order))} in cash ready for delivery.`
             : "Your online payment was verified and your order is confirmed."
     },
     order_dispatched: {
@@ -84,7 +94,7 @@ const CONTENT = {
         heading: "Order cancelled",
         lead: order => {
             if (order.paymentStatus === "refunded") return "Your order has been cancelled and your payment has been refunded.";
-            return ["paid", "authorized"].includes(order.paymentStatus)
+            return ["paid", "authorized"].includes(order.paymentStatus) || (hasCodAdvance(order) && order.paymentStatus === "cod_pending")
                 ? "Your order has been cancelled. Our team is reviewing your payment and will contact you."
                 : "Your order has been cancelled. There is nothing to pay.";
         }
@@ -99,7 +109,7 @@ const CONTENT = {
         heading: "Refund processed",
         lead: order => {
             const amount = formatRupees(latestRefundPaise(order));
-            if (order.paymentMethod === "COD") return `A refund of ${amount} has been sent to you.`;
+            if (order.refunds?.at(-1)?.method) return `A refund of ${amount} has been sent to you.`;
             return amount
                 ? `A refund of ${amount} has been processed to your original payment method.`
                 : "A refund has been processed to your original payment method.";
@@ -145,7 +155,10 @@ export const buildEmail = (type, order, { brandName = "PSH Sarees & Ethnic Wear"
     const totals = [];
     if (Number.isSafeInteger(order.subtotalPaise)) totals.push(["Subtotal", formatRupees(order.subtotalPaise)]);
     if (Number.isSafeInteger(order.shippingPaise)) totals.push(["Shipping", formatRupees(order.shippingPaise)]);
+    if (order.onlineDiscountPaise > 0) totals.push(["Online payment discount", `-${formatRupees(order.onlineDiscountPaise)}`]);
     totals.push(["Total", formatRupees(orderTotalPaise(order))]);
+    if (hasCodAdvance(order) && order.advancePaidAt) totals.push(["Advance paid", formatRupees(order.codAdvancePaise)]);
+    if (dueOnDelivery(order)) totals.push(["To pay on delivery", formatRupees(balancePaise(order))]);
     const support$ = supportLines(support);
     const ordersUrl = siteUrl ? `${siteUrl.replace(/\/+$/, "")}/orders` : "";
     const address = order.address || {};
@@ -223,7 +236,7 @@ export const buildWhatsappParams = (type, order) => {
     const shipping = order.shipping || {};
     const params = {
         order_placed: [name, reference, formatRupees(orderTotalPaise(order)), paymentMethodLabel(order)],
-        payment_success: [name, reference, formatRupees(orderTotalPaise(order))],
+        payment_success: [name, reference, formatRupees(hasCodAdvance(order) ? order.codAdvancePaise : orderTotalPaise(order))],
         order_dispatched: [name, reference, plain(shipping.courierName), plain(shipping.trackingNumber)],
         out_for_delivery: [name, reference],
         order_delivered: [name, reference],

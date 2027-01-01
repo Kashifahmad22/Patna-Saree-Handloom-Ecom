@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import orderModel from "../models/orderModel.js";
+import { onlineAmountPaise } from "../utils/codAdvance.js";
 import { dispatchNotifications } from "../utils/notifications/index.js";
 import { getRazorpayConfig } from "../utils/razorpayConfig.js";
 import { classifyGatewayError, razorpayGateway, safeGatewayMessage, withTimeout } from "../utils/razorpayGateway.js";
@@ -37,7 +38,7 @@ const verifyCapturedAtGateway = async (client, order, paymentId, amountPaise) =>
     const isPrimary = paymentId === order.razorpayPaymentId;
     const valid = payment && payment.id === paymentId && payment.status === "captured" && payment.currency === "INR" &&
         Number.isSafeInteger(payment.amount) && payment.amount > 0 &&
-        (isPrimary ? payment.amount === order.totalPaise && payment.order_id === order.razorpayOrderId
+        (isPrimary ? payment.amount === onlineAmountPaise(order) && payment.order_id === order.razorpayOrderId
             : Boolean(order.razorpayOrderId) && payment.order_id === order.razorpayOrderId);
     if (!valid) {
         throw apiError(409, "PAYMENT_NOT_CAPTURED", "Razorpay does not show this payment as captured for this order.");

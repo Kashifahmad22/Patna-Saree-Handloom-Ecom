@@ -21,6 +21,8 @@ const emptySettings = {
   announcement: { enabled: false, text: '', url: '' },
   upcomingCategories: [],
   heroSlides: [],
+  codAdvancePercent: 30,
+  onlineDiscountPercent: 5,
   checkout: { codAvailable: true, prepaidAvailable: false }
 }
 
@@ -144,12 +146,22 @@ const Settings = ({ token }) => {
       const freeThresholdPaise = freeShippingThresholdInput.trim()
         ? toPaise(freeShippingThresholdInput)
         : null
+      const codAdvancePercent = Number(settings.codAdvancePercent)
+      const onlineDiscountPercent = Number(settings.onlineDiscountPercent)
+      if (!Number.isInteger(onlineDiscountPercent) || onlineDiscountPercent < 0 || onlineDiscountPercent > 50) {
+        throw new Error('Enter an online payment discount from 0 to 50, without decimals.')
+      }
+      if (!Number.isInteger(codAdvancePercent) || codAdvancePercent < 0 || codAdvancePercent > 90) {
+        throw new Error('Enter a cash advance from 0 to 90, without decimals.')
+      }
       if (feePaise === null) throw new Error('Enter a shipping fee with up to two decimal places.')
       if (freeShippingThresholdInput.trim() && (freeThresholdPaise === null || freeThresholdPaise === 0)) {
         throw new Error('Enter a valid positive free-shipping threshold or leave it blank.')
       }
       const payload = {
         ...settings,
+        codAdvancePercent,
+        onlineDiscountPercent,
         shipping: {
           ...settings.shipping,
           feePaise,
@@ -399,6 +411,25 @@ const Settings = ({ token }) => {
         ))}
         <button type='button' className='w-fit text-sm font-medium underline'
           onClick={() => addListItem('socialLinks', { label: '', url: '' })}>Add social link</button>
+      </section>
+
+      <section id='payment-terms' className='admin-card grid gap-4'>
+        <h2 className='text-lg font-medium text-gray-900'>Online discount and cash advance</h2>
+        <div className='grid gap-4 sm:grid-cols-2'>
+          <label className='grid content-start gap-1 text-sm'>Discount for paying online (%)
+            <input type='number' min='0' max='50' step='1' value={settings.onlineDiscountPercent}
+              onChange={event => setSettings(current => ({ ...current, onlineDiscountPercent: event.target.value }))} />
+            <span className='text-gray-600'>Taken off the items, not shipping, when the whole order is paid online. 0 for none.</span>
+          </label>
+          <label className='grid content-start gap-1 text-sm'>Advance on cash orders (% of the order total)
+            <input type='number' min='0' max='90' step='1' value={settings.codAdvancePercent}
+              onChange={event => setSettings(current => ({ ...current, codAdvancePercent: event.target.value }))} />
+            <span className='text-gray-600'>Paid online to confirm the order. The courier collects the rest. 0 for none.</span>
+          </label>
+        </div>
+        {!settings.checkout?.prepaidAvailable && (
+          <p className='text-sm text-gray-600'><strong>Online payment is not set up, so neither applies yet.</strong></p>
+        )}
       </section>
 
       <section id='shipping' className='admin-card grid gap-4'>

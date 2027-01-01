@@ -1,3 +1,5 @@
+import { usesOnlinePayment } from './orderDisplay.js'
+
 const STORAGE_KEY = 'psh.pendingCheckout'
 const UUID = /^[0-9a-f-]{16,64}$/i
 const OBJECT_ID = /^[0-9a-f]{24}$/i
@@ -34,6 +36,6 @@ export const clearPendingCheckout = () => {
 
 // Mirrors the backend payable gate for a pending reservation; the retry endpoint re-checks it.
 export const isRecoverableOrder = (order, now = new Date()) =>
-  Boolean(order) && order.paymentMethod === 'Razorpay' && order.paymentStatus === 'pending' &&
+  usesOnlinePayment(order) && order.paymentStatus === 'pending' &&
   order.status === 'Order Placed' && !order.fulfillmentHold && !order.paymentIssue &&
   Boolean(order.reservationHeld) && new Date(order.reservationExpiresAt) > now

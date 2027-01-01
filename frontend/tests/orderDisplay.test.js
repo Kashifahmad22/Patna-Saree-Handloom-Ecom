@@ -68,3 +68,13 @@ test('fulfilment labels explain failed delivery to the customer', () => {
   assert.equal(fulfilmentLabel({ paymentMethod: 'COD', status: 'Delivery Failed' }), 'Delivery unsuccessful')
   assert.equal(fulfilmentLabel({ paymentMethod: 'COD', status: 'Returned' }), 'Returned to seller')
 })
+
+test('an advance order says what has been paid and what is due', async () => {
+  const { paymentStatusLabel, fulfilmentLabel } = await import('../src/utils/orderDisplay.js')
+  const order = { paymentMethod: 'COD', codAdvancePaise: 30000, balancePaise: 225000, status: 'Order Placed' }
+  assert.equal(paymentStatusLabel({ ...order, paymentStatus: 'cod_pending' }), 'Advance of ₹300 paid – pay ₹2,250 in cash when your order arrives')
+  assert.equal(paymentStatusLabel({ ...order, paymentStatus: 'pending' }), 'Awaiting advance payment')
+  assert.equal(paymentStatusLabel({ ...order, paymentStatus: 'cod_pending', status: 'Cancelled' }), 'Advance of ₹300 paid')
+  assert.equal(fulfilmentLabel({ ...order, paymentStatus: 'expired' }), 'Not confirmed')
+  assert.match(paymentStatusLabel({ paymentMethod: 'COD', paymentStatus: 'cod_pending', status: 'Order Placed' }), /pay when your order arrives/)
+})

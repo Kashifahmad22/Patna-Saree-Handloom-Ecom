@@ -69,7 +69,7 @@ We will review the concern and assist with an appropriate resolution in accordan
 
 ## 8. Cash on Delivery (COD)
 
-If Cash on Delivery is available, customers may pay for their orders at the time of delivery.
+If Cash on Delivery is available, part of the order total may have to be paid online in advance to confirm the order. The advance and the balance are shown at checkout, and the balance is paid in cash at the time of delivery.
 
 COD availability may depend on the delivery location and courier partner. Applicable COD charges, if any, will be displayed during checkout.
 

@@ -10,6 +10,7 @@ import {
   refundIdempotencyKey,
   validateRefundForm
 } from '../utils/refunds'
+import { hasAdvance, isAdvancePaid } from '../utils/orderStatus'
 
 const formatDate = value => value ? new Date(value).toLocaleString('en-IN') : ''
 
@@ -19,9 +20,10 @@ const RefundPanel = ({ order, token, onChanged }) => {
   const [reason, setReason] = useState('')
   const [formKey, setFormKey] = useState(refundIdempotencyKey)
   const [busy, setBusy] = useState('')
-  const refunds = order.refunds || []
+  const refunds = (order.refunds || []).filter(refund => !refund.method)
   const summary = order.refundSummary || {}
-  if (order.paymentMethod !== 'Razorpay' || (!['paid', 'refunded'].includes(order.paymentStatus) && refunds.length === 0)) return null
+  const captured = isAdvancePaid(order) || (order.paymentMethod === 'Razorpay' && ['paid', 'refunded'].includes(order.paymentStatus))
+  if (!captured && refunds.length === 0) return null
 
   const post = async (path, body) => {
     const response = await axios.post(`${backendUrl}/api/order/${path}`, body, { headers: { token } })
@@ -63,7 +65,7 @@ const RefundPanel = ({ order, token, onChanged }) => {
 
   return (
     <div className='order-panel' aria-label='Refunds'>
-      <h3>Refunds</h3>
+      <h3>{hasAdvance(order) ? 'Refund of the advance' : 'Refunds'}</h3>
       <p>Captured : {formatPaise(summary.capturedPaise || 0)} · Refunded : {formatPaise(summary.processedPaise || 0)} · In progress : {formatPaise(summary.inFlightPaise || 0)} · Refundable : {formatPaise(summary.remainingPaise || 0)}</p>
       {refunds.length === 0 && <p className='text-stone-500'>No refunds recorded.</p>}
       <ul className='mt-2 grid gap-2'>

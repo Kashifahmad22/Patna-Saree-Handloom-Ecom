@@ -1,3 +1,4 @@
+import { isOnlinePaymentSettled } from "./codAdvance.js";
 import { historyEntry } from "./orderFulfillment.js";
 
 // Central policy for prepaid (Razorpay) payment state. `paymentStatus` is the money state; the fulfilment
@@ -11,12 +12,15 @@ import { historyEntry } from "./orderFulfillment.js";
 //   paid       -> refunded        (only from a Razorpay-confirmed refund)
 //   refunded   -> (terminal)
 //   cod_pending -> paid           (COD collected after delivery)
+//
+// On a cash order with an advance the same states describe the advance, and its capture leads to cod_pending
+// instead of paid; refunding the whole advance before delivery leads from cod_pending to refunded.
 export const PAYMENT_TRANSITIONS = Object.freeze({
-    cod_pending: ["paid"],
-    pending: ["authorized", "failed", "expired", "paid"],
-    authorized: ["failed", "expired", "paid"],
-    failed: ["pending", "authorized", "expired", "paid"],
-    expired: ["paid"],
+    cod_pending: ["paid", "refunded"],
+    pending: ["authorized", "failed", "expired", "paid", "cod_pending"],
+    authorized: ["failed", "expired", "paid", "cod_pending"],
+    failed: ["pending", "authorized", "expired", "paid", "cod_pending"],
+    expired: ["paid", "cod_pending"],
     paid: ["refunded"],
     refunded: []
 });
@@ -95,7 +99,7 @@ export const getPaymentBlock = (order, { now = new Date(), allowReacquire = fals
     if (order.status === "Cancelled") {
         return blocked("ORDER_CANCELLED", "This order was cancelled and can no longer be paid.");
     }
-    if (order.paymentStatus === "paid" || order.paymentStatus === "refunded") {
+    if (isOnlinePaymentSettled(order)) {
         return blocked("ORDER_ALREADY_PAID", "This order has already been paid.");
     }
     if (order.status !== "Order Placed") {
@@ -133,7 +137,7 @@ export const getPaymentBlock = (order, { now = new Date(), allowReacquire = fals
 // reservation. Out-of-order and duplicate notifications are ignored rather than rejected so the provider is
 // not asked to retry them.
 export const applyPaymentAttempt = (order, payment, kind) => {
-    if (order.paymentStatus === "paid" || order.paymentStatus === "refunded") return "ignored";
+    if (isOnlinePaymentSettled(order)) return "ignored";
     const open = order.status !== "Cancelled" && order.reservationHeld;
 
     if (!open) {
