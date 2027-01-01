@@ -226,3 +226,14 @@ test('the self-audit link appears in the footer only once it is published', asyn
   c = await mount(Footer)
   assert.ok(c.querySelector('a[href="/self-audit"]'))
 })
+
+test('contact details and seller details have their own places in the footer, outside the brand column', async () => {
+  overrides = { legal: { ...settings.legal, businessName: 'Shop', gstin: 'G1', registeredAddress: 'Addr', grievanceOfficer: officer }, support: { ...settings.support, phone: '+91 9876543210', email: 'a@b.in' } }
+  const c = await mount(await page('components/Footer'))
+  assert.equal(c.querySelector('.footer-brand a[href^="tel:"], .footer-brand a[href^="mailto:"]'), null)
+  const contact = c.querySelector('.footer-reach')
+  assert.match(contact.querySelector('h2').textContent, /Get in touch/)
+  assert.match(contact.textContent, /Addr/)
+  assert.ok(contact.querySelector('a[href="mailto:a@b.in"]'))
+  assert.deepEqual([...c.querySelectorAll('.footer-legal dt')].map(node => node.textContent), ['Sold by', 'GSTIN', 'Grievance officer'])
+})
