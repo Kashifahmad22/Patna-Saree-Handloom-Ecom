@@ -145,9 +145,8 @@ For any question about these Terms & Conditions:
 
 **Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
-**Email:** support@patnasarihandloom.com  
-**Phone:** +91 9304290028  
-**Website:** https://www.patnasarihandloom.com
+**Email:** see our Contact page  
+**Phone:** +91 9304290028
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 

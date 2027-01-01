@@ -43,17 +43,22 @@ test("the owner's own edits are left alone", async () => {
 });
 
 test("the registered spelling and the support hours are corrected only where the old values are still in place", async () => {
-    stub({ policies: old, legal: { businessName: "Patna Saree Handloom", sellerInformation: "Patna Saree Handloom" }, support: { businessHours: "24*7" } });
+    stub({ policies: old, legal: { businessName: "Patna Saree Handloom", sellerInformation: "Patna Saree Handloom", gstin: "" }, support: { businessHours: "24*7", whatsapp: "7903961202", email: "support@patnasarihandloom.com" } });
     await applyComplianceUpdate(hashes);
     const { $set } = write.mock.calls[0].arguments[1];
     assert.equal($set["legal.businessName"], "Patna Sari Handloom");
     assert.equal($set["legal.sellerInformation"], "Patna Sari Handloom");
     assert.equal($set["support.businessHours"], "9:00 AM to 9:00 PM");
     assert.equal($set.complianceUpdate.previous.businessHours, "24*7");
-    stub({ policies: old, legal: { businessName: "Other" }, support: { businessHours: "10 to 6" } });
+    assert.match($set["legal.gstin"], /^10[A-Z]{5}\d{4}[A-Z]1Z[0-9A-Z]$/);
+    assert.match($set["support.whatsapp"], /^[6-9]\d{9}$/);
+    assert.doesNotMatch($set["support.email"], /patnasarihandloom/, "that domain is not registered yet");
+    const officer = $set["legal.grievanceOfficer"];
+    assert.ok(officer.name && officer.designation && officer.phone && officer.email);
+    stub({ policies: old, legal: { businessName: "Other", gstin: "X", grievanceOfficer: { name: "Someone" } }, support: { businessHours: "10 to 6", whatsapp: "1", email: "a@b.in" } });
     await applyComplianceUpdate(hashes);
     assert.deepEqual(Object.keys(write.mock.calls[0].arguments[1].$set).filter(key => /^(legal|support)/.test(key)), []);
-    for (const key of Object.keys(text)) assert.doesNotMatch(text[key], /Saree Handloom/, key);
+    for (const key of Object.keys(text)) assert.doesNotMatch(text[key], /Saree Handloom|patnasarihandloom\.com/, key);
 });
 
 test("a database problem never stops the server from starting", async () => {

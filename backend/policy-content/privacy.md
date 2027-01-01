@@ -85,7 +85,7 @@ You can ask us to:
 - Delete it, unless the law requires us to keep it. For example, we must keep invoices for tax.
 - Stop using it for something you had agreed to. This is as easy as agreeing was.
 
-Write to support@patnasarihandloom.com from the email address you use with us, or use the Complaints page and choose "Privacy or personal data". We reply within 48 hours and complete the request within one month.
+Write to the email address on our Contact page from the email address you use with us, or use the Complaints page and choose "Privacy or personal data". We reply within 48 hours and complete the request within one month.
 
 ## 8. Third-Party Links
 
@@ -122,9 +122,8 @@ For any question or request about this policy or your personal information:
 
 **Business Name:** Patna Sari Handloom (PSH)  
 **Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
-**Email:** support@patnasarihandloom.com  
-**Phone:** +91 9304290028  
-**Website:** https://www.patnasarihandloom.com
+**Email:** see our Contact page  
+**Phone:** +91 9304290028
 
 To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 

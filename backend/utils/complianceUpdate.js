@@ -17,8 +17,13 @@ const DETAILS = [
     ["legal", "registeredAddress", OLD_ADDRESS, "Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101"],
     ["legal", "businessName", "Patna Saree Handloom", "Patna Sari Handloom"],
     ["legal", "sellerInformation", "Patna Saree Handloom", "Patna Sari Handloom"],
-    ["support", "businessHours", "24*7", "9:00 AM to 9:00 PM"]
+    ["legal", "gstin", "", "10AHYPA9450F1ZE"],
+    ["support", "businessHours", "24*7", "9:00 AM to 9:00 PM"],
+    ["support", "whatsapp", "7903961202", "7858057383"],
+    // The shop's own domain is not registered yet, so mail to it would be lost.
+    ["support", "email", "support@patnasarihandloom.com", "mkkashif2002@gmail.com"]
 ];
+const GRIEVANCE_OFFICER = { name: "Mohd Kashif Ahmad", designation: "MD", phone: "7858057383", email: "mkkashif2002@gmail.com" };
 
 const sha256 = value => createHash("sha256").update(value || "").digest("hex");
 
@@ -40,6 +45,7 @@ export const applyComplianceUpdate = async (hashes = OLD_POLICY_HASHES) => {
             previous[field] = from;
             $set[`${section}.${field}`] = to;
         }
+        if (!settings.legal?.grievanceOfficer?.name) $set["legal.grievanceOfficer"] = GRIEVANCE_OFFICER;
         const result = await storefrontSettingsModel.collection.updateOne(filter, { $set });
         return result.modifiedCount === 1 ? "updated" : "skipped";
     } catch (error) {
