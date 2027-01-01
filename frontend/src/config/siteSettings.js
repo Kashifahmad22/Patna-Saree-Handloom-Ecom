@@ -1,3 +1,5 @@
+export const FOUNDED_YEAR = 2008
+
 export const defaultSiteSettings = {
   brand: {
     publicName: 'PSH Sarees & Ethnic Wear',

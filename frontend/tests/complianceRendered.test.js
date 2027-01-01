@@ -1,5 +1,6 @@
 // Complaints, grievance officer, product information, prior price, GST and privacy notices, rendered for real in jsdom.
 // Only the network is replaced, below axios.
+import { existsSync } from 'node:fs'
 import test, { before, after, afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -227,13 +228,30 @@ test('the self-audit link appears in the footer only once it is published', asyn
   assert.ok(c.querySelector('a[href="/self-audit"]'))
 })
 
-test('contact details and seller details have their own places in the footer, outside the brand column', async () => {
+test('the footer is one block: the shop identity sits under the brand, every way to reach the shop in one column', async () => {
   overrides = { legal: { ...settings.legal, businessName: 'Shop', gstin: 'G1', registeredAddress: 'Addr', grievanceOfficer: officer }, support: { ...settings.support, phone: '+91 9876543210', email: 'a@b.in' } }
   const c = await mount(await page('components/Footer'))
   assert.equal(c.querySelector('.footer-brand a[href^="tel:"], .footer-brand a[href^="mailto:"]'), null)
   const contact = c.querySelector('.footer-reach')
   assert.match(contact.querySelector('h2').textContent, /Get in touch/)
-  assert.match(contact.textContent, /Addr/)
+  assert.match(contact.textContent, /Grievance officer.*Asha Devi/s)
   assert.ok(contact.querySelector('a[href="mailto:a@b.in"]'))
-  assert.deepEqual([...c.querySelectorAll('.footer-legal dt')].map(node => node.textContent), ['Sold by', 'GSTIN', 'Grievance officer'])
+  assert.match(c.querySelector('.footer-brand .footer-legal').textContent, /Shop.*Addr.*G1/s)
+  assert.ok([...c.querySelectorAll('.footer-legal')].every(node => node.closest('.footer-main')), 'no separate strip')
+})
+
+test('the footer shows the founding year, and payment logos only while online payment is available', async () => {
+  const Footer = await page('components/Footer')
+  overrides = { checkout: { ...settings.checkout, prepaidAvailable: true }, support: { ...settings.support, email: 'asha@example.in' }, legal: { ...settings.legal, grievanceOfficer: officer } }
+  let c = await mount(Footer)
+  assert.match(c.textContent, /since 2008/i)
+  assert.deepEqual([...c.querySelectorAll('.footer-payments img')].map(image => image.alt), ['Visa', 'Mastercard', 'RuPay', 'UPI', 'Google Pay', 'PhonePe', 'Paytm'])
+  for (const image of c.querySelectorAll('.footer-payments img')) {
+    assert.ok(existsSync(new URL(`../public${image.getAttribute('src')}`, import.meta.url)), image.alt)
+  }
+  assert.equal(c.querySelectorAll('a[href="mailto:asha@example.in"]').length, 1, 'the same address is not listed twice')
+  await act(async () => mounted.unmount())
+  overrides = { checkout: { ...settings.checkout, prepaidAvailable: false } }
+  c = await mount(Footer)
+  assert.equal(c.querySelector('.footer-payments'), null)
 })
