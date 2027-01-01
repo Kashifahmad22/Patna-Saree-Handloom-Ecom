@@ -101,6 +101,12 @@ const Login = () => {
         <button disabled={submitting} className='auth-card__submit'>
           {submitting ? 'Please wait…' : signingIn ? 'Sign in' : 'Create account'}
         </button>
+        {!signingIn && (
+          <p className='auth-card__help'>
+            We use these details for your account and orders. See our <Link to='/privacy-policy'>Privacy Policy</Link> and{' '}
+            <Link to='/terms-and-conditions'>Terms &amp; Conditions</Link>.
+          </p>
+        )}
         <p className='auth-card__switch'>
           {signingIn ? 'New here?' : 'Already have an account?'}{' '}
           <button type='button' onClick={() => setCurrentState(state => state === 'Login' ? 'Sign Up' : 'Login')}>

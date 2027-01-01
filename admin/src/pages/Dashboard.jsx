@@ -174,6 +174,7 @@ const Dashboard = ({ token }) => {
     { key: 'inTransit', label: 'Orders in transit', count: actions.inTransit, to: '/orders', icon: 'truck' },
     { key: 'returns', label: 'Return requests', count: actions.returnRequests, to: '/orders?status=Return+Requested', icon: 'orders', urgent: true },
     { key: 'cancellations', label: 'Cancellation requests', count: actions.cancellationRequests, to: '/orders?attention=cancellation', icon: 'orders', urgent: true },
+    { key: 'complaints', label: 'Open complaints', count: actions.openComplaints, to: '/complaints', icon: 'alert', urgent: true },
     { key: 'payments', label: 'Payments to review', count: actions.paymentReviews, to: '/payment-exceptions', icon: 'alert', urgent: true },
     { key: 'reviews', label: 'Reviews awaiting approval', count: actions.pendingReviews, to: '/reviews', icon: 'star' },
     { key: 'lowStock', label: 'Variants running low', count: actions.lowStock, to: '/list', icon: 'box' },

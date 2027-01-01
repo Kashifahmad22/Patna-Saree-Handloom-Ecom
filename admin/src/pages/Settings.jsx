@@ -13,8 +13,8 @@ const emptySlide = { imageUrl: '', eyebrow: '', title: '', highlight: '', text: 
 const emptySettings = {
   brand: { publicName: '', tagline: '', description: '', logoUrl: '', footerArtwork: 'madhubani' },
   support: { phone: '', whatsapp: '', email: '', businessHours: '', description: '' },
-  legal: { businessName: '', gstin: '', registeredAddress: '', sellerInformation: '', grievanceContact: '' },
-  policies: { privacy: '', terms: '', shipping: '', returns: '' },
+  legal: { businessName: '', gstin: '', registeredAddress: '', sellerInformation: '', grievanceOfficer: { name: '', designation: '', phone: '', email: '' } },
+  policies: { privacy: '', terms: '', shipping: '', returns: '', selfAudit: '' },
   footerLinks: [],
   socialLinks: [],
   shipping: { feePaise: 5000, freeShippingThresholdPaise: null, message: '' },
@@ -343,17 +343,34 @@ const Settings = ({ token }) => {
           ['businessName', 'Legal business / seller name'],
           ['gstin', 'GSTIN'],
           ['registeredAddress', 'Registered business address'],
-          ['sellerInformation', 'Seller information'],
-          ['grievanceContact', 'Grievance contact details']
+          ['sellerInformation', 'Seller information']
         ].map(([field, label]) => (
           <label key={field} className='grid gap-1 text-sm'>{label}
-            {['registeredAddress', 'sellerInformation', 'grievanceContact'].includes(field)
-              ? <textarea maxLength={field === 'grievanceContact' ? 300 : 500} rows='2'
+            {['registeredAddress', 'sellerInformation'].includes(field)
+              ? <textarea maxLength={500} rows='2'
                 value={settings.legal[field]} onChange={event => setNested('legal', field, event.target.value)} />
               : <input maxLength={field === 'gstin' ? 15 : 160} value={settings.legal[field]}
                 onChange={event => setNested('legal', field, event.target.value)} />}
           </label>
         ))}
+        <h3 className='font-medium'>Grievance officer</h3>
+        <p className='text-sm text-gray-600'>
+          The person in your business who is responsible for customer complaints. It can be you. Shown in the footer and on
+          the Contact and Complaints pages.
+        </p>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          {[
+            ['name', 'Name', 120],
+            ['designation', 'Role, for example Owner', 80],
+            ['phone', 'Phone', 30],
+            ['email', 'Email', 254]
+          ].map(([field, label, max]) => (
+            <label key={field} className='grid gap-1 text-sm'>{label}
+              <input type={field === 'email' ? 'email' : 'text'} maxLength={max} value={settings.legal.grievanceOfficer?.[field] || ''}
+                onChange={event => setNested('legal', 'grievanceOfficer', { ...settings.legal.grievanceOfficer, [field]: event.target.value })} />
+            </label>
+          ))}
+        </div>
       </section>
 
       <section id='policies' className='admin-card grid gap-4'>
@@ -366,7 +383,8 @@ const Settings = ({ token }) => {
           ['privacy', 'Privacy Policy'],
           ['terms', 'Terms & Conditions'],
           ['shipping', 'Shipping & Delivery Policy'],
-          ['returns', 'Returns, Exchanges & Refund Policy']
+          ['returns', 'Returns, Exchanges & Refund Policy'],
+          ['selfAudit', 'Dark Pattern Self-Audit (shown in the footer once filled in)']
         ].map(([field, label]) => (
           <label key={field} className='grid gap-1 text-sm'>{label}
             <textarea maxLength='10000' rows='8' value={settings.policies[field]}

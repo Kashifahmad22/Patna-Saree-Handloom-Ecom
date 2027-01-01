@@ -17,6 +17,7 @@ const ReviewCard = ({ review, clamp = false }) => (
         ))}
       </span>
       {review.verifiedPurchase && <span className='review-card__verified'>Verified purchase</span>}
+      {review.enteredByStore && <span className='review-card__source'>Added by our shop for a customer</span>}
     </div>
     {review.title && <h3 className='review-card__title'>{review.title}</h3>}
     <blockquote className='review-card__body'>{review.body}</blockquote>
@@ -52,6 +53,7 @@ ReviewCard.propTypes = {
     displayName: PropTypes.string.isRequired,
     date: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     verifiedPurchase: PropTypes.bool,
+    enteredByStore: PropTypes.bool,
     images: PropTypes.arrayOf(PropTypes.shape({ url: PropTypes.string })),
     product: PropTypes.shape({ _id: PropTypes.string, slug: PropTypes.string, name: PropTypes.string })
   }).isRequired,

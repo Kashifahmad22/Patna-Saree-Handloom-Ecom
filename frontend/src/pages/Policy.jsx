@@ -114,6 +114,6 @@ const Policy = ({ policyKey }) => {
 
 Inline.propTypes = { text: PropTypes.string.isRequired }
 ListItem.propTypes = { item: PropTypes.string.isRequired }
-Policy.propTypes = { policyKey: PropTypes.oneOf(['privacy', 'terms', 'shipping', 'returns']).isRequired }
+Policy.propTypes = { policyKey: PropTypes.oneOf(['privacy', 'terms', 'shipping', 'returns', 'selfAudit']).isRequired }
 
 export default Policy

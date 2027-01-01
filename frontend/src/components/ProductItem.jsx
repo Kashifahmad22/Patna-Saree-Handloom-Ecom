@@ -18,7 +18,7 @@ const ProductItem = ({ product }) => {
     if (!hoverImage || wantsHoverImage) return
     if (event.type === 'focus' || event.pointerType === 'mouse') setWantsHoverImage(true)
   }
-  const { price, from, mrp } = getPriceSummary(product)
+  const { price, from, priorPrice } = getPriceSummary(product)
   const availableStock = getAvailableStock(product)
   const attributes = getCardAttributes(product)
 
@@ -51,13 +51,13 @@ const ProductItem = ({ product }) => {
               sizes='(min-width: 1024px) 22vw, 50vw'
             />
           )}
-          {mrp && <span className='product-card__badge'>{Math.round((mrp - price) / mrp * 100)}% off</span>}
+          {priorPrice && <span className='product-card__badge'>{Math.round((priorPrice - price) / priorPrice * 100)}% off</span>}
           {!availableStock && <span className='product-card__sold-out'>Unavailable</span>}
         </div>
         <div className='product-card__details'>
           {attributes.length > 0 && <p className='product-card__attributes'>{attributes.join(' · ')}</p>}
           <p className='product-card__name'>{product.name}</p>
-          <ProductPrice price={price} mrp={mrp} from={from} compact />
+          <ProductPrice price={price} priorPrice={priorPrice} from={from} compact />
           <RatingBadge summary={product.ratingSummary} />
           <MerchandisingBadges product={product} className='merch-badges--card' hideLowStock />
           {showLowStockNote(product) && <p className='product-card__low-stock'>Only a few left</p>}
@@ -80,7 +80,6 @@ ProductItem.propTypes = {
       order: PropTypes.number
     })),
     price: PropTypes.number,
-    mrp: PropTypes.number,
     bestseller: PropTypes.bool,
     fastSelling: PropTypes.bool,
     lowStock: PropTypes.bool,
@@ -90,7 +89,8 @@ ProductItem.propTypes = {
       active: PropTypes.bool,
       stockOnHand: PropTypes.number,
       reserved: PropTypes.number,
-      price: PropTypes.number
+      price: PropTypes.number,
+      priorPrice: PropTypes.number
     }))
   }).isRequired
 }

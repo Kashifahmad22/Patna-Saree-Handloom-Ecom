@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import orderModel from "../models/orderModel.js";
 import { historyEntry, recordFulfilmentStatus } from "../utils/orderFulfillment.js";
 import { closeCancellationRequest, releaseCancelledOrder } from "../utils/orderCancellation.js";
-import { RETURN_REASONS, cleanRequestText, customerCancelMode, returnDeadline } from "../utils/orderRequests.js";
+import { RETURN_REASONS, RETURN_WINDOW_DAYS, cleanRequestText, customerCancelMode, returnDeadline } from "../utils/orderRequests.js";
 import { serializeCustomerOrder } from "../utils/orderSerializers.js";
 import { dispatchNotifications, stageNotification } from "../utils/notifications/index.js";
 
@@ -72,7 +72,7 @@ export const requestReturn = (req, res) => {
     return changeOrder(res, { _id: orderId, userId: req.auth.userId }, async order => {
         if (order.returnRequest?.requestedAt) throw fail("A return was already requested for this order. Please contact us for help.", 409);
         if (!returnDeadline(order)) {
-            throw fail("Returns can be requested here within 48 hours of delivery. Please contact us for help.", 409);
+            throw fail(`Returns can be requested here within ${RETURN_WINDOW_DAYS} days of delivery. Please contact us for help.`, 409);
         }
         order.returnRequest = { reason, details, requestedAt: new Date() };
         recordFulfilmentStatus(order, "Return Requested", "customer", `${RETURN_REASONS[reason]}: ${details}`.slice(0, 200));

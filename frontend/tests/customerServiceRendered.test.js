@@ -117,11 +117,13 @@ test('a paid order says the refund comes first, and an open request is shown ins
   assert.equal(button(c, /cancel/i), undefined)
 })
 
-test('a return is requested with a reason and details while the 48-hour window is open', async () => {
+test('a return is requested with a reason and details while the 7-day window is open', async () => {
   const setOrders = signedIn([order({ status: 'Delivered', returnUntil: new Date(Date.now() + 3600000).toISOString() })])
   routes['/api/order/return'] = () => { setOrders([order({ status: 'Return Requested' })]); return { success: true, message: 'Received.' } }
   const c = await mount(Orders)
   await click(button(c, /^Request a return$/))
+  assert.match(c.querySelector('.order-request').textContent, /Delivered later than promised/)
+  assert.match(c.querySelector('.order-request').textContent, /we pay the return courier/i)
   await setValue(c.querySelector('.order-request select'), 'damaged')
   await setValue(c.querySelector('.order-request textarea'), 'Tear near the border')
   await click(button(c, /^Send return request$/))

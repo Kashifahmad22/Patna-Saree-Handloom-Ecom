@@ -6,9 +6,9 @@ import { policyPages } from '../src/config/policies.js'
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
 const rewriteRegex = new RegExp(`^${vercel.rewrites.find(item => item.destination === '/index.html').source}$`)
 
-test('four policy pages have unique keys and paths', () => {
-    assert.deepEqual(policyPages.map(page => page.key).sort(), ['privacy', 'returns', 'shipping', 'terms'])
-    assert.equal(new Set(policyPages.map(page => page.path)).size, 4)
+test('policy pages have unique keys and paths', () => {
+    assert.deepEqual(policyPages.map(page => page.key).sort(), ['privacy', 'returns', 'selfAudit', 'shipping', 'terms'])
+    assert.equal(new Set(policyPages.map(page => page.path)).size, 5)
 })
 
 test('policy paths resolve through the SPA rewrite', () => {

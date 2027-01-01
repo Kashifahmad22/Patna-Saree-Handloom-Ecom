@@ -85,3 +85,19 @@ export const createAdminLoginLimiter = ({ limit = 5 } = {}) => rateLimit({
     skipSuccessfulRequests: true,
     message: { success: false, message: 'Too many failed admin sign-in attempts. Try again in 15 minutes.' }
 })
+
+// Each complaint sends two emails.
+export const createComplaintLimiter = ({ limit = 10 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 60 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many complaints from this network. Please call or email us instead.' }
+})
+
+// Stops anyone guessing ticket numbers.
+export const createComplaintTrackLimiter = ({ limit = 30 } = {}) => rateLimit({
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'Too many attempts. Please try again in a few minutes.' }
+})

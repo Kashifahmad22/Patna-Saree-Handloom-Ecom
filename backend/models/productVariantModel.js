@@ -13,7 +13,15 @@ const productVariantSchema = new mongoose.Schema({
     stockOnHand: { type: Number, required: true, min: 0, default: 0, validate: Number.isSafeInteger },
     reserved: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger },
     lowStockThreshold: { type: Number, min: 0, default: 2, validate: Number.isSafeInteger },
-    active: { type: Boolean, default: true }
+    active: { type: Boolean, default: true },
+    // Every price this variant was on sale at, and since when (see utils/priceHistory.js).
+    priceHistory: {
+        type: [new mongoose.Schema({
+            pricePaise: { type: Number, required: true },
+            at: { type: Date, required: true }
+        }, { _id: false })],
+        default: []
+    }
 }, { timestamps: true });
 
 productVariantSchema.index({ sku: 1 }, { unique: true });

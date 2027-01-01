@@ -71,6 +71,13 @@ const OrderPrint = ({ token }) => {
           {!packing && (
             <dl>{doc.totals.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           )}
+          {!packing && doc.tax && (
+            <table>
+              <caption>GST included in the total</caption>
+              <thead><tr>{doc.tax.columns.map(column => <th key={column} scope='col'>{column}</th>)}</tr></thead>
+              <tbody>{doc.tax.rows.map(row => <tr key={`${row[0]}-${row[1]}`}>{row.map((cell, index) => <td key={index}>{cell}</td>)}</tr>)}</tbody>
+            </table>
+          )}
           {doc.collect && <p className='print-sheet__collect'>Cash to collect on delivery: {doc.collect}</p>}
         </article>
       )}

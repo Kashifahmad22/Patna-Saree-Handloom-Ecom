@@ -3,17 +3,20 @@ import { useContext } from 'react'
 import { ShopContext } from '../context/ShopContext'
 import { getWhatsAppSupportUrl } from '../config/support'
 import InfoPageLayout from '../components/InfoPageLayout'
+import GrievanceOfficer from '../components/GrievanceOfficer'
 import Icon from '../components/Icons'
+import PaymentHelp from '../components/PaymentHelp'
 
 const QUICK_LINKS = [
   { icon: 'bag', label: 'Track an order', text: 'See the status of orders placed with your account.', url: '/orders' },
   { icon: 'truck', label: 'Shipping & delivery', text: 'How and where we deliver.', url: '/shipping-policy' },
-  { icon: 'returns', label: 'Returns & exchanges', text: 'What to do if something is not right.', url: '/returns-policy' }
+  { icon: 'returns', label: 'Returns & exchanges', text: 'What to do if something is not right.', url: '/returns-policy' },
+  { icon: 'chat', label: 'Make a complaint', text: 'Get a ticket number and a reply within 48 hours.', url: '/complaints' }
 ]
 
 const Contact = () => {
   const { siteSettings } = useContext(ShopContext)
-  const { support } = siteSettings
+  const { support, legal } = siteSettings
   const whatsappUrl = getWhatsAppSupportUrl(support.whatsapp)
   const hasContact = Boolean(whatsappUrl || support.phone || support.email)
 
@@ -80,6 +83,14 @@ const Contact = () => {
             </li>
           ))}
         </ul>
+        <PaymentHelp />
+
+        {legal.grievanceOfficer?.name && (
+          <>
+            <h2>Grievance officer</h2>
+            <p>If we have not solved your problem, this person is responsible for complaints: <GrievanceOfficer officer={legal.grievanceOfficer} /></p>
+          </>
+        )}
       </section>
     </InfoPageLayout>
   )

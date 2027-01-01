@@ -9,7 +9,7 @@ const policyPage = key => policyPages.find(page => page.key === key)
 
 // Every statement here comes from public store settings or from checkout behaviour that already exists.
 // A row only says something useful: no filler for a blank setting, and no delivery time, return window or
-// serviceability is ever implied. Payment leads with paying online; cash on delivery is never promoted.
+// serviceability is ever implied. Paying online comes first; cash on delivery is stated with its advance.
 const ProductTrustInfo = ({ settings, loaded, error }) => {
   if (!loaded && !error) return null
 
@@ -69,9 +69,13 @@ const ProductTrustInfo = ({ settings, loaded, error }) => {
         <div>
           <dt>Payment</dt>
           <dd>
-            <p>{checkout.prepaidAvailable
-              ? 'Pay online with UPI, cards or netbanking at checkout.'
-              : 'Payment options are shown at checkout.'}</p>
+            {checkout.prepaidAvailable && <p>Pay online with UPI, cards or netbanking at checkout.</p>}
+            {checkout.codAvailable && (
+              <p>{checkout.codAdvancePercent > 0
+                ? `Cash on delivery: pay ${checkout.codAdvancePercent}% online to confirm the order and the rest in cash.`
+                : 'Cash on delivery is available.'}</p>
+            )}
+            {!checkout.prepaidAvailable && !checkout.codAvailable && <p>Payment options are shown at checkout.</p>}
           </dd>
         </div>
         <div>

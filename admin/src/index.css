@@ -340,6 +340,7 @@ form > section.grid{
 .print-sheet h2 { font-size: 22px; font-weight: 700; }
 .print-sheet h3 { margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .print-sheet table { width: 100%; border-collapse: collapse; }
+.print-sheet caption { padding-bottom: 4px; font-size: 12px; font-weight: 600; text-align: left; }
 .print-sheet th, .print-sheet td { padding: 10px 8px; border-bottom: 1px solid #ddd; text-align: left; }
 .print-sheet th:nth-child(n+3), .print-sheet td:nth-child(n+3) { text-align: right; }
 .print-sheet dl { display: grid; gap: 6px; justify-self: end; width: 260px; }

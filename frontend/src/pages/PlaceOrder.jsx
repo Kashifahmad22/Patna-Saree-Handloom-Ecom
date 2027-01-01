@@ -1,10 +1,12 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import PageHeading from '../components/PageHeading'
+import PaymentHelp from '../components/PaymentHelp'
 import CheckoutSummary from '../components/CheckoutSummary'
 import Icon from '../components/Icons'
 import { trustItems } from '../utils/trustItems'
 import { ShopContext } from '../context/ShopContext'
+import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { openRazorpayCheckout } from '../utils/razorpayCheckout'
@@ -355,6 +357,11 @@ const PlaceOrder = () => {
                         onChange={event => setWhatsappOptIn(event.target.checked)} className='mt-1 h-5 w-5' />
                     <span>Send my order updates on WhatsApp to this mobile number (optional).</span>
                 </label>
+                <p className='text-sm text-stone-600'>
+                    We use these details only to deliver and support your order. See our{' '}
+                    <Link to='/privacy-policy' target='_blank' className='underline'>Privacy Policy</Link> and{' '}
+                    <Link to='/terms-and-conditions' target='_blank' className='underline'>Terms &amp; Conditions</Link>.
+                </p>
             </div>
 
             <aside className='checkout-summary'>
@@ -435,6 +442,7 @@ const PlaceOrder = () => {
                             ))}
                         </ul>
                     )}
+                    <PaymentHelp />
                 </fieldset>
             </aside>
         </form>

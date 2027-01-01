@@ -1,9 +1,10 @@
 import PropTypes from 'prop-types'
 
-const ProductPrice = ({ price, mrp, compact = false, from = false }) => {
-  const hasDiscount = !from && Number.isFinite(price) && Number.isFinite(mrp) && mrp > price
+const ProductPrice = ({ price, priorPrice, compact = false, from = false }) => {
+  const hasDiscount = !from && Number.isFinite(price) && Number.isFinite(priorPrice) && priorPrice > price
+  // `priorPrice` is the lowest price of the 30 days before the reduction, never the MRP.
   // Whole percent, matching the card badge, so one product never shows two different discounts.
-  const discountPercent = hasDiscount ? Math.round((mrp - price) / mrp * 100) : 0
+  const discountPercent = hasDiscount ? Math.round((priorPrice - price) / priorPrice * 100) : 0
 
   if (!Number.isFinite(price)) return <p className='text-sm text-stone-600'>Price unavailable</p>
 
@@ -15,7 +16,7 @@ const ProductPrice = ({ price, mrp, compact = false, from = false }) => {
       {hasDiscount && (
         <>
           <span className='product-price__mrp text-sm text-stone-500 line-through'>
-            ₹{mrp.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+            ₹{priorPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
           </span>
           <span className='product-price__off text-xs font-semibold text-emerald-800'>{discountPercent}% off</span>
         </>
@@ -26,7 +27,7 @@ const ProductPrice = ({ price, mrp, compact = false, from = false }) => {
 
 ProductPrice.propTypes = {
   price: PropTypes.number,
-  mrp: PropTypes.number,
+  priorPrice: PropTypes.number,
   compact: PropTypes.bool,
   from: PropTypes.bool
 }

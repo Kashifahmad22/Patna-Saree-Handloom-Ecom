@@ -1,4 +1,5 @@
 import { balancePaise, hasCodAdvance } from "./codAdvance.js";
+import { orderTax } from "./gst.js";
 import { allowedNextStatuses } from "./orderFulfillment.js";
 import { adminRefundView, customerRefundStatus } from "./refunds.js";
 import { customerCancelMode, returnDeadline } from "./orderRequests.js";
@@ -20,7 +21,7 @@ export const withDisplayAmounts = order => {
 export const serializeAdminOrder = order => {
     const data = withDisplayAmounts(order);
     // Replaces the raw refund records so idempotency keys never reach the browser.
-    return { ...data, ...adminRefundView(data), allowedStatuses: allowedNextStatuses(data) };
+    return { ...data, ...adminRefundView(data), allowedStatuses: allowedNextStatuses(data), tax: orderTax(data.items, data.totalPaise) };
 };
 
 // Customer-facing reference derived from the order id (last 12 hex characters), so no schema change is needed.
@@ -67,6 +68,8 @@ export const serializeCustomerOrder = order => {
         shippingPaise: data.shippingPaise,
         onlineDiscountPaise: data.onlineDiscountPaise || 0,
         totalPaise: data.totalPaise,
+        // GST included in the total; null on orders placed before products carried a rate.
+        taxPaise: orderTax(data.items, data.totalPaise)?.taxPaise ?? null,
         address: data.address,
         status: data.status,
         paymentMethod: data.paymentMethod,

@@ -1,3 +1,5 @@
+import { recordOfferedPrices } from "../utils/priceHistory.js";
+import { assertPublishableDeclarations } from "../utils/productDeclarations.js";
 import fs from "node:fs/promises";
 import mongoose from "mongoose";
 import { v2 as cloudinary } from "cloudinary";
@@ -159,11 +161,13 @@ const addProduct = async (req, res) => {
                     mrpPaise: payload.mrpPaise ?? undefined,
                     images,
                     details: payload.details || {},
+                    declarations: payload.declarations,
                     status: payload.status === "published" ? "published" : "draft",
                     ...resolveBadgeFlags(payload),
                     seo: payload.seo || {}
                 }], { session });
                 await attachVariants(product, payload.variants, session);
+                await recordOfferedPrices(product, session);
             });
         } finally {
             await session.endSession();
@@ -206,7 +210,14 @@ const updateProduct = async (req, res) => {
         const status = resolveStatusForEdit(product.status, payload.status);
         const plan = planVariantChanges(existingVariants, payload.variants);
         validatePublishableProduct(
-            { ...payload, status, variants: plan.activeCount > 0 ? [{ active: true }] : [] },
+            {
+                ...payload,
+                // Values the form did not send are kept, so the check looks at what will be stored.
+                declarations: payload.declarations ?? product.declarations,
+                mrpPaise: payload.mrpPaise === undefined ? product.mrpPaise : payload.mrpPaise,
+                status,
+                variants: plan.activeCount > 0 ? [{ active: true }] : []
+            },
             images
         );
 
@@ -219,6 +230,7 @@ const updateProduct = async (req, res) => {
                     { runValidators: true, session }
                 );
                 await applyVariantPlan(product, plan, session);
+                await recordOfferedPrices({ _id: product._id, pricePaise: payload.pricePaise, status }, session);
             });
         } finally {
             await session.endSession();
@@ -508,6 +520,7 @@ const updateProductStatus = async (req, res) => {
             if (!activeVariant) {
                 return res.status(400).json({ success: false, message: "Add at least one active SKU before publishing." });
             }
+            assertPublishableDeclarations(current);
         }
         const product = await productModel.findByIdAndUpdate(
             req.params.productId,
@@ -515,6 +528,7 @@ const updateProductStatus = async (req, res) => {
             { returnDocument: "after", runValidators: true }
         );
         if (!product) return res.status(404).json({ success: false, message: "Product not found." });
+        await recordOfferedPrices(product);
         return res.json({ success: true, message: "Product status updated." });
     } catch (error) {
         return respondError(res, error);

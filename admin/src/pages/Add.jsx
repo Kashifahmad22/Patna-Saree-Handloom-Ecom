@@ -9,6 +9,7 @@ import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../util
 import StockAdjuster from '../components/StockAdjuster'
 import { isArchived, statusLabel } from '../utils/productStatus'
 import { setUnsavedChanges, hasUnsavedChanges, LEAVE_MESSAGE } from '../utils/unsavedChanges'
+import { BLANK_DECLARATIONS, GST_RATES, MAKER_ROLE_LABELS, isImported, toDeclarationsPayload } from '../utils/declarations'
 import { resolveLoadState } from '../utils/catalogueList'
 import {
   ATTRIBUTE_FIELDS, MAX_ATTRIBUTE_LENGTH, attributeError, cleanAttributes, legacyAttributeNote
@@ -45,6 +46,7 @@ const blankProduct = () => ({
   status: 'draft',
   bestseller: false,
   fastSelling: false,
+  declarations: { ...BLANK_DECLARATIONS },
   details: {
     fabric: '',
     composition: '',
@@ -254,6 +256,7 @@ const Add = ({ token }) => {
           price: (found.pricePaise / 100).toFixed(2),
           mrp: found.mrpPaise ? (found.mrpPaise / 100).toFixed(2) : '',
           details: { ...blankProduct().details, ...found.details },
+          declarations: { ...BLANK_DECLARATIONS, ...found.declarations, countryOfOrigin: found.declarations?.countryOfOrigin || 'India' },
           variants: found.variants?.map(variant => ({
             ...variant,
             priceOverride: variant.priceOverridePaise == null
@@ -292,6 +295,11 @@ const Add = ({ token }) => {
   const setDetail = (field, value) => setProduct(current => ({
     ...current,
     details: { ...current.details, [field]: value }
+  }))
+
+  const setDeclaration = (field, value) => setProduct(current => ({
+    ...current,
+    declarations: { ...current.declarations, [field]: value }
   }))
 
   const addUploads = event => {
@@ -439,6 +447,7 @@ const Add = ({ token }) => {
       collections: [...new Set(collectionTags.split(',').map(tag => tag.trim()).filter(Boolean))],
       pricePaise,
       mrpPaise,
+      declarations: toDeclarationsPayload(product.declarations),
       details: {
         ...attributeCheck.details,
         specifications: (product.details.specifications || []).filter(specification =>
@@ -620,7 +629,7 @@ const Add = ({ token }) => {
             <input required min='0' step='0.01' type='number' value={product.price}
               onChange={event => setField('price', event.target.value)} className='px-3 py-2' />
           </label>
-          <label className='grid gap-1'>MRP (₹, optional)
+          <label className='grid gap-1'>MRP (₹, needed to publish)
             <input min='0' step='0.01' type='number' value={product.mrp}
               onChange={event => setField('mrp', event.target.value)} className='px-3 py-2' />
           </label>
@@ -731,6 +740,45 @@ const Add = ({ token }) => {
           )}
         </section>
       )}
+
+      <section className='admin-card grid gap-3'>
+        <h2 className='font-medium'>Legal details</h2>
+        <p className='text-sm text-gray-600'>
+          Needed by law before a product can be published. Copy them from the label or ask your supplier. Ask your CA for the
+          HSN code and GST rate.
+        </p>
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
+          <label className='grid min-w-0 gap-1'>The name below is the
+            <select value={product.declarations.makerRole} onChange={event => setDeclaration('makerRole', event.target.value)} className='px-3 py-2 w-full min-w-0'>
+              <option value=''>Choose one</option>
+              {Object.entries(MAKER_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {[
+            ['makerName', 'Name', 160, ''],
+            ['makerAddress', 'Full address with PIN code', 300, ''],
+            ['netQuantity', 'Net quantity', 80, 'For example: 1 saree with blouse piece'],
+            ['dimensions', 'Size in cm or metres', 120, 'For example: 5.5 m x 1.1 m'],
+            ['countryOfOrigin', 'Country of origin', 60, 'India'],
+            ...(isImported(product.declarations) ? [
+              ['importerName', 'Importer name', 160, ''],
+              ['importerAddress', 'Importer address', 300, '']
+            ] : []),
+            ['hsnCode', 'HSN code', 8, '4, 6 or 8 digits']
+          ].map(([field, label, max, placeholder]) => (
+            <label key={field} className='grid min-w-0 gap-1'>{label}
+              <input value={product.declarations[field] || ''} maxLength={max} placeholder={placeholder}
+                onChange={event => setDeclaration(field, event.target.value)} className='w-full min-w-0 px-3 py-2' />
+            </label>
+          ))}
+          <label className='grid min-w-0 gap-1'>GST rate (already inside your price)
+            <select value={product.declarations.gstRatePercent ?? ''} onChange={event => setDeclaration('gstRatePercent', event.target.value)} className='px-3 py-2 w-full min-w-0'>
+              <option value=''>Choose one</option>
+              {GST_RATES.map(rate => <option key={rate} value={rate}>{rate}%</option>)}
+            </select>
+          </label>
+        </div>
+      </section>
 
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Inventory and SKU</h2>

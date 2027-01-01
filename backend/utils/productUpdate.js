@@ -19,6 +19,7 @@ export const buildProductUpdate = ({ payload, product, images, status }) => {
         pricePaise: payload.pricePaise,
         images,
         details: payload.details || {},
+        ...(payload.declarations === undefined ? {} : { declarations: payload.declarations }),
         status,
         ...resolveBadgeFlags(payload, product),
         seo: payload.seo || {}

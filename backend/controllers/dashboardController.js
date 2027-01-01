@@ -1,6 +1,7 @@
 import orderModel from "../models/orderModel.js";
 import productModel from "../models/productModel.js";
 import productVariantModel from "../models/productVariantModel.js";
+import complaintModel from "../models/complaintModel.js";
 import reviewModel from "../models/reviewModel.js";
 import userModel from "../models/userModel.js";
 import subscriberModel from "../models/subscriberModel.js";
@@ -50,6 +51,7 @@ const readinessChecklist = ({ settings, publishedProducts, razorpayReady }) => {
         { key: "support", label: "Add a support phone or WhatsApp number", done: Boolean(support.phone || support.whatsapp), link: "/settings#support" },
         { key: "support-email", label: "Add a support email", done: Boolean(support.email), link: "/settings#support" },
         { key: "legal", label: "Add registered address and GSTIN", done: Boolean(legal.registeredAddress && legal.gstin), link: "/settings#legal" },
+        { key: "grievance", label: "Name a grievance officer", done: Boolean(legal.grievanceOfficer?.name && (legal.grievanceOfficer.phone || legal.grievanceOfficer.email)), link: "/settings#legal" },
         { key: "hero", label: "Upload homepage banner slides", done: (settings?.heroSlides || []).length > 0, link: "/settings#hero" },
         { key: "payments", label: "Take real online payments (Razorpay live mode)", done: razorpayReady, link: null }
     ];
@@ -64,7 +66,7 @@ export const getDashboard = async (req, res) => {
 
         const [
             current, previous, daily, statusRows, topProducts, recentOrders,
-            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews, cancellationRequests,
+            productCounts, lowStock, outOfStock, pendingReviews, paymentReviews, cancellationRequests, openComplaints,
             customers, subscribers, settings
         ] = await Promise.all([
             orderModel.aggregate([
@@ -127,6 +129,7 @@ export const getDashboard = async (req, res) => {
             reviewModel.countDocuments({ status: { $in: ["pending", "flagged"] } }),
             orderModel.countDocuments({ paymentReviewRequired: true }),
             orderModel.countDocuments({ "cancellationRequest.status": "open" }),
+            complaintModel.countDocuments({ status: { $ne: "resolved" } }),
             userModel.estimatedDocumentCount(),
             subscriberModel.countDocuments({ status: "subscribed" }),
             storefrontSettingsModel.findOne({ key: "primary" }).lean()
@@ -161,6 +164,7 @@ export const getDashboard = async (req, res) => {
                 inTransit: IN_TRANSIT.reduce((sum, status) => sum + (statusCounts[status] || 0), 0),
                 returnRequests: statusCounts["Return Requested"] || 0,
                 cancellationRequests,
+                openComplaints,
                 pendingReviews,
                 paymentReviews,
                 lowStock: lowStock.length,

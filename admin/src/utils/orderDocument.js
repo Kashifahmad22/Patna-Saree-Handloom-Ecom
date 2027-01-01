@@ -20,6 +20,30 @@ const paymentText = order => {
 
 const toPaise = rupees => Math.round(Number(rupees || 0) * 100)
 
+// GST inside the total, one row per HSN code and rate. CGST and SGST apply when the shop and the customer are in the
+// same state, IGST otherwise; without a GSTIN no such split is claimed.
+const buildTax = (tax, gstin, state) => {
+  if (!tax?.lines?.length) return null
+  const groups = new Map()
+  for (const line of tax.lines) {
+    const key = `${line.hsnCode}|${line.ratePercent}`
+    const group = groups.get(key) || { ...line, taxablePaise: 0, taxPaise: 0 }
+    group.taxablePaise += line.taxablePaise
+    group.taxPaise += line.taxPaise
+    groups.set(key, group)
+  }
+  const sameState = gstin?.startsWith('10') && (state || '').trim().toLowerCase() === 'bihar'
+  const names = !gstin ? ['GST included'] : sameState ? ['CGST', 'SGST'] : ['IGST']
+  return {
+    columns: ['HSN', 'GST rate', 'Taxable value', ...names],
+    rows: [...groups.values()].map(group => {
+      const half = Math.floor(group.taxPaise / 2)
+      const amounts = sameState ? [half, group.taxPaise - half] : [group.taxPaise]
+      return [group.hsnCode, `${group.ratePercent}%`, formatPaise(group.taxablePaise), ...amounts.map(formatPaise)]
+    })
+  }
+}
+
 // Everything the printed invoice and packing slip show. Details the store has not filled in are left out, never guessed.
 export const buildOrderDocument = (order, settings) => {
   const { brand = {}, legal = {}, support = {} } = settings || {}
@@ -61,6 +85,7 @@ export const buildOrderDocument = (order, settings) => {
       }
     }),
     totals,
+    tax: buildTax(order.tax, legal.gstin, address.state),
     collect: awaitingCash ? formatPaise(totalPaise - (order.codAdvancePaise || 0)) : '',
     courier: [order.shipping?.courierName, order.shipping?.trackingNumber].filter(Boolean).join(' · ')
   }

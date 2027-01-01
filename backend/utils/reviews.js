@@ -137,6 +137,7 @@ export const toPublicReview = review => ({
     displayName: review.displayName,
     date: review.source === "imported" && review.imported?.reviewDate ? review.imported.reviewDate : review.createdAt,
     verifiedPurchase: review.source === "customer" && review.verifiedPurchase === true,
+    enteredByStore: review.source === "imported",
     images: (review.images || []).map(image => ({ url: image.url }))
 });
 

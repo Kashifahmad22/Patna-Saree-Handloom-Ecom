@@ -136,8 +136,8 @@ test("cancelling a refunded order closes its cancellation request and tells the 
     assert.deepEqual(events, ["order_cancelled"]);
 });
 
-test("a return can be requested within 48 hours of delivery", async () => {
-    stored = deliveredAt(47 * HOUR);
+test("a return can be requested within 7 days of delivery", async () => {
+    stored = deliveredAt((7 * 24 - 1) * HOUR);
     const res = await call(requestReturn, { reason: "damaged", details: "Tear near the border" });
     assert.equal(res.statusCode, 200);
     assert.equal(stored.status, "Return Requested");
@@ -148,10 +148,10 @@ test("a return can be requested within 48 hours of delivery", async () => {
 
 test("a return is refused late, twice, without a known reason or details, or before delivery", async () => {
     const good = { reason: "damaged", details: "Tear near the border" };
-    stored = deliveredAt(49 * HOUR);
+    stored = deliveredAt((7 * 24 + 1) * HOUR);
     const late = await call(requestReturn, good);
     assert.equal(late.statusCode, 409);
-    assert.match(late.body.message, /48 hours/);
+    assert.match(late.body.message, /7 days/);
     stored = make({ status: "Shipped" });
     assert.equal((await call(requestReturn, good)).statusCode, 409);
     stored = make({ status: "Delivered" });
@@ -174,7 +174,7 @@ test("customers see which actions are open to them and nothing internal", () => 
     assert.equal(open.cancellationRequest, "open");
     assert.equal(serializeCustomerOrder(make()).cancellationRequest, "");
     assert.ok(serializeCustomerOrder(deliveredAt(HOUR)).returnUntil);
-    assert.equal(serializeCustomerOrder(deliveredAt(49 * HOUR)).returnUntil, null);
+    assert.equal(serializeCustomerOrder(deliveredAt((7 * 24 + 1) * HOUR)).returnUntil, null);
     assert.equal(serializeCustomerOrder(make()).returnUntil, null);
 });
 
@@ -214,4 +214,10 @@ test("a COD refund needs collected cash, a cash-on-delivery order and complete d
         assert.equal((await call(recordCodRefund, { ...refund, ...bad })).statusCode, 400, JSON.stringify(bad));
     }
     assert.equal((await call(recordCodRefund, { ...refund, method: "cash", reference: "" })).statusCode, 201);
+});
+
+test("a parcel that came late is a reason to return it", async () => {
+    stored = deliveredAt(HOUR);
+    assert.equal((await call(requestReturn, { reason: "late_delivery", details: "Came after the wedding" })).statusCode, 200);
+    assert.equal(stored.returnRequest.reason, "late_delivery");
 });

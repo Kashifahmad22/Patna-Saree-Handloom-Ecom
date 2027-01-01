@@ -11,17 +11,20 @@ Customers may request a return under the following circumstances:
 - The product received is damaged.
 - The product received is defective.
 - The wrong product or a different item was delivered.
-- The product received has a significant mismatch with its advertised description.
+- The product received does not match its description on the website.
+- The product arrived later than the delivery time we gave, unless the delay was caused by an event nobody could control.
 
 To be eligible for a return:
 
-- The issue must be reported within **48 hours of delivery**.
+- The issue must be reported within **7 days of delivery**.
 - The product must be unused, unworn, and unwashed.
 - Original packaging, tags, labels, and accessories must be retained.
-- Customers must provide clear photographs or videos showing the issue.
+- For damage, a defect or a wrong product, please send photographs or a video showing it. An unboxing video helps but is not required.
 - The order number or purchase details must be shared.
 
-Returns will be reviewed by our customer support team before approval.
+We reply to every return request within 48 hours.
+
+We do not take back a product only because you changed your mind, so please check the details, size and photographs before ordering, or ask us for more photos.
 
 ## 2. Non-Returnable Products
 
@@ -43,7 +46,7 @@ We may offer exchanges in the following situations:
 - You received an incorrect product.
 - The delivered product has a significant quality or description issue.
 
-Exchange requests must be submitted within **48 hours of delivery**.
+Exchange requests must be made within **7 days of delivery**.
 
 All exchanges are subject to product availability and verification by our team.
 
@@ -54,9 +57,10 @@ If the requested replacement is unavailable, we will discuss an appropriate alte
 Refunds may be provided in cases where:
 
 - A return request is approved.
-- The product delivered is damaged or defective and a replacement is unavailable or unsuitable.
-- An incorrect product was delivered and an appropriate replacement cannot be arranged.
-- An order is cancelled after payment, subject to the applicable cancellation conditions.
+- The product delivered is damaged or defective. You may choose a refund or a replacement.
+- An incorrect product was delivered. You may choose a refund or the correct product.
+- The order arrived late and you return it.
+- An order is cancelled before dispatch.
 
 Once a refund is approved, it will generally be initiated within **5–7 business days**.
 
@@ -70,9 +74,8 @@ For Cash on Delivery orders, the advance paid online will generally be refunded 
 
 Customers may request cancellation before their order has been dispatched.
 
-- Cancellation requests should be submitted as early as possible.
-- Once an order has been dispatched, cancellation may not be possible.
-- If a prepaid order is successfully cancelled, the eligible refund will be initiated to the original payment method.
+- You can cancel from **My orders** until the order is dispatched. There is no cancellation fee.
+- If a prepaid order is cancelled, the full amount is refunded to the original payment method.
 - If a Cash on Delivery order is cancelled before dispatch, the advance will be refunded in full to the original payment method.
 - Orders already delivered cannot be treated as cancelled and must follow the applicable return policy.
 
@@ -82,7 +85,7 @@ Cash on Delivery orders are confirmed with an advance of 30% of the order total,
 
 - **We cancel the order, or cannot deliver it for a reason that is not yours:** the advance is refunded in full.
 - **You receive a damaged, defective or incorrect product and a refund is approved:** the advance and the cash you paid are both refunded.
-- **You refuse the parcel without a problem with the product, or cannot be reached for delivery:** we deduct the actual courier charges for sending and returning the parcel, and refund the rest of the advance. We will share the amount deducted with you.
+- **You refuse the parcel, or cannot be reached for delivery:** the advance is refunded in full once the parcel is back with us. We deduct nothing. If this happens repeatedly, we may offer you only online payment on later orders.
 
 Refunds of the advance are generally initiated within 5–7 business days of the cancellation, or of the parcel returning to us.
 
@@ -92,19 +95,18 @@ Nothing in this section limits statutory cancellation or refund rights under app
 
 To raise a request, follow these steps:
 
-1. Contact our customer support team within 48 hours of delivery.
-2. Share your order number and registered mobile number.
-3. Explain the issue clearly.
-4. Attach photographs or an unboxing video showing the concern.
-5. Our team will review your request and communicate the next steps.
+1. Within 7 days of delivery, open **My orders**, find the order and choose **Request a return**. You can also call or email us with your order number.
+2. Tell us what is wrong.
+3. Send photographs or a video if the product is damaged, defective or wrong.
+4. We reply within 48 hours and arrange the return courier.
 
 Please do not ship any product back without receiving return instructions from our support team.
 
 ## 7. Return Shipping Charges
 
-- If the product is damaged, defective, incorrect, or significantly different from its description, we will arrange an appropriate resolution, including return shipping where applicable.
-- For other approved returns, shipping arrangements and charges will be communicated before proceeding.
-- Customers will not be charged for resolving issues that are legally the responsibility of the seller.
+- We pay the return courier for every return accepted under section 1: damaged, defective, wrong, not as described or late.
+- You pay nothing, and nothing is deducted from your refund for it.
+- If you have to send the parcel yourself because no courier can collect it, we pay back the courier charge with your refund.
 
 ## 8. Important Guidelines
 
@@ -116,15 +118,14 @@ Please do not ship any product back without receiving return instructions from o
 
 ## 9. Contact Us
 
-For all return, exchange, refund, and cancellation-related queries, please contact us:
+For any question about returns, exchanges, refunds or cancellation:
 
-**Business Name:** Patna Saree Handloom (PSH)
-**Business Location:** Begusarai, Bihar, India
-**Email:** support@patnasarihandloom.com
-**Phone:** +91 93042 90028
-**WhatsApp:** +91 79039 61202
-**Website:** www.patnasarihandloom.com
+**Business Name:** Patna Saree Handloom (PSH)  
+**Address:** Hira Babu Market, Traffic Chowk, Begusarai, Bihar 851101, India  
+**Email:** support@patnasarihandloom.com  
+**Phone:** +91 9304290028  
+**Website:** https://www.patnasarihandloom.com
 
-Our team will be happy to assist you and ensure a smooth shopping experience.
+To make a complaint, use the **Complaints** page linked at the bottom of every page. You get a ticket number, a copy of your complaint by email, a reply within 48 hours and a solution within one month. Our grievance officer's details are on the Contact page.
 
-**Patna Saree Handloom – Tradition, Trust & Elegance**
+**Patna Saree Handloom – Tradition, Trust & Elegance.**

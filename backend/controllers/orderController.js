@@ -29,6 +29,7 @@ import { markCodCollected } from "../utils/orderPayments.js";
 import { removePurchasedFromCart } from "../utils/cartPurchase.js";
 import { reviewState } from "../utils/paymentReview.js";
 import paymentAnomalyModel from "../models/paymentAnomalyModel.js";
+import { orderTax } from "../utils/gst.js";
 import { deductAvailableStock, restoreDeductedStock } from "../utils/orderStock.js";
 import {
     REVIEW_REASONS,
@@ -99,7 +100,9 @@ export const buildOrderItems = async (items, session) => {
             name: product.name,
             image: imagesForVariant(product.images, variant.sku).map(image => image.url),
             quantity: item.quantity,
-            unitPricePaise
+            unitPricePaise,
+            hsnCode: product.declarations?.hsnCode || "",
+            gstRatePercent: product.declarations?.gstRatePercent ?? undefined
         });
     }
     return orderItems;
@@ -148,6 +151,7 @@ const quoteOrder = async (req, res) => {
                 options,
                 unitPricePaise,
                 lineTotalPaise: unitPricePaise * quantity,
+                gstRatePercent: product.declarations?.gstRatePercent ?? undefined,
                 status: available >= quantity ? "ok" : "insufficient",
                 availableQuantity: available >= quantity ? undefined : available
             };
@@ -155,6 +159,7 @@ const quoteOrder = async (req, res) => {
         const priced = lines.filter(line => Number.isSafeInteger(line.unitPricePaise));
         const subtotalPaise = priced.reduce((sum, line) => sum + line.lineTotalPaise, 0);
         const shippingPaise = calculateShippingPaise(subtotalPaise, settings?.shipping);
+        const discountPaise = onlineDiscountPaise(settings, subtotalPaise);
         return res.json({
             success: true,
             lines,
@@ -163,7 +168,10 @@ const quoteOrder = async (req, res) => {
             totalPaise: subtotalPaise + shippingPaise,
             ...codAdvanceTerms(settings, subtotalPaise + shippingPaise),
             // totalPaise is the cash price; paying the whole order online costs this much less.
-            onlineDiscountPaise: onlineDiscountPaise(settings, subtotalPaise),
+            onlineDiscountPaise: discountPaise,
+            // GST already inside the cash and the online total; null until every product has a rate.
+            taxPaise: orderTax(priced, subtotalPaise + shippingPaise)?.taxPaise ?? null,
+            onlineTaxPaise: orderTax(priced, subtotalPaise + shippingPaise - discountPaise)?.taxPaise ?? null,
             hasIssues: lines.some(line => line.status !== "ok")
         });
     } catch (error) {
