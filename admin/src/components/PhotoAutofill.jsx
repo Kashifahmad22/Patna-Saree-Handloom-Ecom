@@ -4,14 +4,14 @@ import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
 import { backendUrl } from '../config'
 import AdminIcon from './AdminIcon'
-import { productPhoto, shrinkPhoto } from '../utils/shrinkPhoto'
+import { productPhoto, savedPhoto, shrinkPhoto } from '../utils/shrinkPhoto'
 
 const MAX_LABELS = 3
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 // One place to add photos and have them read. The first photos are sent to the AI for a draft as soon as they are
 // added, unless that is switched off. The admin still checks and saves the draft.
-const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, onDraft }) => {
+const PhotoAutofill = ({ token, photos, productType, facts, typedText, available, startOn, onAdd, onDraft, children }) => {
   const [automatic, setAutomatic] = useState(startOn)
   const [labels, setLabels] = useState([])
   const [working, setWorking] = useState(false)
@@ -37,10 +37,17 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
     event.target.value = ''
     const files = await Promise.all(chosen.map(productPhoto))
     if (files.length === 0 || !onAdd(files)) return
-    if (available && automatic && photos.length === 0) fill(files, labels)
+    if (available && automatic && !hasNewPhotos) fill(files, labels)
   }
 
-  const fill = async (photoFiles, labelFiles) => {
+  // Saved photos of an existing product are addresses, new ones are files.
+  const hasNewPhotos = photos.some(photo => photo instanceof File)
+  const writeAgain = () => {
+    if (typedText && !window.confirm('Replace the name and description with new text from the AI?')) return
+    fill(photos, labels, { rewrite: true })
+  }
+
+  const fill = async (photoFiles, labelFiles, options) => {
     if (working) return
     const controller = new AbortController()
     controllerRef.current = controller
@@ -48,13 +55,16 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
     setMessage('')
     try {
       const form = new FormData()
-      for (const file of [...photoFiles, ...labelFiles]) form.append('images', await shrinkPhoto(file), 'photo.jpg')
+      for (const file of [...photoFiles, ...labelFiles]) {
+        form.append('images', await shrinkPhoto(typeof file === 'string' ? await savedPhoto(file) : file), 'photo.jpg')
+      }
       form.append('labelCount', String(labelFiles.length))
       form.append('productType', productType)
+      form.append('facts', JSON.stringify(facts))
       const { data } = await axios.post(`${backendUrl}/api/product/autofill`, form, { headers: { token }, signal: controller.signal })
       if (controller.signal.aborted) return
       if (!data.success) throw new Error(data.message)
-      const count = onDraft(data.draft)
+      const count = onDraft(data.draft, options)
       setMessage(count === 0
         ? 'Nothing new to fill in. What you typed was not changed.'
         : `${count} ${count === 1 ? 'detail' : 'details'} filled in and highlighted below. Check each one: AI can be wrong.`)
@@ -79,16 +89,17 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
       </span>
       {available ? (
         <>
+          {children}
           <label className='flex items-start gap-2 text-sm'>
             <input type='checkbox' className='mt-1' checked={automatic} onChange={event => setAutomatic(event.target.checked)} />
-            <span>Fill in the details from my photos with AI
+            <span>Write the name, description and details with AI
               <span className='block text-gray-600'>Photos are sent to Google Gemini. Price, stock and GST are always yours to enter.</span>
             </span>
           </label>
           <div className='flex flex-wrap items-center gap-2'>
             {photos.length > 0 && (
-              <button type='button' onClick={() => fill(photos, labels)} disabled={working} className='admin-button admin-button--ghost admin-button--small'>
-                {working ? 'Reading photos…' : 'Fill from photos'}
+              <button type='button' onClick={writeAgain} disabled={working} className='admin-button admin-button--ghost admin-button--small'>
+                {working ? 'Reading photos…' : 'Write again'}
               </button>
             )}
             <span className='photo-label admin-button admin-button--ghost admin-button--small'>
@@ -109,12 +120,15 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
 
 PhotoAutofill.propTypes = {
   token: PropTypes.string.isRequired,
-  photos: PropTypes.arrayOf(PropTypes.instanceOf(File)).isRequired,
+  photos: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.instanceOf(File), PropTypes.string])).isRequired,
   productType: PropTypes.string.isRequired,
+  facts: PropTypes.object.isRequired,
+  typedText: PropTypes.bool.isRequired,
   available: PropTypes.bool.isRequired,
   startOn: PropTypes.bool.isRequired,
   onAdd: PropTypes.func.isRequired,
-  onDraft: PropTypes.func.isRequired
+  onDraft: PropTypes.func.isRequired,
+  children: PropTypes.node
 }
 
 export default PhotoAutofill

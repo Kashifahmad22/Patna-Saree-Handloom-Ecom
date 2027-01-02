@@ -24,6 +24,13 @@ Open **PSH Admin** from the home screen and sign in with **Keep me signed in for
 
 On a phone the form has five short steps: photos, details, price and stock, legal details, finish. **Take a photo** opens the camera, and large photos are made smaller for you. Leave the product code (SKU) blank to have one created. To put it on sale, choose **Published** on the last step.
 
+**AI text.** Type the fabric first, then add the photos. The name, description and details are written for you. The AI never guesses a fabric: it uses only what you typed or what is printed on a label photo. Press **Write again** for a new version, also on a product that is already in the shop.
+
+**AI shop photos.** Add 5 to 8 clear photos of the real piece (full saree, border, pallu, blouse piece, one close-up) and press **Make shop photos**. You get a full-length main photo, a seated photo with the pallu spread, a plain studio photo and a border close-up (about ₹28 together); the view from behind is optional. A background is suggested that suits the saree's colour: haveli courtyard, gold silk curtains, maroon royal room or green with jasmine strings. Change it if you like. If something is wrong, write it in the correction box (for example *the border is silver, not gold*) and press **Make again**; each picture is charged again.
+
+- **Compare every picture with the real saree before you publish**: colour, border and pallu. A customer who receives something different can return it, and misleading pictures are against the law. Keep one real photo as the last picture.
+- Google charges about ₹7 a picture (January 2027, 2K size). Billing is set up at aistudio.google.com, in the project that `GEMINI_API_KEY` belongs to. Set a monthly spend cap there too. The website stops at 150 pictures a day.
+
 A product can be saved as a draft at any time. To publish it, the law also needs, under **Legal details**: MRP; the name and address of the maker, packer or marketer; net quantity; size in cm or metres; country of origin (and the importer, if it is not India); HSN code and GST rate. The supplier's label or bill has most of these; your CA knows the HSN code and rate.
 
 **Price cuts:** to show "% off", publish the product at its normal price first and lower the price later. The website then crosses out the lowest price of the 30 days before the cut, for 30 days. The MRP is shown on the product page but is never used for "% off". You cannot type in an old price.

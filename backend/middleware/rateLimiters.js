@@ -113,6 +113,16 @@ export const createAutofillLimiter = ({ limit = 60 } = {}) => rateLimit({
     message: { success: false, message: 'Too many AI autofills in one hour. Fill in the form by hand, or try again later.' }
 })
 
+// Every finished picture costs money, so a mistake or a stolen sign-in cannot empty the account in one day.
+export const createStudioLimiter = ({ limit = Number(process.env.STUDIO_DAILY_LIMIT) || 150 } = {}) => rateLimit({
+    ...baseOptions,
+    // One budget for the whole shop, whichever phone or computer asks.
+    keyGenerator: () => 'shop',
+    windowMs: 24 * 60 * 60 * 1000,
+    limit,
+    message: { success: false, message: 'The daily limit for shop photos has been reached. Try again tomorrow.' }
+})
+
 export const createLiveBadgeLimiter = ({ limit = 1500 } = {}) => rateLimit({
     ...baseOptions,
     windowMs: 15 * 60 * 1000,
