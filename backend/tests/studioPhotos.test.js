@@ -3,7 +3,7 @@ import test, { afterEach, beforeEach, mock } from "node:test";
 import productRouter from "../routes/productRoute.js";
 import adminAuth from "../middleware/adminAuth.js";
 import { makeStudioPhoto } from "../controllers/productAssistController.js";
-import { SCENES, buildStudioRequest } from "../utils/studioPhotos.js";
+import { SCENES, SETS, buildStudioRequest } from "../utils/studioPhotos.js";
 
 const KEY = process.env.GEMINI_API_KEY;
 beforeEach(() => { process.env.GEMINI_API_KEY = "secret-key"; });
@@ -43,6 +43,20 @@ test("every scene sends the raw photos first, then the house style picture, with
     assert.equal(new Set(requests.map(request => request.contents[0].parts.at(-1).text)).size, requests.length);
 });
 
+test("the chosen background is described in the pictures that show one, and never in the plain ones", async () => {
+    const textOf = async (scene, set) => JSON.stringify((await buildStudioRequest({ photos: [photo], scene, set, productType: "saree", note: "" })).contents[0].parts.map(part => part.text));
+    for (const set of Object.keys(SETS)) {
+        for (const scene of ["main", "seated", "pallu"]) assert.ok((await textOf(scene, set)).includes(SETS[set].prompt), `${scene} in ${set}`);
+        for (const scene of ["studio", "border"]) assert.ok(!(await textOf(scene, set)).includes(SETS[set].prompt), `${scene} has no background`);
+    }
+});
+
+test("only the haveli uses the haveli style picture, so its arches cannot leak into another background", async () => {
+    const styleOf = async (scene, set) => (await buildStudioRequest({ photos: [photo], scene, set, productType: "saree", note: "" })).contents[0].parts.filter(part => part.inlineData)[1].inlineData.data;
+    const haveli = await styleOf("main", "haveli");
+    for (const set of Object.keys(SETS).filter(name => name !== "haveli")) assert.notEqual(await styleOf("main", set), haveli);
+});
+
 test("a correction from the admin is passed on as a fact about the product", async () => {
     const request = await buildStudioRequest({ photos: [photo], scene: "studio", productType: "saree", note: "The border is silver" });
     assert.match(JSON.stringify(request), /The border is silver/);
@@ -52,7 +66,7 @@ test("the finished picture comes back as a file, and thinking drafts are skipped
     const fetched = mock.method(globalThis, "fetch", async () => finished([
         { thought: true, inlineData: { mimeType: "image/png", data: Buffer.from("draft").toString("base64") } }, { text: "Here it is" }, picture
     ]));
-    const res = await call({ files: [photo], body: { scene: "courtyard", productType: "saree" } });
+    const res = await call({ files: [photo], body: { scene: "main", set: "gold", productType: "saree" } });
     assert.equal(res.statusCode, 200);
     assert.equal(res.contentType, "image/png");
     assert.equal(res.body.toString(), "finished");
@@ -67,6 +81,7 @@ test("wrong requests are refused before any money is spent", async () => {
     assert.equal((await call({ body: { scene: "studio" } })).statusCode, 400);
     for (const scene of ["beach", "constructor", undefined]) assert.equal((await call({ files: [photo], body: { scene } })).statusCode, 400);
     assert.equal((await call({ files: [photo], body: { scene: "studio", note: "x".repeat(301) } })).statusCode, 400);
+    for (const set of ["beach", "constructor"]) assert.equal((await call({ files: [photo], body: { scene: "main", set } })).statusCode, 400);
     delete process.env.GEMINI_API_KEY;
     assert.equal((await call({ files: [photo], body: { scene: "studio" } })).statusCode, 503);
     assert.equal(fetched.mock.callCount(), 0);

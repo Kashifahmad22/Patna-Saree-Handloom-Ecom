@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SCENES, placeFinished, rawUploads } from '../src/utils/studioPhotos.js'
-import { SCENES as SERVER_SCENES } from '../../backend/utils/studioPhotos.js'
+import { SCENES, SETS, placeFinished, rawUploads, suggestSet } from '../src/utils/studioPhotos.js'
+import { SCENES as SERVER_SCENES, SETS as SERVER_SETS } from '../../backend/utils/studioPhotos.js'
 import { applyDraft, typedFacts } from '../src/utils/productAssist.js'
 import { blankProduct } from '../src/utils/productForm.js'
 
@@ -12,23 +12,29 @@ const names = list => list.map(item => item.file.name)
 
 test('the admin panel offers exactly the pictures the server can make', () => {
   assert.deepEqual(SCENES.map(scene => scene.id).sort(), Object.keys(SERVER_SCENES).sort())
+  assert.deepEqual(SETS.map(set => set.id).sort(), Object.keys(SERVER_SETS).sort())
 })
 
 test('finished pictures come first in shop order, whichever is ready first, and one real photo stays at the end', () => {
   let list = placeFinished(uploads, { ...done('border'), keepReal: true })
   assert.deepEqual(names(list), ['border.png', 'raw1.jpg'])
-  list = placeFinished(list, { ...done('courtyard'), keepReal: true })
-  assert.deepEqual(names(list), ['courtyard.png', 'border.png', 'raw1.jpg'])
+  list = placeFinished(list, { ...done('main'), keepReal: true })
+  assert.deepEqual(names(list), ['main.png', 'border.png', 'raw1.jpg'])
   assert.deepEqual(list.map(item => item.role), ['primary', 'border', 'other'])
   assert.match(list[0].altText, /^Red Saree, /)
   assert.deepEqual(names(placeFinished(uploads, { ...done('studio'), keepReal: false })), ['studio.png'])
 })
 
+test('the background is suggested to stand apart from the colour of the saree', () => {
+  const cases = { 'Red and Gold': 'gold', 'deep maroon': 'gold', 'Rani pink': 'jasmine', 'Mustard yellow with red border': 'maroon', 'Off-white': 'maroon', 'Bottle green': 'haveli', 'Navy Blue': 'haveli', Credible: 'haveli', '': 'haveli' }
+  for (const [colour, set] of Object.entries(cases)) assert.equal(suggestSet(colour), set, colour)
+})
+
 test('making one again replaces it in place and keeps what the admin set', () => {
-  const list = placeFinished(placeFinished(uploads, { ...done('courtyard'), keepReal: true }), { ...done('studio'), keepReal: true })
+  const list = placeFinished(placeFinished(uploads, { ...done('main'), keepReal: true }), { ...done('studio'), keepReal: true })
   const edited = list.map(item => (item.scene === 'studio' ? { ...item, role: 'detail', altText: 'Mine' } : item))
   const again = placeFinished(edited, { ...done('studio'), file: { name: 'new.png' }, keepReal: true })
-  assert.deepEqual(names(again), ['courtyard.png', 'new.png', 'raw1.jpg'])
+  assert.deepEqual(names(again), ['main.png', 'new.png', 'raw1.jpg'])
   assert.deepEqual([again[1].role, again[1].altText], ['detail', 'Mine'])
 })
 

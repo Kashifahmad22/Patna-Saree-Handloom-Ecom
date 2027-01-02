@@ -1,11 +1,25 @@
 // The finished pictures the server can make, in the order customers see them.
 export const SCENES = [
-  { id: 'courtyard', label: 'Haveli courtyard', role: 'primary', alt: 'worn in a haveli courtyard', start: true },
+  { id: 'main', label: 'Main photo, full length', role: 'primary', alt: 'draped on a model', start: true },
+  { id: 'seated', label: 'Seated, pallu spread', role: 'pallu', alt: 'seated with the pallu spread open', start: true },
   { id: 'studio', label: 'Plain studio', role: 'full-saree', alt: 'full view', start: true },
   { id: 'border', label: 'Border close-up', role: 'border', alt: 'close-up of the border', start: true },
   { id: 'pallu', label: 'Pallu from behind', role: 'pallu', alt: 'pallu from behind', start: false }
 ]
+// Backgrounds, each with the saree colours that stand out in front of it.
+export const SETS = [
+  { id: 'haveli', label: 'Haveli courtyard' },
+  { id: 'gold', label: 'Gold silk curtains', suits: /\b(red|maroon|wine|burgundy|crimson|rust)\b/ },
+  { id: 'maroon', label: 'Maroon royal room', suits: /\b(yellow|mustard|gold|golden|cream|ivory|white|beige|silver|grey)\b/ },
+  { id: 'jasmine', label: 'Green with jasmine strings', suits: /\b(pink|rani|magenta|purple|lavender|orange|peach|coral)\b/ }
+]
 export const MAX_RAW = 8
+
+// The first colour named is the main one, as in "red and gold".
+export const suggestSet = colour => {
+  const found = SETS.map(({ id, suits }) => ({ id, at: suits ? colour.toLowerCase().search(suits) : -1 })).filter(item => item.at >= 0)
+  return found.sort((a, b) => a.at - b.at)[0]?.id || 'haveli'
+}
 
 // The real photos to work from: those used before (they may have left the list) and any added since.
 export const rawUploads = (uploads, used) =>

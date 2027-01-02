@@ -3,7 +3,7 @@ import { PRODUCT_TYPES } from "../config/catalogueTaxonomy.js";
 import { isGeminiConfigured } from "../utils/gemini.js";
 import { askGemini, buildAutofillRequest, cleanAutofill, cleanFacts } from "../utils/productAutofill.js";
 import { collectSuggestions, collectSuppliers } from "../utils/productSuggestions.js";
-import { SCENES, buildStudioRequest, drawStudioPhoto } from "../utils/studioPhotos.js";
+import { SCENES, SETS, buildStudioRequest, drawStudioPhoto } from "../utils/studioPhotos.js";
 
 // Enough recent products to learn from without reading a large catalogue on every visit.
 const earlierProducts = () => productModel.find({ status: { $ne: "archived" } })
@@ -66,12 +66,13 @@ export const autofillProduct = async (req, res) => {
 export const makeStudioPhoto = async (req, res) => {
     try {
         const photos = req.files || [];
-        const { scene, note = "" } = req.body;
+        const { scene, set = "haveli", note = "" } = req.body;
         if (photos.length === 0) return res.status(400).json({ success: false, message: "Add at least one photo of the product first." });
         if (!Object.hasOwn(SCENES, String(scene))) return res.status(400).json({ success: false, message: "Choose which picture to make." });
+        if (!Object.hasOwn(SETS, String(set))) return res.status(400).json({ success: false, message: "Choose a background from the list." });
         if (typeof note !== "string" || note.length > 300) return res.status(400).json({ success: false, message: "Keep the correction under 300 letters." });
         if (!isGeminiConfigured()) return res.status(503).json({ success: false, message: NOT_SET_UP });
-        const picture = await drawStudioPhoto(await buildStudioRequest({ photos, scene, productType: typeOf(req.body), note: note.replace(/\s+/g, " ").trim() }));
+        const picture = await drawStudioPhoto(await buildStudioRequest({ photos, scene, set, productType: typeOf(req.body), note: note.replace(/\s+/g, " ").trim() }));
         return res.set("Cache-Control", "no-store").type(picture.mimetype).send(picture.buffer);
     } catch (error) {
         return respondError(res, error);

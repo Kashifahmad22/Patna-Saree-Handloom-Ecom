@@ -496,7 +496,7 @@ const Add = ({ token }) => {
             placeholder='For example: Banarasi silk' />
         </PhotoAutofill>
         {assist.aiAvailable && rawPhotos.length > 0 && (
-          <StudioPhotos key={`studio:${formKey}`} token={token} photos={rawPhotos} productType={product.productType}
+          <StudioPhotos key={`studio:${formKey}`} token={token} photos={rawPhotos} productType={product.productType} colour={product.details.colour || ''}
             finished={uploads.filter(item => item.scene).map(item => item.scene)} onFinished={addFinishedPhoto} onBusy={setMakingPhotos} />
         )}
         {(product.images.length > 0 || uploads.length > 0) && (

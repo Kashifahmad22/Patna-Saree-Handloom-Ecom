@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import PropTypes from 'prop-types'
 import { backendUrl } from '../config'
-import { MAX_RAW, SCENES } from '../utils/studioPhotos'
+import { MAX_RAW, SCENES, SETS, suggestSet } from '../utils/studioPhotos'
 import { productPhoto, shrinkPhoto } from '../utils/shrinkPhoto'
 
 const MAX_NOTE = 300
@@ -18,8 +18,9 @@ const messageFrom = async error => {
 
 // Turns the raw photos into finished shop pictures in the house style. Each picture is asked for separately, so the
 // ones that are ready stay when another fails.
-const StudioPhotos = ({ token, photos, productType, finished, onFinished, onBusy }) => {
+const StudioPhotos = ({ token, photos, productType, colour, finished, onFinished, onBusy }) => {
   const [chosen, setChosen] = useState(() => SCENES.filter(scene => scene.start).map(scene => scene.id))
+  const [pickedSet, setPickedSet] = useState('')
   const [keepReal, setKeepReal] = useState(true)
   const [note, setNote] = useState('')
   const [jobs, setJobs] = useState({})
@@ -29,6 +30,8 @@ const StudioPhotos = ({ token, photos, productType, finished, onFinished, onBusy
     return () => controllerRef.current.abort()
   }, [])
 
+  const suggested = suggestSet(colour)
+  const set = pickedSet || suggested
   const working = Object.values(jobs).some(job => job === 'working')
   const setJob = (scene, value) => setJobs(current => ({ ...current, [scene]: value }))
   const todo = chosen.filter(scene => !finished.includes(scene))
@@ -46,6 +49,7 @@ const StudioPhotos = ({ token, photos, productType, finished, onFinished, onBusy
           const form = new FormData()
           sent.forEach(blob => form.append('images', blob, 'photo.jpg'))
           form.append('scene', scene)
+          form.append('set', set)
           form.append('productType', productType)
           form.append('note', note)
           const { data } = await axios.post(`${backendUrl}/api/product/studio-photo`, form, { headers: { token }, responseType: 'blob', signal })
@@ -69,7 +73,7 @@ const StudioPhotos = ({ token, photos, productType, finished, onFinished, onBusy
     <section className='studio-photos' aria-labelledby='studio-photos-title'>
       <h3 id='studio-photos-title'>Make shop photos with AI</h3>
       <p className='text-sm text-gray-600'>
-        Turns your {photos.length === 1 ? 'photo' : `${photos.length} photos`} into finished PSH pictures: same courtyard, light and model every time.
+        Turns your {photos.length === 1 ? 'photo' : `${photos.length} photos`} into finished PSH catalogue pictures, with the same light and model every time.
         Best with 5 to {MAX_RAW} clear photos: full saree, border, pallu, blouse piece and one close-up. Google charges about ₹7 a picture.
       </p>
       <fieldset className='studio-photos__scenes' disabled={working}>
@@ -91,6 +95,11 @@ const StudioPhotos = ({ token, photos, productType, finished, onFinished, onBusy
           )
         })}
       </fieldset>
+      <label className='grid gap-1 text-sm'>Background
+        <select value={set} onChange={event => setPickedSet(event.target.value)} disabled={working} className='w-full min-w-0 px-3 py-2'>
+          {SETS.map(({ id, label }) => <option key={id} value={id}>{label}{id === suggested ? ' (suggested for this colour)' : ''}</option>)}
+        </select>
+      </label>
       <label className='grid gap-1 text-sm'>Anything the AI must get right? (optional)
         <input value={note} maxLength={MAX_NOTE} onChange={event => setNote(event.target.value)} disabled={working}
           placeholder='For example: the border is silver, not gold' className='w-full min-w-0 px-3 py-2' />
@@ -120,6 +129,7 @@ StudioPhotos.propTypes = {
   token: PropTypes.string.isRequired,
   photos: PropTypes.arrayOf(PropTypes.instanceOf(File)).isRequired,
   productType: PropTypes.string.isRequired,
+  colour: PropTypes.string.isRequired,
   finished: PropTypes.arrayOf(PropTypes.string).isRequired,
   onFinished: PropTypes.func.isRequired,
   onBusy: PropTypes.func.isRequired
