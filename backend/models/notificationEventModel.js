@@ -11,7 +11,7 @@ export const NOTIFICATION_TYPES = [
     "refund_processed"
 ];
 export const NOTIFICATION_CHANNELS = ["email", "whatsapp"];
-export const CHANNEL_STATUSES = ["pending", "sent", "failed", "skipped"];
+const CHANNEL_STATUSES = ["pending", "sent", "failed", "skipped"];
 
 // Deliberately holds no recipient address, phone number or message body: those are read from the order at send time.
 const channelSchema = new mongoose.Schema({

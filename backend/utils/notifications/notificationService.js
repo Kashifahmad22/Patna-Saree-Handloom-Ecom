@@ -2,12 +2,12 @@ import { NOTIFICATION_CHANNELS, NOTIFICATION_TYPES } from "../../models/notifica
 import { buildEmail, buildWhatsappParams } from "./templates.js";
 import { normalizeIndianMobile } from "./whatsappProvider.js";
 
-export const MAX_ATTEMPTS = 5;
-export const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 6 * 3_600_000];
+const MAX_ATTEMPTS = 5;
+const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 6 * 3_600_000];
 const LOCK_MS = 2 * 60_000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const dedupeKeyFor = (orderId, type, suffix = "") =>
+const dedupeKeyFor = (orderId, type, suffix = "") =>
     `${orderId}:${type}${suffix ? `:${suffix}` : ""}`;
 
 /**

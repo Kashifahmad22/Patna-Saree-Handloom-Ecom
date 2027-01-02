@@ -6,7 +6,7 @@ import {
     normalizeDeliveryAddress,
     validateDeliveryAddress
 } from "../utils/orderValidation.js";
-import { paymentUnavailable } from "../controllers/orderController.js";
+import { readFileSync } from "node:fs";
 
 const validAddress = () => ({
     firstName: "Asha",
@@ -56,21 +56,7 @@ test("validates Indian delivery address fields", () => {
     assert.equal(normalizeDeliveryAddress({ ...validAddress(), email: " ASHA@EXAMPLE.COM " }).email, "asha@example.com");
 });
 
-test("online payment endpoints remain explicitly unavailable", () => {
-    let status;
-    let body;
-    const response = {
-        status(code) {
-            status = code;
-            return this;
-        },
-        json(value) {
-            body = value;
-            return this;
-        }
-    };
-    paymentUnavailable({}, response);
-    assert.equal(status, 503);
-    assert.equal(body.success, false);
-    assert.match(body.message, /No payment has been taken/);
+test("only real payment methods have a server address", () => {
+    const routes = readFileSync(new URL("../routes/orderRoute.js", import.meta.url), "utf8");
+    assert.doesNotMatch(routes, /stripe/i);
 });

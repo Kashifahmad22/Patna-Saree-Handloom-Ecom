@@ -77,7 +77,7 @@ export const claimCoupon = async ({ code, items, subtotalPaise, userId, session 
     if (code == null || code === "") return { couponDiscountPaise: 0 };
     const normalised = normaliseCode(code);
     const coupon = normalised
-        ? await couponModel.findOneAndUpdate({ code: normalised }, { $inc: { claims: 1 } }, { session, new: true }).lean()
+        ? await couponModel.findOneAndUpdate({ code: normalised }, { $inc: { claims: 1 } }, { session, returnDocument: "after" }).lean()
         : null;
     const usage = coupon && await loadUsage(coupon, userId, session);
     return {

@@ -50,10 +50,10 @@ export const buildAdminPricePipeline = (filter, query, variantCollection) => [
     { $limit: query.limit },
     { $project: { _id: 1 } }
 ];
-export const ADMIN_STATUSES = Object.freeze(["published", "draft", "archived"]);
+const ADMIN_STATUSES = Object.freeze(["published", "draft", "archived"]);
 export const ADMIN_PRODUCT_TYPES = PRODUCT_TYPES;
-export const ADMIN_STOCK_STATES = Object.freeze(["in-stock", "low-stock", "out-of-stock"]);
-export const ADMIN_BADGES = Object.freeze(["bestseller", "fastSelling", "none"]);
+const ADMIN_STOCK_STATES = Object.freeze(["in-stock", "low-stock", "out-of-stock"]);
+const ADMIN_BADGES = Object.freeze(["bestseller", "fastSelling", "none"]);
 const ALLOWED_PARAMS = new Set(["page", "limit", "sort", "search", "status", "category", "productType", "stock", "badge"]);
 
 const queryError = message => Object.assign(new Error(message), { status: 400 });

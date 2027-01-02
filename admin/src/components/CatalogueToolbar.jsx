@@ -6,7 +6,7 @@ import {
   activeFilterChips, debounce
 } from '../utils/catalogueFilters'
 
-export const SEARCH_DEBOUNCE_MS = 350
+const SEARCH_DEBOUNCE_MS = 350
 
 const controlClass = 'min-h-[44px] w-full border bg-white px-3 py-2 text-sm'
 

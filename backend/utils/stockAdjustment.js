@@ -2,7 +2,7 @@ const invalidInput = message => Object.assign(new Error(message), { status: 400 
 
 export const MAX_STOCK_ADJUSTMENT = 100000;
 export const MAX_STOCK_ON_HAND = 1000000;
-export const STOCK_OPERATIONS = ["receive", "correction"];
+const STOCK_OPERATIONS = ["receive", "correction"];
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;

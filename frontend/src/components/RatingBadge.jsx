@@ -1,17 +1,21 @@
+import { useId } from 'react'
 import PropTypes from 'prop-types'
 import { ratingLabel } from '../utils/ratings'
 
-const Star = ({ fill }) => (
-  <svg viewBox='0 0 20 20' className='h-4 w-4' aria-hidden='true' focusable='false'>
-    <defs>
-      <linearGradient id={`star-${fill}`}>
-        <stop offset={`${fill}%`} stopColor='#b45309' />
-        <stop offset={`${fill}%`} stopColor='#d6d3d1' />
-      </linearGradient>
-    </defs>
-    <path fill={`url(#star-${fill})`} d='M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z' />
-  </svg>
-)
+const Star = ({ fill }) => {
+  const id = useId()
+  return (
+    <svg viewBox='0 0 20 20' className='h-4 w-4' aria-hidden='true' focusable='false'>
+      <defs>
+        <linearGradient id={id}>
+          <stop offset={`${fill}%`} stopColor='#b45309' />
+          <stop offset={`${fill}%`} stopColor='#d6d3d1' />
+        </linearGradient>
+      </defs>
+      <path fill={`url(#${id})`} d='M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z' />
+    </svg>
+  )
+}
 Star.propTypes = { fill: PropTypes.number.isRequired }
 
 // Renders nothing unless there is a real, positive review count.

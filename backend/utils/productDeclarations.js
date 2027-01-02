@@ -15,7 +15,7 @@ const TEXT_FIELDS = {
     importerAddress: ["Importer address", 300]
 };
 
-export const isImported = declarations => {
+const isImported = declarations => {
     const country = declarations?.countryOfOrigin?.trim().toLowerCase();
     return Boolean(country) && country !== "india";
 };

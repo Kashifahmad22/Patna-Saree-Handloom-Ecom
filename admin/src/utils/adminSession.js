@@ -1,4 +1,4 @@
-export const TOKEN_KEY = 'token'
+const TOKEN_KEY = 'token'
 export const REMEMBER_KEY = 'adminToken'
 
 const safely = action => {

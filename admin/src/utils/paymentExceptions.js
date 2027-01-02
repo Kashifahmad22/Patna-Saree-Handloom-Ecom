@@ -15,7 +15,7 @@ const TRANSITIONS = Object.freeze({
 
 export const nextAnomalyStatuses = status => TRANSITIONS[status] || TRANSITIONS.open
 
-export const ANOMALY_KIND_LABELS = Object.freeze({
+const ANOMALY_KIND_LABELS = Object.freeze({
   captured_payment_mismatch: 'Captured payment does not match the order',
   refund_unknown_order: 'Refund event not linked to any recorded refund',
   refund_mismatch: 'Refund event does not match the recorded refund'
@@ -40,7 +40,7 @@ export const seenAgainAfterResolution = anomaly =>
   anomaly?.investigationStatus === 'resolved' && Boolean(anomaly.resolvedAt) && Boolean(anomaly.lastSeenAt) &&
   new Date(anomaly.lastSeenAt) > new Date(anomaly.resolvedAt)
 
-export const REVIEW_ACTION_LABELS = Object.freeze({
+const REVIEW_ACTION_LABELS = Object.freeze({
   release: 'Re-reserve stock and release for fulfilment',
   acknowledge: 'Acknowledge review (no stock change)'
 })

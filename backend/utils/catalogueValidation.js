@@ -62,7 +62,7 @@ const cleanAltText = (value, position) => {
 
 const SKU_PATTERN = /^[A-Z0-9][A-Z0-9._-]{1,39}$/;
 
-export const cleanVariantSku = (value, position) => {
+const cleanVariantSku = (value, position) => {
     if (value === undefined || value === null || value === "") return "";
     const sku = typeof value === "string" ? value.trim().toUpperCase() : "";
     if (!SKU_PATTERN.test(sku)) throw invalidInput(`Image ${position} has an invalid colour/variant SKU.`);

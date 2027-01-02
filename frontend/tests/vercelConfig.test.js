@@ -25,13 +25,13 @@ test('assets and files with extensions are not rewritten', () => {
     }
 })
 
-test('CSP allows Razorpay, Cloudinary, fonts and the API, and nothing broader for scripts', () => {
+test('CSP allows Razorpay, Cloudinary and the API, and nothing broader for scripts', () => {
     assert.equal(directive('script-src'), "script-src 'self' https://checkout.razorpay.com https://cdn.razorpay.com")
     assert.match(directive('frame-src'), /https:\/\/\*\.razorpay\.com/)
     assert.match(directive('connect-src'), /https:\/\/patna-saree-handloom\.onrender\.com/)
     assert.match(directive('img-src'), /https:\/\/res\.cloudinary\.com/)
-    assert.match(directive('style-src'), /https:\/\/fonts\.googleapis\.com/)
-    assert.match(directive('font-src'), /https:\/\/fonts\.gstatic\.com/)
+    assert.doesNotMatch(headers['Content-Security-Policy'], /google/)
+    assert.equal(directive('font-src'), "font-src 'self'")
     assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/)
     assert.match(headers['Content-Security-Policy'], /object-src 'none'/)
     assert.doesNotMatch(directive('script-src'), /unsafe/)

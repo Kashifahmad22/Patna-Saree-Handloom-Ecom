@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
@@ -29,5 +29,7 @@ test('CSP and security headers are preserved and cover Cloudinary and the API', 
     assert.match(csp, /frame-ancestors 'none'/)
     assert.equal(headers['X-Content-Type-Options'], 'nosniff')
     assert.equal(headers['X-Frame-Options'], 'DENY')
+    assert.match(headers['Strict-Transport-Security'], /max-age=31536000/)
+    assert.match(headers['Permissions-Policy'], /camera=\(\)/)
 })
 

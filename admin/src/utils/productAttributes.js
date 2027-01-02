@@ -1,6 +1,6 @@
 // Fabric and colour are optional, admin-entered text stored in product.details. They are never inferred.
 // The placeholder rule is mirrored in backend/utils/catalogueValidation.js and the storefront; a drift test keeps them equal.
-export const PLACEHOLDER_VALUE = /^(?:n\/?a|na|none|null|undefined|nil|tbd|not specified|unknown|-+|\.+)$/i
+const PLACEHOLDER_VALUE = /^(?:n\/?a|na|none|null|undefined|nil|tbd|not specified|unknown|-+|\.+)$/i
 export const MAX_ATTRIBUTE_LENGTH = 80
 
 export const ATTRIBUTE_FIELDS = [
@@ -12,7 +12,7 @@ export const tidyAttribute = value => (typeof value === 'string' ? value.replace
 
 // A value equal to what is already stored is a legacy value: it is kept as stored and is not re-validated,
 // so an unrelated edit is never blocked by an old placeholder. Mirrors backend normaliseDetailAttributes.
-export const isUnchangedAttribute = (current, original) =>
+const isUnchangedAttribute = (current, original) =>
   original !== undefined &&
   (current === original || (typeof current === 'string' && typeof original === 'string' &&
     tidyAttribute(current) === tidyAttribute(original)))

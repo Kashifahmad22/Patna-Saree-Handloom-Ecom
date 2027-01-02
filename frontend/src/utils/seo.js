@@ -38,7 +38,7 @@ export const normaliseSiteUrl = value => {
   }
 }
 
-export const productPath = product => `/product/${encodeURIComponent(product.slug || product._id)}`
+const productPath = product => `/product/${encodeURIComponent(product.slug || product._id)}`
 
 const STATIC_TITLES = (brandName) => ({
   '/': brandName,

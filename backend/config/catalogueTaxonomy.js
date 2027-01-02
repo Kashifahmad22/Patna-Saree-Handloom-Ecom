@@ -65,18 +65,18 @@ export const SUBCATEGORIES = Object.freeze(Object.values(LABEL_ALIASES)
     .filter(alias => alias.subCategory)
     .map(alias => Object.freeze({ label: alias.subCategory, categoryId: alias.categoryId })));
 
-export const normalizeLabelKey = value =>
+const normalizeLabelKey = value =>
     typeof value === "string" ? value.trim().replace(/\s+/g, " ").toLowerCase() : "";
 
 // Product types that map straight to a category. Only `other` may fall back to its legacy label;
 // `dress` stays unresolved until a separate business decision.
-export const LEGACY_LABEL_FALLBACK_TYPES = Object.freeze(["other"]);
-export const typesForCategory = categoryId =>
+const LEGACY_LABEL_FALLBACK_TYPES = Object.freeze(["other"]);
+const typesForCategory = categoryId =>
     PRODUCT_TYPES.filter(type => Object.hasOwn(TYPE_TO_CATEGORY, type) && TYPE_TO_CATEGORY[type] === categoryId);
 
 
 // Normalised legacy labels that identify a category (including subcategory labels such as "suit pants").
-export const aliasKeysForCategory = categoryId =>
+const aliasKeysForCategory = categoryId =>
     Object.entries(LABEL_ALIASES).filter(([, alias]) => alias.categoryId === categoryId).map(([key]) => key);
 
 // Pure and read-only. The raw input is always returned untouched so later migration work can keep it.

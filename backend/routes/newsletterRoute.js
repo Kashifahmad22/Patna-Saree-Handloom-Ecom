@@ -1,5 +1,5 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { clientKey } from "../middleware/rateLimiters.js";
 import { subscribe, unsubscribe } from "../controllers/newsletterController.js";
 

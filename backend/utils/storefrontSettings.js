@@ -3,10 +3,10 @@ import { getSiteUrl } from "./siteUrl.js";
 
 const invalidInput = message => Object.assign(new Error(message), { status: 400 });
 const groups = new Set(["shop", "support", "policies"]);
-export const POLICY_KEYS = ["privacy", "terms", "shipping", "returns", "selfAudit"];
+const POLICY_KEYS = ["privacy", "terms", "shipping", "returns", "selfAudit"];
 export const MAX_POLICY_LENGTH = 10000;
-export const MAX_ANNOUNCEMENT_LENGTH = 180;
-export const MAX_ANNOUNCEMENT_MESSAGES = 8;
+const MAX_ANNOUNCEMENT_LENGTH = 180;
+const MAX_ANNOUNCEMENT_MESSAGES = 8;
 export const DEFAULT_ANNOUNCEMENT_TEXT = [
     "HANDPICKED SAREES FOR EVERY OCCASION",
     "ELEGANT SAREES & ETHNIC WEAR",
@@ -146,7 +146,7 @@ const parsePolicies = value => {
     ]));
 };
 
-export const MAX_HERO_SLIDES = 6;
+const MAX_HERO_SLIDES = 6;
 
 // Hero slides: image must be HTTPS (Cloudinary in practice); the call to action is an internal path or HTTPS URL.
 const parseHeroSlides = value => cleanList(value, "Hero slides", MAX_HERO_SLIDES, slide => {

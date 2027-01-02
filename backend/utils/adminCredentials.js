@@ -2,8 +2,8 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const MAX_PASSWORD_BYTES = 72
-export const MIN_BCRYPT_ROUNDS = 10
-export const MAX_BCRYPT_ROUNDS = 15
+const MIN_BCRYPT_ROUNDS = 10
+const MAX_BCRYPT_ROUNDS = 15
 
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/
 

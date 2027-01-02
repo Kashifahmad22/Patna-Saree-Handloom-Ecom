@@ -8,105 +8,27 @@ import PageHeader from '../components/PageHeader'
 import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../utils/productHighlight'
 import AssistField, { FieldMark } from '../components/AssistField'
 import LiveNumbers from '../components/LiveNumbers'
-import { PHONE, PRODUCT_STEPS, makeSku } from '../utils/productSteps'
+import { PHONE, PRODUCT_STEPS } from '../utils/productSteps'
 import ProductSteps, { Step } from '../components/ProductSteps'
 import MoreDetails from '../components/MoreDetails'
 import PhotoAutofill from '../components/PhotoAutofill'
-import StockAdjuster from '../components/StockAdjuster'
+import StockFields from '../components/StockFields'
+import LegalDetails from '../components/LegalDetails'
+import ImageRow from '../components/ImageRow'
+import { MAX_IMAGES, blankProduct, changeOption, formSnapshot, prepareProduct, productFromServer } from '../utils/productForm'
 import { isArchived, statusLabel } from '../utils/productStatus'
 import { setUnsavedChanges, hasUnsavedChanges, LEAVE_MESSAGE } from '../utils/unsavedChanges'
-import { BLANK_DECLARATIONS, GST_RATES, MAKER_ROLE_LABELS, isImported, toDeclarationsPayload } from '../utils/declarations'
 import { applyDraft, applySupplier, copyProduct, marksInside, visibleDraft, withoutMark } from '../utils/productAssist'
 import { resolveLoadState } from '../utils/catalogueList'
 import {
-  ATTRIBUTE_FIELDS, MAX_ATTRIBUTE_LENGTH, attributeError, cleanAttributes, legacyAttributeNote
+  ATTRIBUTE_FIELDS, MAX_ATTRIBUTE_LENGTH, attributeError, legacyAttributeNote
 } from '../utils/productAttributes'
 import {
-  MAX_ALT_TEXT_LENGTH, altTextError, imageProblems, imagesUnchanged, moveItem, primaryMessage, setRole
+  imagesUnchanged, moveItem, primaryMessage, setRole
 } from '../utils/productImages'
-
-// Saved SKUs are tracked by id; stock figures change only through the stock endpoint, so they are not "edits".
-const formSnapshot = (product, collectionTags) => JSON.stringify({
-  product: {
-    ...product,
-    variants: (product.variants || []).map(variant => {
-      if (!variant._id) return variant
-      const copy = { ...variant }
-      delete copy.stockOnHand
-      delete copy.reserved
-      return copy
-    })
-  },
-  collectionTags
-})
-
-const blankProduct = () => ({
-  name: '',
-  slug: '',
-  description: '',
-  productType: 'saree',
-  category: 'Sarees',
-  subCategory: '',
-  collections: [],
-  price: '',
-  mrp: '',
-  status: 'draft',
-  bestseller: false,
-  fastSelling: false,
-  showViewing: true,
-  boughtWindow: '30d',
-  declarations: { ...BLANK_DECLARATIONS },
-  details: {
-    fabric: '',
-    composition: '',
-    variety: '',
-    weavingTechnique: '',
-    texture: '',
-    fabricFinish: '',
-    weightCategory: '',
-    opacity: '',
-    drape: '',
-    fabricFeel: '',
-    seasonalSuitability: '',
-    origin: '',
-    colour: '',
-    pattern: '',
-    border: '',
-    pallu: '',
-    zariType: '',
-    decorativeWork: '',
-    printTechnique: '',
-    designStyle: '',
-    occasion: '',
-    sareeLength: '',
-    careInstructions: '',
-    whatsIncluded: '',
-    blousePieceIncluded: null,
-    blousePieceType: '',
-    blouseFabric: '',
-    blouseColour: '',
-    blouseLength: '',
-    blousePattern: '',
-    blouseStitching: '',
-    specifications: []
-  },
-  variants: [{ sku: '', stockOnHand: '', options: {} }],
-  images: []
-})
-
-const paiseFromRupees = value => {
-  const amount = Number(value)
-  return Number.isFinite(amount) ? Math.round(amount * 100) : NaN
-}
 
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const maxImageSize = 8 * 1024 * 1024
-const maxImageCount = 12
-
-const IMAGE_ROLES = [
-  ['primary', 'Primary'], ['full-saree', 'Full saree'], ['border', 'Border'], ['pallu', 'Pallu'],
-  ['blouse', 'Blouse'], ['detail', 'Detail'], ['lifestyle', 'Lifestyle'], ['other', 'Other']
-]
 
 const SAREE_FIELDS = [
   ['composition', 'Composition (only if known)'],
@@ -133,76 +55,6 @@ const SAREE_FIELDS = [
   ['whatsIncluded', 'Exactly what is included']
 ]
 const MORE_DETAIL_PATHS = [...SAREE_FIELDS.map(([field]) => `details.${field}`), 'details.specifications']
-
-const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole, onAlt, onVariant, onMove, onRemove }) => {
-  const error = altTextError(position, image.altText)
-  const isPrimary = image.role === 'primary'
-  return (
-    <div className='flex w-full min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row' data-testid='image-row'>
-      <img className='h-32 w-24 shrink-0 bg-gray-100 object-cover' src={src} alt={image.altText || ''} />
-      <div className='grid min-w-0 flex-1 gap-2'>
-        <div className='flex flex-wrap items-center gap-2'>
-          <strong className='text-sm'>Image {position}{kind === 'upload' ? ' (new)' : ''}</strong>
-          {isPrimary && <span className='border border-amber-600 bg-amber-50 px-2 py-0.5 text-xs text-amber-900'>Primary image</span>}
-        </div>
-        {error && <p role='alert' className='text-sm text-red-700'>{error}</p>}
-        <div className='flex flex-wrap items-end gap-2'>
-          {!isPrimary && (
-            <button type='button' onClick={() => onRole(kind, index, 'primary')} className='admin-button admin-button--ghost'>
-              Make primary
-            </button>
-          )}
-          <button type='button' disabled={index === 0} onClick={() => onMove(index, index - 1)}
-            aria-label={`Move up (image ${position})`} className='admin-button admin-button--ghost'>Move up</button>
-          <button type='button' disabled={index === total - 1} onClick={() => onMove(index, index + 1)}
-            aria-label={`Move down (image ${position})`} className='admin-button admin-button--ghost'>Move down</button>
-          <button type='button' onClick={() => onRemove(index)} aria-label={`Remove (image ${position})`}
-            className='admin-button admin-button--ghost'>Remove</button>
-        </div>
-        <details className='small-fold'>
-          <summary>Photo options (optional)</summary>
-          <div className='grid gap-2'>
-            <label className='grid min-w-0 gap-1 text-sm'>Alt text (optional)
-            <input value={image.altText || ''} maxLength={MAX_ALT_TEXT_LENGTH + 40}
-              onChange={event => onAlt(index, event.target.value)} aria-invalid={Boolean(error)}
-              placeholder='Describe what the image shows' className='w-full min-w-0 px-3 py-2' />
-          </label>
-            <div className='flex flex-wrap gap-2'>
-              <label className='grid gap-1 text-sm'>Image type
-                <select value={image.role || 'other'} onChange={event => onRole(kind, index, event.target.value)}
-                  className='px-3 py-2'>
-                  {IMAGE_ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-              <label className='grid gap-1 text-sm'>Colour / variant
-                <select value={image.variantSku || ''} onChange={event => onVariant(kind, index, event.target.value)}
-                  className='px-3 py-2'>
-                  <option value=''>All variants (shared)</option>
-                  {skus.map(sku => <option key={sku} value={sku}>{sku}</option>)}
-                </select>
-              </label>
-            </div>
-          </div>
-        </details>
-      </div>
-    </div>
-  )
-}
-
-ImageRow.propTypes = {
-  kind: PropTypes.oneOf(['saved', 'upload']).isRequired,
-  position: PropTypes.number.isRequired,
-  src: PropTypes.string.isRequired,
-  image: PropTypes.shape({ role: PropTypes.string, altText: PropTypes.string, variantSku: PropTypes.string }).isRequired,
-  index: PropTypes.number.isRequired,
-  total: PropTypes.number.isRequired,
-  skus: PropTypes.arrayOf(PropTypes.string),
-  onVariant: PropTypes.func.isRequired,
-  onRole: PropTypes.func.isRequired,
-  onAlt: PropTypes.func.isRequired,
-  onMove: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired
-}
 
 const Add = ({ token }) => {
   const [searchParams] = useSearchParams()
@@ -353,24 +205,7 @@ const Add = ({ token }) => {
           setLoadInfo({ key: formKey, state: 'ready', message: '' })
           return
         }
-        const loaded = {
-          ...blankProduct(),
-          ...found,
-          price: (found.pricePaise / 100).toFixed(2),
-          mrp: found.mrpPaise ? (found.mrpPaise / 100).toFixed(2) : '',
-          showViewing: found.showViewing === true,
-          boughtWindow: found.boughtWindow || '',
-          details: { ...blankProduct().details, ...found.details },
-          declarations: { ...BLANK_DECLARATIONS, ...found.declarations, countryOfOrigin: found.declarations?.countryOfOrigin || 'India' },
-          variants: found.variants?.map(variant => ({
-            ...variant,
-            priceOverride: variant.priceOverridePaise == null
-              ? ''
-              : (variant.priceOverridePaise / 100).toFixed(2),
-            options: variant.options || {}
-          })) || [],
-          images: found.images || []
-        }
+        const loaded = productFromServer(found)
         const tags = (found.collections || []).join(', ')
         setProduct(loaded)
         setSavedDetails(found.details || {})
@@ -436,8 +271,8 @@ const Add = ({ token }) => {
   const unusedTags = (assist.suggestions.collections || []).filter(tag => !currentTags.includes(tag.toLowerCase())).slice(0, 8)
 
   const addUploads = selected => {
-    if (product.images.length + uploads.length + selected.length > maxImageCount) {
-      toast.error(`A product can have up to ${maxImageCount} images.`)
+    if (product.images.length + uploads.length + selected.length > MAX_IMAGES) {
+      toast.error(`A product can have up to ${MAX_IMAGES} images.`)
       return false
     }
     const invalidFile = selected.find(file => !allowedImageTypes.has(file.type) || file.size > maxImageSize)
@@ -465,19 +300,9 @@ const Add = ({ token }) => {
     variants: current.variants.map((variant, itemIndex) =>
       itemIndex === index ? { ...variant, [field]: value } : variant)
   }))
-  const setVariantOption = (index, optionField, value) => setProduct(current => ({
+  const setVariantOption = (index, part, value) => setProduct(current => ({
     ...current,
-    variants: current.variants.map((variant, itemIndex) => {
-      if (itemIndex !== index) return variant
-      const currentOption = Object.entries(variant.options || {})[0] || ['', '']
-      const [oldName, oldValue] = currentOption
-      const name = optionField === 'name' ? value : oldName
-      const optionValue = optionField === 'value' ? value : oldValue
-      return {
-        ...variant,
-        options: name ? { [name]: optionValue } : {}
-      }
-    })
+    variants: current.variants.map((variant, itemIndex) => itemIndex === index ? changeOption(variant, part, value) : variant)
   }))
   const setSpecification = (index, field, value) => setProduct(current => ({
     ...current,
@@ -497,15 +322,6 @@ const Add = ({ token }) => {
       return
     }
 
-    const pricePaise = paiseFromRupees(product.price)
-    const mrpPaise = product.mrp === '' ? null : paiseFromRupees(product.mrp)
-    if (!Number.isSafeInteger(pricePaise) || pricePaise < 0 ||
-      (mrpPaise !== null && (!Number.isSafeInteger(mrpPaise) || mrpPaise < pricePaise))) {
-      setStep(3)
-      toast.error('Enter a valid price and MRP in rupees.')
-      return
-    }
-
     if (!backendUrl || !/^https?:\/\//i.test(backendUrl)) {
       toast.error('Admin API URL is not configured. Set VITE_BACKEND_URL to the backend URL.')
       return
@@ -514,99 +330,14 @@ const Add = ({ token }) => {
       toast.error('Your admin session is missing. Sign in again before saving.')
       return
     }
-    if (product.images.length + uploads.length === 0) {
-      setStep(1)
-      toast.error('Add at least one product image before saving.')
-      return
-    }
-    if (product.images.length + uploads.length > maxImageCount) {
-      toast.error(`A product can have up to ${maxImageCount} images.`)
-      return
-    }
-    if (product.status === 'published' &&
-      ![...product.images, ...uploads].some(image => image.role === 'primary')) {
-      setStep(1)
-      toast.error('Select a primary product image before publishing.')
-      return
-    }
-    if (product.status === 'published' && product.productType === 'saree' &&
-      typeof product.details.blousePieceIncluded !== 'boolean') {
-      setStep(2)
-      toast.error('Specify whether the blouse piece is included before publishing.')
-      return
-    }
-    if (product.status === 'published' && product.variants.every(variant => variant.active === false)) {
-      toast.error('At least one active SKU is required before publishing.')
-      return
-    }
-
-    const skus = product.variants.map(variant => variant.sku.trim().toUpperCase() || makeSku())
-    if (skus.some(sku => !/^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(sku))) {
-      toast.error('Each variant needs a SKU with 2–40 letters, numbers, dots, underscores, or hyphens.')
-      return
-    }
-    if (new Set(skus).size !== skus.length) {
-      toast.error('Each product variant must have a unique SKU.')
-      return
-    }
-    if (product.variants.some(variant =>
-      !Number.isSafeInteger(Number(variant.stockOnHand)) || Number(variant.stockOnHand) < 0)) {
-      toast.error('Variant stock must be a non-negative whole number.')
-      return
-    }
-    if (product.variants.some(variant => {
-      const option = Object.entries(variant.options || {})[0]
-      return option && (!option[0].trim() || !option[1].trim())
-    })) {
-      toast.error('Complete both the option name and value, or leave both blank.')
-      return
-    }
-    if (product.variants.some(variant => {
-      if (variant.priceOverride === '' || variant.priceOverride === undefined) return false
-      const override = paiseFromRupees(variant.priceOverride)
-      return !Number.isSafeInteger(override) || override < 0 ||
-        (mrpPaise !== null && override > mrpPaise)
-    })) {
-      toast.error('Enter a valid variant price no greater than the product MRP.')
-      return
-    }
-
-    const attributeCheck = cleanAttributes(product.details, savedDetails)
-    if (attributeCheck.errors.length > 0) {
-      toast.error(attributeCheck.errors[0])
-      return
-    }
-    const problems = imageProblems(product.images, uploads, savedImages)
-    if (problems.length > 0) {
-      toast.error(problems[0])
+    const { error, step: errorStep, payload } = prepareProduct({ product, uploads, collectionTags, savedDetails, savedImages })
+    if (error) {
+      setStep(errorStep)
+      toast.error(error)
       return
     }
 
     const formData = new FormData()
-    const payload = {
-      ...product,
-      collections: [...new Set(collectionTags.split(',').map(tag => tag.trim()).filter(Boolean))],
-      pricePaise,
-      mrpPaise,
-      declarations: toDeclarationsPayload(product.declarations),
-      details: {
-        ...attributeCheck.details,
-        specifications: (product.details.specifications || []).filter(specification =>
-          specification.label?.trim() && specification.value?.trim())
-      },
-      variants: product.variants.map((variant, index) => ({
-        ...variant,
-        sku: variant._id ? variant.sku : skus[index],
-        stockOnHand: Number(variant.stockOnHand),
-        priceOverridePaise: variant.priceOverride === '' || variant.priceOverride === undefined
-          ? null
-          : paiseFromRupees(variant.priceOverride)
-      }))
-    }
-    delete payload.price
-    delete payload.lowStock
-    delete payload.mrp
-    payload.variants.forEach(variant => delete variant.priceOverride)
     formData.append('product', JSON.stringify(payload))
     formData.append('imageRoles', JSON.stringify(uploads.map(item => item.role)))
     formData.append('imageAlts', JSON.stringify(uploads.map(item => item.altText || '')))
@@ -678,12 +409,6 @@ const Add = ({ token }) => {
       ? { ...variant, stockOnHand: summary.stockOnHand, reserved: summary.reserved }
       : variant)
   }))
-
-  const deactivateVariant = index => {
-    const variant = product.variants[index]
-    if (!window.confirm(`Deactivate SKU ${variant.sku}? It will stop being sold once you save. Order history and stock records are kept, and you can reactivate it later.`)) return
-    setVariant(index, 'active', false)
-  }
 
   const applyImageChange = ({ saved, uploads: nextUploads }) => {
     setProduct(current => ({ ...current, images: saved }))
@@ -872,125 +597,13 @@ const Add = ({ token }) => {
         </div>
       </section>
 
-      <section className='admin-card grid gap-3'>
-        <h2 className='font-medium'>Stock</h2>
-        {product.variants.map((variant, index) => {
-          const saved = Boolean(variant._id)
-          const inactive = variant.active === false
-          return (
-          <div key={variant._id || index} className={`grid gap-2 rounded-xl border p-3 ${inactive ? 'bg-gray-50' : ''}`}>
-          <div className='flex flex-wrap gap-3 items-end'>
-            <label className='grid gap-1'>Product code (SKU)
-              <input readOnly={saved} placeholder='Leave blank to create one' value={variant.sku} onChange={event => setVariant(index, 'sku', event.target.value)}
-                className={`px-3 py-2 ${saved ? 'bg-gray-100 text-gray-600' : ''}`} />
-            </label>
-            {saved ? (
-              <span className={`px-2 py-1 text-xs border ${inactive ? 'text-gray-600' : 'text-green-800'}`}>
-                {inactive ? 'Inactive' : 'Active'}
-              </span>
-            ) : (
-              <label className='grid gap-1'>Initial stock
-                <input required min='0' step='1' type='number' value={variant.stockOnHand}
-                  onChange={event => setVariant(index, 'stockOnHand', event.target.value)} className='px-3 py-2' />
-              </label>
-            )}
-            {saved ? (
-              inactive ? (
-                <button type='button' onClick={() => setVariant(index, 'active', true)}
-                  className='admin-button admin-button--ghost'>Reactivate SKU</button>
-              ) : (
-                <button type='button' onClick={() => deactivateVariant(index)}
-                  className='admin-button admin-button--ghost'>Deactivate SKU</button>
-              )
-            ) : product.variants.length > 1 && (
-              <button type='button'
-                onClick={() => setProduct(current => ({ ...current, variants: current.variants.filter((_, i) => i !== index) }))}
-                className='admin-button admin-button--ghost'>Remove new SKU</button>
-            )}
-          </div>
-          <details className='small-fold' open={index > 0 || saved}>
-            <summary>Colour, size or a different price (optional)</summary>
-            <div className='flex flex-wrap items-end gap-3'>
-              <label className='grid gap-1'>Price override (₹, optional)
-                <input min='0' step='0.01' type='number' value={variant.priceOverride || ''}
-                  onChange={event => setVariant(index, 'priceOverride', event.target.value)} className='px-3 py-2' />
-              </label>
-              <label className='grid gap-1'>Option (optional)
-                <input value={Object.keys(variant.options || {})[0] || ''}
-                  onChange={event => setVariantOption(index, 'name', event.target.value)}
-                  className='px-3 py-2' placeholder='Colour / size' />
-              </label>
-              <label className='grid gap-1'>Option value
-                <input value={Object.values(variant.options || {})[0] || ''}
-                  onChange={event => setVariantOption(index, 'value', event.target.value)}
-                  className='px-3 py-2' placeholder='Red / Standard' />
-              </label>
-            </div>
-          </details>
-          {saved && editId && (
-            <StockAdjuster token={token} productId={editId} variant={variant} onUpdated={applyStockSummary} />
-          )}
-          </div>
-          )
-        })}
-        <button type='button' onClick={() => setProduct(current => ({
-          ...current,
-          variants: [...current.variants, { sku: '', stockOnHand: '', options: {} }]
-        }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
-      </section>
+      <StockFields token={token} editId={editId} variants={product.variants} onVariant={setVariant} onOption={setVariantOption}
+        onVariants={change => setProduct(current => ({ ...current, variants: change(current.variants) }))}
+        onStock={applyStockSummary} />
       </Step>
 
       <Step number={4} current={step}>
-      <section className='admin-card grid gap-3'>
-        <h2 className='font-medium'>Legal details</h2>
-        <p className='text-sm text-gray-600'>
-          Needed by law before a product can be published. Copy them from the label or ask your supplier. Ask your CA for the
-          HSN code and GST rate.
-        </p>
-        {assist.suppliers.length > 0 && (
-          <label className='grid w-full max-w-[800px] gap-1'>Use a saved supplier
-            <select value='' onChange={event => chooseSupplier(event.target.value)} className='w-full min-w-0 px-3 py-2'>
-              <option value=''>Choose a supplier from your earlier products</option>
-              {assist.suppliers.map((supplier, index) => (
-                <option key={`${supplier.makerName}|${supplier.makerAddress}`} value={index}>{supplier.makerName}, {supplier.makerAddress}</option>
-              ))}
-            </select>
-            <span className='text-sm text-gray-600'>Size, HSN code and GST rate are filled only if blank. Check that they are right for this fabric.</span>
-          </label>
-        )}
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[800px]'>
-          <label className='grid min-w-0 content-start gap-1'>
-            <span className='flex flex-wrap items-center gap-2'>The name below is the<FieldMark mark={marks['declarations.makerRole']} /></span>
-            <select value={product.declarations.makerRole} onChange={event => setDeclaration('makerRole', event.target.value)} className='px-3 py-2 w-full min-w-0'>
-              <option value=''>Choose one</option>
-              {Object.entries(MAKER_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          {[
-            ['makerName', 'Name', 160, ''],
-            ['makerAddress', 'Full address with PIN code', 300, ''],
-            ['netQuantity', 'Net quantity', 80, 'For example: 1 saree with blouse piece'],
-            ['dimensions', 'Size in cm or metres', 120, 'For example: 5.5 m x 1.1 m'],
-            ['countryOfOrigin', 'Country of origin', 60, 'India'],
-            ...(isImported(product.declarations) ? [
-              ['importerName', 'Importer name', 160, ''],
-              ['importerAddress', 'Importer address', 300, '']
-            ] : []),
-            ['hsnCode', 'HSN code', 8, '4, 6 or 8 digits']
-          ].map(([field, label, max, placeholder]) => (
-            <AssistField key={field} label={label} value={product.declarations[field]} mark={marks[`declarations.${field}`]}
-              suggestions={assist.suggestions[field]} maxLength={max} placeholder={placeholder}
-              onChange={value => setDeclaration(field, value)} />
-          ))}
-          <label className='grid min-w-0 content-start gap-1'>
-            <span className='flex flex-wrap items-center gap-2'>GST rate (already inside your price)<FieldMark mark={marks['declarations.gstRatePercent']} /></span>
-            <select value={product.declarations.gstRatePercent ?? ''} onChange={event => setDeclaration('gstRatePercent', event.target.value)} className='px-3 py-2 w-full min-w-0'>
-              <option value=''>Choose one</option>
-              {GST_RATES.map(rate => <option key={rate} value={rate}>{rate}%</option>)}
-            </select>
-          </label>
-        </div>
-      </section>
+      <LegalDetails declarations={product.declarations} marks={marks} assist={assist} onChange={setDeclaration} onSupplier={chooseSupplier} />
       </Step>
 
       <Step number={5} current={step}>

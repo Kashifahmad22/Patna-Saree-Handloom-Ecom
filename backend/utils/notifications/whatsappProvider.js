@@ -11,9 +11,7 @@ const TEMPLATE_ENV = {
     refund_processed: "WHATSAPP_TEMPLATE_REFUND_PROCESSED"
 };
 
-export const WHATSAPP_TEMPLATE_ENV = Object.freeze({ ...TEMPLATE_ENV });
-
-export const readWhatsappConfig = (env = process.env) => {
+const readWhatsappConfig = (env = process.env) => {
     const accessToken = env.WHATSAPP_ACCESS_TOKEN?.trim();
     const phoneNumberId = env.WHATSAPP_PHONE_NUMBER_ID?.trim();
     if (!accessToken || !phoneNumberId || !/^\d{5,25}$/.test(phoneNumberId)) return null;

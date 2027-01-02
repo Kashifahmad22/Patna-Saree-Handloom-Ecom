@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&family=Playfair+Display:wght@600&display=swap');
+@import './fonts.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -318,7 +318,7 @@ form > section.grid{
 .order-card__grid ul { display: grid; gap: 6px; }
 .order-card__grid section { min-width: 0; overflow-wrap: anywhere; }
 .order-card small { display: block; color: var(--a-muted); font-size: 12px; }
-.order-card select { width: 100%; min-height: 44px; }
+.order-card select { min-height: 44px; }
 .order-card__print { display: flex; gap: 14px; margin-top: 10px; }
 .order-alert { display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border: 1px solid #f0d9a8; border-radius: 12px; background: #fff9ec; color: #6b4700; }
 .order-alert__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }

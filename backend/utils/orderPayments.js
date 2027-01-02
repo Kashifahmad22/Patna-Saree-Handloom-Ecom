@@ -1,7 +1,7 @@
 import { recordPaymentStatus } from "./orderFulfillment.js";
 import { applyRefund } from "./refunds.js";
 
-export const codCollectionError = order => {
+const codCollectionError = order => {
     if (!order) return "Order not found.";
     if (order.paymentMethod !== "COD") return "Only cash-on-delivery orders can be marked collected.";
     if (order.paymentStatus !== "cod_pending") return "Cash on delivery has already been settled for this order.";

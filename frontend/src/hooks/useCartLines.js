@@ -3,7 +3,7 @@ import { ShopContext } from '../context/ShopContext'
 import { availableQuantity, isVariantAvailable } from '../utils/productDisplay.js'
 
 // Cart lines shared by the bag page and the slide-out drawer. cartItems is { productId: { variantId: quantity } }.
-export const buildCartLines = (cartItems = {}, products = []) =>
+const buildCartLines = (cartItems = {}, products = []) =>
   Object.entries(cartItems).flatMap(([productId, variants]) => {
     const product = products.find(item => item._id === productId)
     return Object.entries(variants || {}).filter(([, quantity]) => quantity > 0).map(([variantId, quantity]) => ({
@@ -15,7 +15,7 @@ export const buildCartLines = (cartItems = {}, products = []) =>
     }))
   })
 
-export const canCheckoutLines = lines => lines.length > 0 && lines.every(item =>
+const canCheckoutLines = lines => lines.length > 0 && lines.every(item =>
   item.product && item.variant && isVariantAvailable(item.variant) && item.quantity <= availableQuantity(item.variant))
 
 export const lineUnitPaise = line => (line.variant ? (line.variant.priceOverridePaise ?? line.product?.pricePaise) : null)

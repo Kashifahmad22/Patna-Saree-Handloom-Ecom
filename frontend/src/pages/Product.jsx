@@ -135,7 +135,7 @@ const Product = () => {
     return () => setJsonLd(document, 'psh-product-structured-data', null)
   }, [product, siteSettings.siteUrl, siteSettings.brand.publicName, siteSettings.sale?.endsAt])
 
-  if (loading) return <p className='py-20 text-center text-sm text-stone-600'>Loading product details…</p>
+  if (loading) return <p className='min-h-screen py-20 text-center text-sm text-stone-600'>Loading product details…</p>
   if (error || !product) {
     return (
       <main className='shopping-page'>

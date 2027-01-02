@@ -9,7 +9,7 @@ test('every section of the product form belongs to a step, in order', () => {
   const form = read('pages/Add.jsx')
   const steps = [...form.matchAll(/<Step number=\{(\d)\}/g)].map(match => Number(match[1]))
   assert.deepEqual(steps, PRODUCT_STEPS.map((_, index) => index + 1))
-  for (const text of ['Product images', 'Product basics', "'font-medium'>Price<", 'Legal details', '<LiveNumbers', '<MoreDetails']) assert.ok(form.includes(text), text)
+  for (const text of ['Product images', 'Product basics', "'font-medium'>Price<", '<StockFields', '<LegalDetails', '<LiveNumbers', '<MoreDetails']) assert.ok(form.includes(text), text)
 })
 
 test('a created product code is valid, easy to read and not repeated', () => {

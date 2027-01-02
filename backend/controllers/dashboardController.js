@@ -25,7 +25,7 @@ const IST_OFFSET = 330 * 60 * 1000;
 const istDayKey = ms => new Date(ms + IST_OFFSET).toISOString().slice(0, 10);
 
 // Fills every day in the range so the chart has no gaps, keyed by India Standard Time calendar date.
-export const buildDailySeries = (rows, sinceMs, days, now = Date.now()) => {
+const buildDailySeries = (rows, sinceMs, days, now = Date.now()) => {
     const byDay = new Map(rows.map(row => [row._id, row]));
     const series = [];
     const startKey = istDayKey(sinceMs);

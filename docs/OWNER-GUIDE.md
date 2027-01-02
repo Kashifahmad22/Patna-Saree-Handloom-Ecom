@@ -88,6 +88,10 @@ Both are in **Storefront settings → Online discount and cash advance**. They s
 | Full refund after a cash order with an advance | Two parts: *Refund of the advance* goes back online; send the cash part yourself and record it. |
 | "Payment needs your review" | Do not ship. Open the review details on the order, then refund or resolve. |
 
+## The weekly check
+
+Every Monday GitHub opens every page of the live shop, looks for broken links, pictures and pages, and checks the software for known security problems. It changes nothing and is not counted as a visitor. If something is wrong, GitHub emails the owner of the repository; pass that email to whoever looks after the website. To run it now: GitHub, **Actions**, **Site health**, **Run workflow**.
+
 ## Marketing emails
 
 Download the list from **Subscribers → Export CSV**. Every row has a personal `unsubscribe_url`; put it in every email you send.

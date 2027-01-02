@@ -1,4 +1,4 @@
-export const MAX_STOCK_ADJUSTMENT = 100000
+const MAX_STOCK_ADJUSTMENT = 100000
 
 export const OPERATIONS = [
   { value: 'receive', label: 'Receive stock (add)' },
