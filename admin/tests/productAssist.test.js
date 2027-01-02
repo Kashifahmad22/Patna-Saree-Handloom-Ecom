@@ -63,7 +63,7 @@ test('the form puts photos first, folds optional fields and will not save unchec
   assert.ok(at('<MoreDetails') < at('{SAREE_FIELDS.map'))
   assert.match(form, /if \(uncheckedCount > 0\)/)
   const picker = source('../src/components/PhotoAutofill.jsx')
-  assert.match(picker, /Fill from photos/)
+  assert.match(picker, /Write again/)
   assert.match(picker, /aria-label='Add product photos'/, 'photos are added and read in one place')
   assert.doesNotMatch(form, /type='file'/)
   assert.match(source('../src/components/CatalogueItem.jsx'), /\/add\?copy=\$\{product\._id\}/)

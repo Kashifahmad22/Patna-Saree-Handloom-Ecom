@@ -19,6 +19,15 @@ export const shrinkPhoto = async (file, { maxSide = MAX_SIDE, qualities = [0.8, 
   throw new Error('This photo could not be prepared.')
 }
 
+// A photo that is already in the shop, in a size that is quick to load. Asked for with crossOrigin so that the canvas may read it.
+export const savedPhoto = async url => {
+  const image = new Image()
+  image.crossOrigin = 'anonymous'
+  image.src = url.replace(/(res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1f_jpg,q_auto,w_1200,c_limit/')
+  await image.decode()
+  return image
+}
+
 const LARGE_PHOTO = 3 * 1024 * 1024
 
 // Phone cameras make files too big to upload quickly, or at all. A large one is saved at 3000 pixels, which is still

@@ -4,7 +4,7 @@ import productModel from "../models/productModel.js";
 import productRouter from "../routes/productRoute.js";
 import adminAuth from "../middleware/adminAuth.js";
 import { autofillProduct, formSuggestions } from "../controllers/productAssistController.js";
-import { LABEL_FIELDS, buildAutofillRequest, cleanAutofill } from "../utils/productAutofill.js";
+import { LABEL_FIELDS, buildAutofillRequest, cleanAutofill, cleanFacts } from "../utils/productAutofill.js";
 import { collectSuggestions, collectSuppliers } from "../utils/productSuggestions.js";
 
 const KEY = process.env.GEMINI_API_KEY;
@@ -71,15 +71,43 @@ test("a label value that is not in the printed text is dropped, and so is a malf
     assert.deepEqual(declarations, { netQuantity: "1 N" });
 });
 
+const copy = {
+    name: "Maroon Banarasi Silk Saree",
+    hook: "For the evening everyone remembers. Made of pure silk for you.",
+    highlights: ["Gold border: frames every pleat", "Banarasi silk: glows in photos", "The image shows a pallu: nice", "Paisley pallu: falls beautifully over the shoulder"],
+    styling: "Wear it with jhumkas and a gajra."
+};
+
+test("the description is an opening, selling points and a styling tip", () => {
+    const { description } = cleanAutofill(copy, {});
+    assert.equal(description, "For the evening everyone remembers.\n\n• Gold border: frames every pleat\n• Paisley pallu: falls beautifully over the shoulder\n\nWear it with jhumkas and a gajra.");
+});
+
 test("fabric claims guessed from a photo never reach the name, description or details", () => {
-    const answer = { name: "Maroon Banarasi Silk Saree", description: "A maroon saree with a gold border. Made of pure silk. Suits weddings.", pattern: "Floral", border: "Handwoven zari border", price: 5 };
-    const guessed = cleanAutofill(answer, { hasLabel: false });
+    const guessed = cleanAutofill({ ...copy, pattern: "Floral", border: "Handwoven zari border", price: 5 }, {});
     assert.equal(guessed.name, "Maroon Saree");
-    assert.equal(guessed.description, "A maroon saree with a gold border. Suits weddings.");
+    assert.doesNotMatch(guessed.description, /silk|banarasi/i);
     assert.deepEqual(guessed.details, { pattern: "Floral" });
     assert.equal(guessed.price, undefined);
-    const printed = cleanAutofill({ ...answer, label: [{ field: "fabric", value: "Silk", printedText: "Silk" }] }, { hasLabel: true });
+    const printed = cleanAutofill({ ...copy, label: [{ field: "fabric", value: "Silk", printedText: "Silk" }] }, { hasLabel: true });
     assert.equal(printed.name, "Maroon Silk Saree");
+});
+
+test("a fabric the admin typed may be used in the text, and only that one", () => {
+    const facts = cleanFacts(JSON.stringify({ fabric: " Banarasi Silk ", blousePieceIncluded: true, price: "5", composition: "x".repeat(999) }));
+    assert.deepEqual(facts, { fabric: "Banarasi Silk", blousePieceIncluded: true });
+    const draft = cleanAutofill(copy, { facts });
+    assert.equal(draft.name, "Maroon Banarasi Silk Saree");
+    assert.match(draft.description, /Banarasi silk: glows/);
+    assert.doesNotMatch(draft.description, /pure/);
+    assert.match(JSON.stringify(buildAutofillRequest({ photos: [photo], labels: [], productType: "saree", facts })), /Banarasi Silk/);
+    for (const bad of [undefined, "", "{", "[]", "null", "5"]) assert.deepEqual(cleanFacts(bad), {});
+});
+
+test("text that talks about a picture is dropped", () => {
+    for (const hook of ["This is a red saree.", "This saree is shown with a blouse.", "The photo has a red saree.", "In the picture, a saree glows."]) {
+        assert.equal(cleanAutofill({ hook }, {}).description, undefined, hook);
+    }
 });
 
 test("values use the spelling already in the catalogue; placeholders, wrong types and overlong text are dropped", () => {
@@ -113,9 +141,11 @@ test("a busy Google is tried once more; other failures give a plain message and 
     noProducts();
     const logged = mock.method(console, "error", () => {});
     let replies = [reply(null, 503), reply({ colour: "Red" })];
-    mock.method(globalThis, "fetch", async () => replies.shift());
+    const fetched = mock.method(globalThis, "fetch", async () => replies.shift());
     assert.equal((await call(autofillProduct, { files: [photo] })).body.success, true);
-    for (const [status, pattern] of [[429, /limit/i], [403, /key/i], [500, /by hand/i]]) {
+    const [first, second] = fetched.mock.calls.map(item => String(item.arguments[0]));
+    assert.notEqual(first, second, "the second try uses another model");
+    for (const [status, pattern] of [[429, /limit/i], [403, /key/i], [500, /busy/i]]) {
         replies = [reply(null, status), reply(null, status)];
         const res = await call(autofillProduct, { files: [photo] });
         assert.equal(res.body.success, false);
@@ -132,8 +162,8 @@ test("the form learns whether AI autofill is set up", async () => {
 });
 
 test("drafts are tidied for the shop: capital letters, and no sentence about what the photo does not show", () => {
-    const draft = cleanAutofill({ name: "teal and gold paisley saree", description: "A teal saree. The pallu is not clearly visible in the photos.", colour: "teal" });
+    const draft = cleanAutofill({ name: "teal and gold paisley saree", hook: "Teal for the evening. The pallu is not clearly visible.", colour: "teal" });
     assert.equal(draft.name, "Teal and Gold Paisley Saree");
-    assert.equal(draft.description, "A teal saree.");
+    assert.equal(draft.description, "Teal for the evening.");
     assert.equal(draft.details.colour, "Teal");
 });

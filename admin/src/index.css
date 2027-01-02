@@ -371,6 +371,15 @@ form > section.grid{
 .more-details[open] > summary::after { content: 'Hide'; }
 .more-details > summary:focus-visible { outline: 2px solid var(--a-brand); outline-offset: 2px; }
 .more-details__body { display: grid; min-width: 0; gap: 16px; margin-top: 16px; }
+/* Finished shop photos made from the raw ones. */
+.studio-photos { display: grid; min-width: 0; gap: 12px; padding: 16px; border: 1px solid #ead9b8; border-radius: 12px; background: #fffaf0; }
+.studio-photos h3 { font-weight: 600; }
+.studio-photos p:empty { display: none; }
+.studio-photos > .admin-button { justify-self: start; }
+.studio-photos__scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; min-width: 0; }
+.studio-photos__scene { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 12px; border: 1px solid #ead9b8; border-radius: 8px; background: #fff; font-size: 14px; }
+.studio-photos__scene label { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 36px; }
+
 .check-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid #d99a2b; border-radius: 12px; background: #fffaf0; box-shadow: var(--a-shadow); }
 
 /* Run a sale */

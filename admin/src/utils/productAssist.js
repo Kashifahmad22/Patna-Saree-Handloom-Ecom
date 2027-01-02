@@ -23,20 +23,29 @@ export const visibleDraft = (product, draft) => ({
     (product.productType === 'saree' && (!field.startsWith('blouse') || product.details.blousePieceIncluded === true))))
 })
 
-// Typed or confirmed values are never replaced. An unchecked AI or copied value may be, so the button can be used again.
-export const applyDraft = (product, marks, draft) => {
+// Facts the AI may use in the text because the admin typed them or a label proved them. A copied value may belong to
+// another piece, so it does not count. The server keeps only the fields it knows.
+const FACT_FIELDS = ['fabric', 'composition', 'variety', 'weavingTechnique', 'zariType', 'origin', 'blouseFabric', 'sareeLength']
+export const typedFacts = (product, marks) => ({
+  ...Object.fromEntries(FACT_FIELDS.filter(field => !isBlank(product.details[field]) && marks[`details.${field}`] !== 'copied')
+    .map(field => [field, product.details[field]])),
+  ...(product.details.blousePieceIncluded === true ? { blousePieceIncluded: true } : {})
+})
+
+// Typed or confirmed values are never replaced, except the name and description when a rewrite is asked for. An unchecked AI or copied value may be, so the button can be used again.
+export const applyDraft = (product, marks, draft, { rewrite = false } = {}) => {
   const next = { ...product, details: { ...product.details }, declarations: { ...product.declarations } }
   const nextMarks = { ...marks }
   let count = 0
-  const fill = (target, field, path, value) => {
+  const fill = (target, field, path, value, replace = false) => {
     if (isBlank(value)) return
-    if (!isBlank(target[field]) && !['ai', 'copied'].includes(marks[path])) return
+    if (!replace && !isBlank(target[field]) && !['ai', 'copied'].includes(marks[path])) return
     target[field] = value
     nextMarks[path] = 'ai'
     count += 1
   }
-  fill(next, 'name', 'name', draft.name)
-  fill(next, 'description', 'description', draft.description)
+  fill(next, 'name', 'name', draft.name, rewrite)
+  fill(next, 'description', 'description', draft.description, rewrite)
   for (const group of ['details', 'declarations']) {
     for (const [field, value] of Object.entries(draft[group] || {})) fill(next[group], field, `${group}.${field}`, value)
   }

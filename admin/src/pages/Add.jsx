@@ -12,13 +12,15 @@ import { PHONE, PRODUCT_STEPS } from '../utils/productSteps'
 import ProductSteps, { Step } from '../components/ProductSteps'
 import MoreDetails from '../components/MoreDetails'
 import PhotoAutofill from '../components/PhotoAutofill'
+import StudioPhotos from '../components/StudioPhotos'
 import StockFields from '../components/StockFields'
 import LegalDetails from '../components/LegalDetails'
 import ImageRow from '../components/ImageRow'
 import { MAX_IMAGES, blankProduct, changeOption, formSnapshot, prepareProduct, productFromServer } from '../utils/productForm'
 import { isArchived, statusLabel } from '../utils/productStatus'
 import { setUnsavedChanges, hasUnsavedChanges, LEAVE_MESSAGE } from '../utils/unsavedChanges'
-import { applyDraft, applySupplier, copyProduct, marksInside, visibleDraft, withoutMark } from '../utils/productAssist'
+import { applyDraft, applySupplier, copyProduct, marksInside, typedFacts, visibleDraft, withoutMark } from '../utils/productAssist'
+import { placeFinished, rawUploads } from '../utils/studioPhotos'
 import { resolveLoadState } from '../utils/catalogueList'
 import {
   ATTRIBUTE_FIELDS, MAX_ATTRIBUTE_LENGTH, attributeError, legacyAttributeNote
@@ -66,6 +68,9 @@ const Add = ({ token }) => {
   const [product, setProduct] = useState(blankProduct)
   const [collectionTags, setCollectionTags] = useState('')
   const [uploads, setUploads] = useState([])
+  // Real photos that finished AI pictures were made from. They leave the product but are needed to make one again.
+  const [usedPhotos, setUsedPhotos] = useState([])
+  const [makingPhotos, setMakingPhotos] = useState(false)
   // Fields filled by AI, a copy or a saved supplier that the admin has not confirmed yet.
   const [marks, setMarks] = useState({})
   const [assist, setAssist] = useState({ suggestions: {}, suppliers: [], aiAvailable: false })
@@ -167,6 +172,8 @@ const Add = ({ token }) => {
   useEffect(() => {
     setMarks({})
     setStep(1)
+    setUsedPhotos([])
+    setMakingPhotos(false)
     if (!sourceId) {
       setProduct(blankProduct())
       setCollectionTags('')
@@ -253,8 +260,8 @@ const Add = ({ token }) => {
   })
 
   // Reads the form as it is now, not as it was when the AI request started.
-  const fillFromDraft = draft => {
-    const result = applyDraft(latest.current.product, latest.current.marks, visibleDraft(latest.current.product, draft))
+  const fillFromDraft = (draft, options) => {
+    const result = applyDraft(latest.current.product, latest.current.marks, visibleDraft(latest.current.product, draft), options)
     setProduct(result.product)
     setMarks(result.marks)
     return result.count
@@ -295,6 +302,17 @@ const Add = ({ token }) => {
     return true
   }
 
+  const addFinishedPhoto = ({ used, ...finished }) => {
+    setUsedPhotos(used)
+    setUploads(current => placeFinished(current, { ...finished, used, name: latest.current.product.name }))
+    // A finished picture leads the product page, so a saved one cannot be the main photo any more.
+    setProduct(current => ({ ...current, images: current.images.map(image => (image.role === 'primary' ? { ...image, role: 'other' } : image)) }))
+    setMarks(current => ({ ...current, photos: 'ai' }))
+  }
+  const rawPhotos = rawUploads(uploads, usedPhotos)
+  // A rewrite replaces these, so the admin is asked first when they were typed by hand.
+  const typedText = ['name', 'description'].some(field => product[field].trim() && !marks[field])
+
   const setVariant = (index, field, value) => setProduct(current => ({
     ...current,
     variants: current.variants.map((variant, itemIndex) =>
@@ -317,6 +335,10 @@ const Add = ({ token }) => {
     event.preventDefault()
     if (savingRef.current) return
 
+    if (makingPhotos) {
+      toast.error('Your shop photos are still being made. Wait for them before you save.')
+      return
+    }
     if (uncheckedCount > 0) {
       toast.error('Check the highlighted details, then press "I have checked these".')
       return
@@ -467,8 +489,16 @@ const Add = ({ token }) => {
       <Step number={1} current={step}>
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product images</h2>
-        <PhotoAutofill key={formKey} token={token} photos={uploads.map(item => item.file)} productType={product.productType}
-          available={assist.aiAvailable} startOn={!editId} onAdd={addUploads} onDraft={fillFromDraft} />
+        <PhotoAutofill key={formKey} token={token} photos={rawPhotos.length > 0 ? rawPhotos : product.images.map(image => image.url).slice(0, 8)}
+          productType={product.productType} facts={typedFacts(product, marks)} typedText={typedText}
+          available={assist.aiAvailable} startOn={!editId} onAdd={addUploads} onDraft={fillFromDraft}>
+          <AssistField label='Fabric, as your supplier told you (used in the text)' {...detailProps('fabric')} maxLength={MAX_ATTRIBUTE_LENGTH}
+            placeholder='For example: Banarasi silk' />
+        </PhotoAutofill>
+        {assist.aiAvailable && rawPhotos.length > 0 && (
+          <StudioPhotos key={`studio:${formKey}`} token={token} photos={rawPhotos} productType={product.productType}
+            finished={uploads.filter(item => item.scene).map(item => item.scene)} onFinished={addFinishedPhoto} onBusy={setMakingPhotos} />
+        )}
         {(product.images.length > 0 || uploads.length > 0) && (
           <p className='text-sm text-gray-500'>
             The primary photo is shown on product cards and first in the gallery. Alt text describes a photo for screen
@@ -507,7 +537,7 @@ const Add = ({ token }) => {
         <div className='grid w-full max-w-[800px] gap-3'>
           <AssistField required label='Product name' value={product.name} mark={marks.name}
             onChange={value => setField('name', value)} placeholder='For example: Maroon floral saree' />
-          <AssistField required rows={4} label='Description' value={product.description} mark={marks.description}
+          <AssistField required rows={9} label='Description' value={product.description} mark={marks.description}
             onChange={value => setField('description', value)} placeholder='What the product is and how it looks' />
           <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             <label className='grid min-w-0 content-start gap-1'>Product type
