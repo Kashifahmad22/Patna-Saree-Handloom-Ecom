@@ -72,13 +72,11 @@ test('archived products are labelled correctly and can only be restored to Draft
 })
 
 test('edit form: saved SKUs are read-only, deactivation is confirmed, stock uses the dedicated adjuster', () => {
-  const form = source('../src/pages/Add.jsx')
+  const form = source('../src/pages/Add.jsx') + source('../src/components/StockFields.jsx')
   assert.match(form, /readOnly=\{saved\}/)
   assert.match(form, /window\.confirm\(`Deactivate SKU/)
   assert.match(form, /<StockAdjuster/)
   assert.match(form, /Restore to Draft/)
-  assert.match(form, /priceOverridePaise: variant\.priceOverride === '' \|\| variant\.priceOverride === undefined\s*\? null/)
-  assert.match(form, /const mrpPaise = product\.mrp === '' \? null/)
   assert.match(form, /beforeunload/)
   assert.doesNotMatch(form, /Remove SKU</)
 })

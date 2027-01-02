@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { readAdminToken, shouldEndSession, writeAdminToken } from '../src/utils/adminSession.js'
+import { REMEMBER_KEY, readAdminToken, shouldEndSession, writeAdminToken } from '../src/utils/adminSession.js'
 
 const makeStorage = (initial = {}) => {
     const data = new Map(Object.entries(initial))
@@ -13,13 +13,21 @@ const makeStorage = (initial = {}) => {
     }
 }
 
-test('token is stored in sessionStorage only and survives a refresh', () => {
+test('by default the token is stored in sessionStorage only and survives a refresh', () => {
     const session = makeStorage()
-    const legacy = makeStorage()
-    writeAdminToken('abc', session)
+    const local = makeStorage()
+    writeAdminToken('abc', false, session, local)
     assert.equal(session.getItem('token'), 'abc')
-    assert.equal(legacy.has('token'), false)
-    assert.equal(readAdminToken(session, legacy), 'abc')
+    assert.equal(local.has(REMEMBER_KEY), false)
+    assert.equal(readAdminToken(session, local), 'abc')
+})
+
+test('staying signed in on a phone survives closing the app, until logout', () => {
+    const local = makeStorage()
+    writeAdminToken('abc', true, makeStorage(), local)
+    assert.equal(readAdminToken(makeStorage(), local), 'abc')
+    writeAdminToken('', false, makeStorage(), local)
+    assert.equal(readAdminToken(makeStorage(), local), '')
 })
 
 test('a new tab or closed session starts signed out', () => {
@@ -34,14 +42,14 @@ test('legacy localStorage tokens are deleted and not adopted', () => {
 
 test('logout and empty tokens clear the stored session', () => {
     const session = makeStorage({ token: 'abc' })
-    writeAdminToken('', session)
+    writeAdminToken('', false, session, makeStorage())
     assert.equal(session.has('token'), false)
 })
 
 test('blocked storage does not break the app', () => {
     const broken = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') }, removeItem() { throw new Error('blocked') } }
     assert.equal(readAdminToken(broken, broken), '')
-    assert.doesNotThrow(() => writeAdminToken('abc', broken))
+    assert.doesNotThrow(() => writeAdminToken('abc', true, broken, broken))
 })
 
 test('only 401s on authenticated requests end the session', () => {

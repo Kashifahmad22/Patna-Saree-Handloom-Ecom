@@ -7,7 +7,7 @@ export const RETURN_REASONS = Object.freeze({
   late_delivery: 'Delivered later than promised'
 })
 
-export const ORDERS_PER_PAGE = 25
+const ORDERS_PER_PAGE = 25
 
 // Only the filters in use are sent, so an untouched page asks for the newest orders.
 export const buildOrderListRequest = ({ search, status, paymentStatus, attention }, page) => ({

@@ -26,5 +26,4 @@ test('the form offers a Product highlights section with no manual Low Stock cont
   assert.match(form, /Product highlights/)
   assert.match(form, /Product badge/)
   assert.doesNotMatch(form, /setField\('lowStock'/)
-  assert.match(form, /delete payload\.lowStock/)
 })

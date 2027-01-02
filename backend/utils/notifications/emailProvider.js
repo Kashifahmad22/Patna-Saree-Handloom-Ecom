@@ -9,7 +9,7 @@ export class DeliveryError extends Error {
 
 const NETWORK_CODES = new Set(["ETIMEDOUT", "ECONNECTION", "ECONNRESET", "ECONNREFUSED", "ESOCKET", "EDNS", "EAI_AGAIN"]);
 
-export const classifySmtpError = error => {
+const classifySmtpError = error => {
     if (error instanceof DeliveryError) return error;
     const response = Number(error?.responseCode);
     if (response >= 400 && response < 500) return new DeliveryError(`smtp_${response}`, { temporary: true });

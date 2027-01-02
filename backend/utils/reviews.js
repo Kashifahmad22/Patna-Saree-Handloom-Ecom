@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 export const MAX_REVIEW_IMAGES = 4;
 export const MAX_REVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
 export const REVIEW_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-export const MODERATION_ACTIONS = Object.freeze({ approve: "approved", reject: "rejected", hide: "hidden", flag: "flagged" });
+const MODERATION_ACTIONS = Object.freeze({ approve: "approved", reject: "rejected", hide: "hidden", flag: "flagged" });
 const REASON_REQUIRED = new Set(["reject", "hide", "flag"]);
 
 export class ReviewError extends Error {

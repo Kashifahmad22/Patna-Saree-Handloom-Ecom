@@ -2,8 +2,8 @@
 // names or customer data. Prices and stock always come from the live catalogue and are re-checked by the server.
 
 export const GUEST_CART_STORAGE_KEY = 'psh_guest_cart_v1'
-export const MAX_CART_QUANTITY = 99
-export const MAX_CART_LINES = 50
+const MAX_CART_QUANTITY = 99
+const MAX_CART_LINES = 50
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])

@@ -13,7 +13,7 @@ const PAYMENT_STATUS_LABELS = {
     refunded: "Refunded"
 };
 
-export const formatRupees = paise => {
+const formatRupees = paise => {
     if (!Number.isFinite(paise)) return "";
     return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
@@ -25,7 +25,7 @@ const linePaise = item => {
     return Number.isFinite(unit) ? unit * (item.quantity || 1) : NaN;
 };
 
-export const orderTotalPaise = order => Number.isSafeInteger(order.totalPaise)
+const orderTotalPaise = order => Number.isSafeInteger(order.totalPaise)
     ? order.totalPaise
     : Math.round(Number(order.amount) * 100);
 
@@ -38,18 +38,18 @@ const httpsUrl = value => {
     }
 };
 
-export const paymentMethodLabel = order => PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "";
+const paymentMethodLabel = order => PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "";
 // Cash still to be handed to the courier on an order whose advance is paid.
 const dueOnDelivery = order => hasCodAdvance(order) && order.paymentStatus === "cod_pending" &&
     !["Cancelled", "Returned"].includes(order.status);
 const ADVANCE_STATUS_LABELS = { cod_pending: "Advance paid", pending: "Awaiting advance", expired: "Advance not paid in time" };
 
-export const paymentStatusLabel = order => hasCodAdvance(order) && ADVANCE_STATUS_LABELS[order.paymentStatus]
+const paymentStatusLabel = order => hasCodAdvance(order) && ADVANCE_STATUS_LABELS[order.paymentStatus]
     ? ADVANCE_STATUS_LABELS[order.paymentStatus] + (dueOnDelivery(order) ? ", balance due on delivery" : "")
     : order.status === "Cancelled" && order.paymentStatus === "cod_pending"
     ? "Nothing to pay"
     : PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus || "";
-export const orderReference = order => String(order._id);
+const orderReference = order => String(order._id);
 
 const plain = value => String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 

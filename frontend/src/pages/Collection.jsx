@@ -401,7 +401,7 @@ const Collection = ({ mode = 'all' }) => {
 
         <section aria-label={`${title} products`} className='collection-results'>
           {error && <p role='alert' className='notice notice--error'>{error}</p>}
-          {!error && loading && items.length === 0 && <p className='py-12 text-center text-sm text-stone-600'>Loading products…</p>}
+          {!error && loading && items.length === 0 && <p className='min-h-screen py-12 text-center text-sm text-stone-600'>Loading products…</p>}
           {!error && !loading && items.length === 0 && (
             <EmptyState icon='search' title='No products found' text={campaign
               ? `There are no published products tagged for ${campaign.name} yet.`

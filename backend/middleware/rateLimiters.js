@@ -1,18 +1,18 @@
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit'
 
 export const WEBHOOK_PATH = '/api/order/razorpay/webhook'
 
 // IPv6 clients control a whole /64 (often more), so they are grouped by /56 to stop address rotation.
-export const IPV6_SUBNET = 56
+const IPV6_SUBNET = 56
 
 // Express routing is case-insensitive and ignores trailing slashes, so normalise the same way.
-export const isWebhookRequest = req => {
+const isWebhookRequest = req => {
     const path = (req.originalUrl || '').split('?')[0].replace(/\/+$/, '').toLowerCase()
     return path === WEBHOOK_PATH.toLowerCase()
 }
 
 // Open product pages call this every 45 seconds, so it has its own budget and never uses up a shopper's.
-export const isLiveBadgeRequest = req => /^\/api\/product\/[0-9a-f]{24}\/live\/?$/i.test((req.originalUrl || '').split('?')[0])
+const isLiveBadgeRequest = req => /^\/api\/product\/[0-9a-f]{24}\/live\/?$/i.test((req.originalUrl || '').split('?')[0])
 
 // req.ip honours the configured trust-proxy hop count. A missing address falls into one shared
 // bucket instead of bypassing the limiter.
@@ -121,7 +121,7 @@ export const createLiveBadgeLimiter = ({ limit = 1500 } = {}) => rateLimit({
 })
 
 // Stops guessing of private coupon codes: only refused codes count, for each account or, signed out, each connection.
-export const createCouponLimiter = ({ limit = 30 } = {}) => rateLimit({
+const createCouponLimiter = ({ limit = 30 } = {}) => rateLimit({
     ...baseOptions,
     windowMs: 10 * 60 * 1000,
     limit,

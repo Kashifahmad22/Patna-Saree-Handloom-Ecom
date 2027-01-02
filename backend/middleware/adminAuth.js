@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { adminPasswordMark } from "../utils/adminCredentials.js";
 
 const adminAuth = (req, res, next) => {
     const token = req.headers.token;
@@ -10,6 +11,9 @@ const adminAuth = (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         if (decoded.role !== "admin") {
             return res.status(403).json({ success: false, message: "Admin access required." });
+        }
+        if (decoded.mark !== adminPasswordMark()) {
+            return res.status(401).json({ success: false, message: "Admin session expired or invalid." });
         }
         req.auth = { role: "admin" };
         return next();

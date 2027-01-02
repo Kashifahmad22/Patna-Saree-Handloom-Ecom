@@ -3,7 +3,6 @@ import {
     allOrders,
     collectCod,
     orderNotifications,
-    paymentUnavailable,
     placeOrder,
     quoteOrder,
     retryNotification,
@@ -59,11 +58,9 @@ orderRouter.post("/userorders", authUser, userOrders);
 orderRouter.post("/cancel", authUser, cancelOrder);
 orderRouter.post("/return", authUser, requestReturn);
 
-orderRouter.post("/stripe", paymentUnavailable);
 orderRouter.post("/razorpay/webhook", razorpayWebhook);
 orderRouter.post("/razorpay", authUser, couponLimiter, createRazorpayOrder);
 orderRouter.post("/razorpay/retry", authUser, retryRazorpayOrder);
-orderRouter.post("/verifyStripe", paymentUnavailable);
 orderRouter.post("/verifyRazorpay", authUser, verifyRazorpayPayment);
 
 export default orderRouter;

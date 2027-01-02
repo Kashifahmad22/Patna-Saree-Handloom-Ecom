@@ -1,4 +1,4 @@
-export const PRODUCT_STATUSES = ["draft", "published", "archived"];
+const PRODUCT_STATUSES = ["draft", "published", "archived"];
 
 // An archived product must be restored to Draft before it can be published again.
 const ALLOWED_TRANSITIONS = {
@@ -7,7 +7,7 @@ const ALLOWED_TRANSITIONS = {
     archived: ["draft"]
 };
 
-export const isAllowedStatusTransition = (from, to) =>
+const isAllowedStatusTransition = (from, to) =>
     from === to || ALLOWED_TRANSITIONS[from]?.includes(to) === true;
 
 export const assertStatusTransition = (from, to) => {

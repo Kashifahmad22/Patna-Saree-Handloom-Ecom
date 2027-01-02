@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 // Blocks that fade and slide up the first time they scroll into view. Kept to self-contained blocks so a
 // reveal never hides text that is mid-sentence or a control the shopper is about to use.
-export const REVEAL_SELECTOR = [
+const REVEAL_SELECTOR = [
   '[data-reveal]',
   '.shop-heading',
   '.product-card',

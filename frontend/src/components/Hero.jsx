@@ -7,6 +7,7 @@ import { cloudinaryUrl } from '../utils/images'
 import { buildHeroSlides } from '../utils/heroSlides'
 
 const ROTATE_MS = 6500
+const OTHER_SLIDES_MS = 2500
 
 const isInternal = url => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
 
@@ -31,6 +32,9 @@ const Hero = ({ slides: configuredSlides, products, brand }) => {
   const [hovered, setHovered] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
   const count = slides.length
+  // Only the first picture is downloaded with the page. The others follow, before the first change of slide.
+  const [loadAll, setLoadAll] = useState(false)
+  const [shown, setShown] = useState([0])
 
   useEffect(() => {
     const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -40,6 +44,12 @@ const Hero = ({ slides: configuredSlides, products, brand }) => {
     query.addEventListener?.('change', update)
     return () => query.removeEventListener?.('change', update)
   }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoadAll(true), OTHER_SLIDES_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
+  useEffect(() => { setShown(current => current.includes(active) ? current : [...current, active]) }, [active])
 
   useEffect(() => { if (active >= count) setActive(0) }, [active, count])
 
@@ -75,6 +85,7 @@ const Hero = ({ slides: configuredSlides, products, brand }) => {
     >
       {slides.map((slide, index) => {
         const isActive = index === active
+        const hasPicture = loadAll || isActive || shown.includes(index)
         const Title = index === 0 ? 'h1' : 'h2'
         return (
           <div
@@ -86,7 +97,7 @@ const Hero = ({ slides: configuredSlides, products, brand }) => {
             aria-hidden={!isActive}
             {...(!isActive ? { inert: '' } : {})}
           >
-            <div className='hero-carousel__backdrop' style={{ backgroundImage: `url("${backdropUrl(slide.imageUrl)}")` }} aria-hidden='true' />
+            <div className='hero-carousel__backdrop' style={hasPicture ? { backgroundImage: `url("${backdropUrl(slide.imageUrl)}")` } : undefined} aria-hidden='true' />
             <div className='hero-carousel__inner'>
               <div className='hero-carousel__copy'>
                 {slide.eyebrow && <p className='hero-carousel__eyebrow'>{slide.eyebrow}</p>}
@@ -97,8 +108,10 @@ const Hero = ({ slides: configuredSlides, products, brand }) => {
                 <SlideCta slide={slide} />
               </div>
               <div className='hero-carousel__media'>
-                <OptimizedImage src={slide.imageUrl} alt={slide.imageAlt || `${slide.title} ${slide.highlight}`.trim()}
-                  priority={index === 0} widths={[420, 640, 860]} sizes='(min-width: 1024px) 34vw, 80vw' />
+                {hasPicture && (
+                  <OptimizedImage src={slide.imageUrl} alt={slide.imageAlt || `${slide.title} ${slide.highlight}`.trim()}
+                    priority={index === 0} widths={[420, 640, 860]} sizes='(min-width: 1024px) 34vw, 80vw' />
+                )}
               </div>
             </div>
           </div>

@@ -2,8 +2,8 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const MAX_PASSWORD_BYTES = 72
-export const MIN_BCRYPT_ROUNDS = 10
-export const MAX_BCRYPT_ROUNDS = 15
+const MIN_BCRYPT_ROUNDS = 10
+const MAX_BCRYPT_ROUNDS = 15
 
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/
 
@@ -54,12 +54,17 @@ export const loadAdminAuthConfig = (env, { production }) => {
 }
 
 let adminVerifier = null
+// Part of every admin token, so that changing the password signs every device out.
+let passwordMark = ''
 
 export const configureAdminAuth = (env, options) => {
     const config = loadAdminAuthConfig(env, options)
     adminVerifier = config ? createAdminVerifier(config) : null
+    passwordMark = config ? digest(config.hash).toString('hex').slice(0, 16) : ''
     return Boolean(adminVerifier)
 }
+
+export const adminPasswordMark = () => passwordMark
 
 export const isAdminAuthConfigured = () => adminVerifier !== null
 

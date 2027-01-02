@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
+import FilterFold from './FilterFold'
 import {
   BADGE_OPTIONS, MAX_SEARCH_LENGTH, SORT_OPTIONS, STATUS_OPTIONS, STOCK_OPTIONS, TYPE_OPTIONS,
   activeFilterChips, debounce
 } from '../utils/catalogueFilters'
 
-export const SEARCH_DEBOUNCE_MS = 350
+const SEARCH_DEBOUNCE_MS = 350
 
 const controlClass = 'min-h-[44px] w-full border bg-white px-3 py-2 text-sm'
 
@@ -58,6 +59,7 @@ const CatalogueToolbar = ({ filters, categories, onChange, onClear }) => {
         <input type='search' value={searchInput} onChange={onSearchInput} maxLength={MAX_SEARCH_LENGTH}
           placeholder='Name, SKU, category or type' className={controlClass} />
       </label>
+      <FilterFold>
       <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'>
         <Select label='Status' value={filters.status} onChange={value => onChange('status', value)}
           options={STATUS_OPTIONS} placeholder='All statuses' />
@@ -75,6 +77,7 @@ const CatalogueToolbar = ({ filters, categories, onChange, onClear }) => {
           </select>
         </label>
       </div>
+      </FilterFold>
       {chips.length > 0 && (
         <div className='flex flex-wrap items-center gap-2' data-testid='active-filters'>
           <span className='text-xs text-gray-600'>Active filters:</span>

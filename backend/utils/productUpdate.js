@@ -3,7 +3,7 @@ import { resolveBadgeFlags } from "./merchandising.js";
 
 // Optional numeric fields: undefined = the payload did not mention it (keep the stored value),
 // null = the admin deliberately cleared it ($unset), number = set it.
-export const applyOptionalNumber = (set, unset, field, value) => {
+const applyOptionalNumber = (set, unset, field, value) => {
     if (value === null) unset[field] = "";
     else if (value !== undefined) set[field] = value;
 };

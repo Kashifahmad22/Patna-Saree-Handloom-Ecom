@@ -1,4 +1,4 @@
-export const DEFAULT_SORT = 'updatedAt-desc'
+const DEFAULT_SORT = 'updatedAt-desc'
 
 export const STATUS_OPTIONS = [
   { value: 'published', label: 'Published' },

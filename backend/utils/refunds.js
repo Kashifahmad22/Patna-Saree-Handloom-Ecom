@@ -22,10 +22,9 @@ import { recordPaymentNote } from "./paymentStateMachine.js";
 // "requested" means the request is stored but Razorpay has not yet acknowledged it (or the outcome is
 // unknown after a timeout). Only a refund.processed event (or a gateway fetch reporting "processed")
 // ever produces "processed"; the response to the create call never does.
-export const REFUND_STATUSES = Object.freeze(["requested", "pending", "processed", "failed"]);
 export const IN_FLIGHT_STATUSES = Object.freeze(["requested", "pending"]);
 const GATEWAY_STATUSES = ["pending", "processed", "failed"];
-export const FAILED_REFUND_NOTE = "Razorpay reported this refund as failed. Check the Razorpay dashboard for the reason.";
+const FAILED_REFUND_NOTE = "Razorpay reported this refund as failed. Check the Razorpay dashboard for the reason.";
 export const STALE_REQUEST_MS = 30 * 60 * 1000;
 
 const ALLOWED_MOVES = { requested: ["pending", "processed", "failed"], pending: ["processed", "failed"], failed: ["processed"], processed: [] };
@@ -37,7 +36,7 @@ const paymentOf = (order, record) => record.paymentId || order.razorpayPaymentId
 
 export const formatPaise = paise => `₹${Math.floor(paise / 100)}.${String(paise % 100).padStart(2, "0")}`;
 
-export const capturedEntryOf = (order, paymentId) =>
+const capturedEntryOf = (order, paymentId) =>
     (order.capturedPayments || []).find(entry => entry.paymentId === paymentId);
 
 const isRegisteredSecondary = (order, paymentId) =>
@@ -45,7 +44,7 @@ const isRegisteredSecondary = (order, paymentId) =>
 
 // The primary payment is only ever accepted when it equals the amount due online exactly. A secondary payment has its own
 // verified amount; a legacy duplicate with no recorded amount falls back to the order total.
-export const capturedAmountOf = (order, paymentId = order.razorpayPaymentId, verifiedAmount) => {
+const capturedAmountOf = (order, paymentId = order.razorpayPaymentId, verifiedAmount) => {
     if (paymentId === order.razorpayPaymentId) return onlineAmountPaise(order) || 0;
     return capturedEntryOf(order, paymentId)?.amountPaise ?? verifiedAmount ?? (order.totalPaise || 0);
 };
@@ -281,7 +280,7 @@ export const failRequestedRefund = (order, internalId, detail, now = new Date())
     return true;
 };
 
-export const publicRefund = (order, record) => ({
+const publicRefund = (order, record) => ({
     internalId: record.internalId || "",
     refundId: record.refundId || "",
     paymentId: paymentOf(order, record),
@@ -323,7 +322,7 @@ export const adminRefundView = order => ({
 });
 
 // Customer wording is deliberately coarse: no gateway ids, failure details or internal states.
-export const customerRefundStatus = order => {
+const customerRefundStatus = order => {
     if (order.paymentStatus === "refunded") return "refunded";
     const totals = refundTotals(order);
     if (order.testPayment) return "none";

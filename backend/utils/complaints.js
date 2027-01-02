@@ -4,7 +4,7 @@ import { escapeHtml } from "./seo.js";
 // Consumer complaints under the E-Commerce Rules: a ticket for each one, a copy of it as recorded,
 // acknowledgement within 48 hours and a solution within one month.
 export const COMPLAINT_STATUSES = Object.freeze(["received", "in_progress", "resolved"]);
-export const STATUS_LABELS = Object.freeze({ received: "Received", in_progress: "Being looked into", resolved: "Resolved" });
+const STATUS_LABELS = Object.freeze({ received: "Received", in_progress: "Being looked into", resolved: "Resolved" });
 export const COMPLAINT_TOPICS = Object.freeze({
     product: "Product or quality",
     delivery: "Delivery",

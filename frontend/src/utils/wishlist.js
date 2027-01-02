@@ -11,7 +11,7 @@ const storage = () => {
   try { return typeof window !== 'undefined' ? window.localStorage : null } catch { return null }
 }
 
-export const parseWishlist = raw => {
+const parseWishlist = raw => {
   try {
     const value = JSON.parse(raw || '[]')
     return Array.isArray(value)
@@ -50,14 +50,14 @@ const subscribe = listener => {
 
 const EMPTY = []
 
-export const toggleWishlist = id => {
+const toggleWishlist = id => {
   const ids = read()
   const saved = ids.includes(id)
   write(saved ? ids.filter(item => item !== id) : [id, ...ids])
   return !saved
 }
 
-export const removeFromWishlist = id => write(read().filter(item => item !== id))
+const removeFromWishlist = id => write(read().filter(item => item !== id))
 
 export const useWishlist = () => {
   const ids = useSyncExternalStore(subscribe, read, () => EMPTY)

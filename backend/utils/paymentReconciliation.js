@@ -7,10 +7,10 @@ import { REVIEW_REASONS, REVIEW_REASON_LABELS, flagReview } from "./paymentState
 import { classifyGatewayError, razorpayGateway, safeGatewayMessage, withTimeout } from "./razorpayGateway.js";
 import { syncOrderRefunds } from "./refundSync.js";
 
-export const DEFAULT_LIMIT = 25;
-export const MAX_LIMIT = 100;
-export const DEFAULT_WINDOW_HOURS = 72;
-export const MAX_WINDOW_HOURS = 168;
+const DEFAULT_LIMIT = 25;
+const MAX_LIMIT = 100;
+const DEFAULT_WINDOW_HOURS = 72;
+const MAX_WINDOW_HOURS = 168;
 const LEASE_MS = 5 * 60 * 1000;
 const RECENT_ATTEMPT_MS = 60 * 1000;
 const REFUND_SYNC_LIMIT = 10;

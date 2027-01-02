@@ -4,7 +4,7 @@ import orderModel from "../models/orderModel.js";
 import { reconciliationRunModel } from "../models/reconciliationRunModel.js";
 import { reviewState } from "../utils/paymentReview.js";
 
-export const INVESTIGATION_STATUSES = Object.freeze(["open", "investigating", "resolved"]);
+const INVESTIGATION_STATUSES = Object.freeze(["open", "investigating", "resolved"]);
 const MAX_PAGE = 50;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 

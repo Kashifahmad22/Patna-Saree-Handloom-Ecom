@@ -90,7 +90,8 @@ OrderDetails.propTypes = {
     advancePaid: PropTypes.bool,
     codAdvancePaise: PropTypes.number,
     balancePaise: PropTypes.number,
-    fulfillmentHold: PropTypes.bool
+    fulfillmentHold: PropTypes.bool,
+    paymentIssue: PropTypes.string
   }).isRequired,
   showStatus: PropTypes.bool,
   fulfilment: PropTypes.string

@@ -8,7 +8,7 @@ export const DELIVERY_STATUS = Object.freeze({
     UNAVAILABLE: "unavailable"
 });
 
-export const PINCODE_PATTERN = /^[1-9]\d{5}$/;
+const PINCODE_PATTERN = /^[1-9]\d{5}$/;
 
 const SHIPROCKET_BASE = "https://apiv2.shiprocket.in/v1/external";
 const TIMEOUT_MS = 5000;
@@ -17,7 +17,7 @@ const TOKEN_TTL_MS = 8 * 24 * 60 * 60 * 1000; // Shiprocket tokens last 10 days;
 const tokenCache = { token: "", expiresAt: 0 };
 export const resetDeliveryTokenCache = () => { tokenCache.token = ""; tokenCache.expiresAt = 0; };
 
-export const shiprocketConfig = (env = process.env) => {
+const shiprocketConfig = (env = process.env) => {
     const email = env.SHIPROCKET_EMAIL?.trim();
     const password = env.SHIPROCKET_PASSWORD?.trim();
     const pickup = env.DELIVERY_PICKUP_PINCODE?.trim();
@@ -31,8 +31,6 @@ export const shiprocketConfig = (env = process.env) => {
         handlingDays: Number.isInteger(handling) && handling >= 0 && handling <= 14 ? handling : 0
     };
 };
-
-export const isProviderConfigured = (env = process.env) => shiprocketConfig(env) !== null;
 
 const timed = async (fetchImpl, url, options) => {
     const controller = new AbortController();

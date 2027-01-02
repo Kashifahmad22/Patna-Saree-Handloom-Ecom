@@ -349,11 +349,6 @@ const placeOrder = async (req, res) => {
     }
 };
 
-const paymentUnavailable = (req, res) => res.status(503).json({
-    success: false,
-    message: "Online payment is not available yet. No payment has been taken."
-});
-
 const allOrders = async (req, res) => {
     try {
         const { filter, page, limit } = buildOrderQuery(req.body);
@@ -611,7 +606,6 @@ export {
     allOrders,
     collectCod,
     orderNotifications,
-    paymentUnavailable,
     placeOrder,
     quoteOrder,
     retryNotification,

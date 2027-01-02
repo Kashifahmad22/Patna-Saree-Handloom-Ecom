@@ -7,7 +7,7 @@ import { effectiveReviewReason } from "./paymentStateMachine.js";
 
 const plainOrder = order => (order?.toObject ? order.toObject() : order);
 
-export const withDisplayAmounts = order => {
+const withDisplayAmounts = order => {
     const data = plainOrder(order);
     const items = (data.items || []).map(item => ({
         ...item,
@@ -33,7 +33,7 @@ export const orderReference = id => {
 
 // Coarse customer-safe category for an order under payment review. The internal reason, gateway data and anomaly
 // ids are never exposed; the category only selects which reassuring message the customer sees.
-export const customerPaymentIssue = data => {
+const customerPaymentIssue = data => {
     if (!data.paymentReviewRequired && !data.fulfillmentHold) return "";
     switch (effectiveReviewReason(data)) {
         case "stock_unavailable":

@@ -12,9 +12,9 @@ export const escapeHtml = value => String(value ?? "")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-export const escapeXml = escapeHtml;
+const escapeXml = escapeHtml;
 
-export const stripText = value => String(value ?? "").replace(/\s+/g, " ").trim();
+const stripText = value => String(value ?? "").replace(/\s+/g, " ").trim();
 
 export const truncate = (value, max) => value.length <= max
     ? value
@@ -36,9 +36,9 @@ export const serializeJsonLd = data => JSON.stringify(data)
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 
-export const productPath = product => `/product/${encodeURIComponent(product.slug || String(product._id))}`;
+const productPath = product => `/product/${encodeURIComponent(product.slug || String(product._id))}`;
 
-export const availableQuantity = variant =>
+const availableQuantity = variant =>
     Math.max(0, (variant?.stockOnHand || 0) - (variant?.reserved || 0));
 
 // Only absolute https URLs are ever emitted into crawler HTML or structured data.
@@ -212,7 +212,7 @@ const CAMPAIGNS = [
     { slug: "diwali", tag: "Diwali" },
     { slug: "chhath", tag: "Chhath" }
 ];
-export const POLICY_PATHS = {
+const POLICY_PATHS = {
     privacy: "/privacy-policy",
     terms: "/terms-and-conditions",
     shipping: "/shipping-policy",

@@ -1,4 +1,4 @@
-export const STATUS_LABELS = { draft: 'Draft', published: 'Published', archived: 'Archived' }
+const STATUS_LABELS = { draft: 'Draft', published: 'Published', archived: 'Archived' }
 
 export const statusLabel = status => STATUS_LABELS[status] || 'Draft'
 export const isArchived = status => status === 'archived'

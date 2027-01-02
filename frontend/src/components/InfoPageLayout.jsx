@@ -6,7 +6,7 @@ import Icon from './Icons'
 import PageHeading from './PageHeading'
 
 // Contact card built only from published support settings; nothing is shown that the store has not set.
-export const SupportCard = ({ heading = 'Need a hand?' }) => {
+const SupportCard = ({ heading = 'Need a hand?' }) => {
   const { siteSettings } = useContext(ShopContext)
   const support = siteSettings.support || {}
   const whatsappUrl = getWhatsAppSupportUrl(support.whatsapp)

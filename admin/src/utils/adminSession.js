@@ -1,4 +1,5 @@
-export const TOKEN_KEY = 'token'
+const TOKEN_KEY = 'token'
+export const REMEMBER_KEY = 'adminToken'
 
 const safely = action => {
     try {
@@ -8,14 +9,16 @@ const safely = action => {
     }
 }
 
-// Any token left in localStorage by an older build is deleted, never adopted.
-export const readAdminToken = (session = window.sessionStorage, legacy = window.localStorage) => {
-    safely(() => legacy.removeItem(TOKEN_KEY))
-    return safely(() => session.getItem(TOKEN_KEY)) || ''
+// A token left under the old localStorage name by an early build is deleted, never adopted.
+export const readAdminToken = (session = window.sessionStorage, local = window.localStorage) => {
+    safely(() => local.removeItem(TOKEN_KEY))
+    return safely(() => session.getItem(TOKEN_KEY)) || safely(() => local.getItem(REMEMBER_KEY)) || ''
 }
 
-export const writeAdminToken = (token, session = window.sessionStorage) => {
+// Kept after the app is closed only when the owner chose to stay signed in. An empty token signs out everywhere here.
+export const writeAdminToken = (token, remember = false, session = window.sessionStorage, local = window.localStorage) => {
     safely(() => (token ? session.setItem(TOKEN_KEY, token) : session.removeItem(TOKEN_KEY)))
+    safely(() => (token && remember ? local.setItem(REMEMBER_KEY, token) : local.removeItem(REMEMBER_KEY)))
 }
 
 export const shouldEndSession = error =>

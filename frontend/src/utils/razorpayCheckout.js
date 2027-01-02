@@ -1,7 +1,7 @@
 const CHECKOUT_SCRIPT_ID = 'razorpay-checkout-script'
 const CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js'
 
-export const loadRazorpayCheckout = () => {
+const loadRazorpayCheckout = () => {
     if (window.Razorpay) return Promise.resolve(window.Razorpay)
 
     return new Promise((resolve, reject) => {

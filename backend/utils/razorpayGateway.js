@@ -3,7 +3,7 @@ import { createRazorpayClient } from "./razorpayConfig.js";
 // Single seam for the Razorpay SDK client so tests can substitute it and never reach the real API.
 export const razorpayGateway = { client: () => createRazorpayClient() };
 
-export const GATEWAY_TIMEOUT_MS = 10000;
+const GATEWAY_TIMEOUT_MS = 10000;
 
 // The SDK has no request timeout, so a hung connection would otherwise hold an admin request (and any
 // transaction around it) open indefinitely.
