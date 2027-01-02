@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import AdminIcon from './AdminIcon'
 import BrandMark from './BrandMark'
+import InstallApp from './InstallApp'
 import { ADMIN_NAV } from '../utils/adminNav'
 
 const Sidebar = ({ open = false, onClose = () => {} }) => (
@@ -32,6 +33,7 @@ const Sidebar = ({ open = false, onClose = () => {} }) => (
           </div>
         ))}
       </nav>
+      <InstallApp />
       <p className='admin-sidebar__foot'>Prices in ₹ · times in IST</p>
     </aside>
   </>

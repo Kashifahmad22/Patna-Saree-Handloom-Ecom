@@ -8,6 +8,8 @@ import PageHeader from '../components/PageHeader'
 import { HIGHLIGHT_OPTIONS, applyHighlight, highlightFromProduct } from '../utils/productHighlight'
 import AssistField, { FieldMark } from '../components/AssistField'
 import LiveNumbers from '../components/LiveNumbers'
+import { PHONE, PRODUCT_STEPS, makeSku } from '../utils/productSteps'
+import ProductSteps, { Step } from '../components/ProductSteps'
 import MoreDetails from '../components/MoreDetails'
 import PhotoAutofill from '../components/PhotoAutofill'
 import StockAdjuster from '../components/StockAdjuster'
@@ -88,7 +90,7 @@ const blankProduct = () => ({
     blouseStitching: '',
     specifications: []
   },
-  variants: [{ sku: '', stockOnHand: 0, options: {} }],
+  variants: [{ sku: '', stockOnHand: '', options: {} }],
   images: []
 })
 
@@ -143,26 +145,8 @@ const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole,
           <strong className='text-sm'>Image {position}{kind === 'upload' ? ' (new)' : ''}</strong>
           {isPrimary && <span className='border border-amber-600 bg-amber-50 px-2 py-0.5 text-xs text-amber-900'>Primary image</span>}
         </div>
-        <label className='grid min-w-0 gap-1 text-sm'>Alt text (optional)
-          <input value={image.altText || ''} maxLength={MAX_ALT_TEXT_LENGTH + 40}
-            onChange={event => onAlt(index, event.target.value)} aria-invalid={Boolean(error)}
-            placeholder='Describe what the image shows' className='w-full min-w-0 px-3 py-2' />
-        </label>
         {error && <p role='alert' className='text-sm text-red-700'>{error}</p>}
         <div className='flex flex-wrap items-end gap-2'>
-          <label className='grid gap-1 text-sm'>Image type
-            <select value={image.role || 'other'} onChange={event => onRole(kind, index, event.target.value)}
-              className='px-3 py-2'>
-              {IMAGE_ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className='grid gap-1 text-sm'>Colour / variant
-            <select value={image.variantSku || ''} onChange={event => onVariant(kind, index, event.target.value)}
-              className='px-3 py-2'>
-              <option value=''>All variants (shared)</option>
-              {skus.map(sku => <option key={sku} value={sku}>{sku}</option>)}
-            </select>
-          </label>
           {!isPrimary && (
             <button type='button' onClick={() => onRole(kind, index, 'primary')} className='admin-button admin-button--ghost'>
               Make primary
@@ -175,6 +159,31 @@ const ImageRow = ({ kind, position, src, image, index, total, skus = [], onRole,
           <button type='button' onClick={() => onRemove(index)} aria-label={`Remove (image ${position})`}
             className='admin-button admin-button--ghost'>Remove</button>
         </div>
+        <details className='small-fold'>
+          <summary>Photo options (optional)</summary>
+          <div className='grid gap-2'>
+            <label className='grid min-w-0 gap-1 text-sm'>Alt text (optional)
+            <input value={image.altText || ''} maxLength={MAX_ALT_TEXT_LENGTH + 40}
+              onChange={event => onAlt(index, event.target.value)} aria-invalid={Boolean(error)}
+              placeholder='Describe what the image shows' className='w-full min-w-0 px-3 py-2' />
+          </label>
+            <div className='flex flex-wrap gap-2'>
+              <label className='grid gap-1 text-sm'>Image type
+                <select value={image.role || 'other'} onChange={event => onRole(kind, index, event.target.value)}
+                  className='px-3 py-2'>
+                  {IMAGE_ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className='grid gap-1 text-sm'>Colour / variant
+                <select value={image.variantSku || ''} onChange={event => onVariant(kind, index, event.target.value)}
+                  className='px-3 py-2'>
+                  <option value=''>All variants (shared)</option>
+                  {skus.map(sku => <option key={sku} value={sku}>{sku}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   )
@@ -215,6 +224,35 @@ const Add = ({ token }) => {
   const [savedDetails, setSavedDetails] = useState()
   const [savedImages, setSavedImages] = useState()
   const [saving, setSaving] = useState(false)
+  // On a phone the form is shown one step at a time. On a wider screen all steps are on the page.
+  const [step, setStep] = useState(1)
+  const goToStep = next => {
+    setStep(next)
+    window.scrollTo({ top: 0 })
+  }
+  // The phone keyboard's Go key sends the form. Before the last step that would save it half filled.
+  const keepTyping = event => {
+    if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || step === PRODUCT_STEPS.length ||
+      !window.matchMedia(PHONE).matches) return
+    event.preventDefault()
+    event.target.blur()
+  }
+  // A missing value may be in a step that is not on screen: open it, then let the browser point at the field.
+  // The browser reports every missing field in turn; only the first one counts.
+  const openingRef = useRef(false)
+  const showInvalid = event => {
+    const field = event.target
+    const target = field.closest('[data-step]')
+    if (!openingRef.current && (field.offsetParent !== null || !target)) return
+    event.preventDefault()
+    if (openingRef.current) return
+    openingRef.current = true
+    setStep(Number(target.dataset.step))
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      openingRef.current = false
+      field.reportValidity()
+    }))
+  }
   const savingRef = useRef(false)
   const [restoring, setRestoring] = useState(false)
   const [baseline, setBaseline] = useState(() => formSnapshot(blankProduct(), ''))
@@ -276,6 +314,7 @@ const Add = ({ token }) => {
 
   useEffect(() => {
     setMarks({})
+    setStep(1)
     if (!sourceId) {
       setProduct(blankProduct())
       setCollectionTags('')
@@ -462,6 +501,7 @@ const Add = ({ token }) => {
     const mrpPaise = product.mrp === '' ? null : paiseFromRupees(product.mrp)
     if (!Number.isSafeInteger(pricePaise) || pricePaise < 0 ||
       (mrpPaise !== null && (!Number.isSafeInteger(mrpPaise) || mrpPaise < pricePaise))) {
+      setStep(3)
       toast.error('Enter a valid price and MRP in rupees.')
       return
     }
@@ -475,6 +515,7 @@ const Add = ({ token }) => {
       return
     }
     if (product.images.length + uploads.length === 0) {
+      setStep(1)
       toast.error('Add at least one product image before saving.')
       return
     }
@@ -484,11 +525,13 @@ const Add = ({ token }) => {
     }
     if (product.status === 'published' &&
       ![...product.images, ...uploads].some(image => image.role === 'primary')) {
+      setStep(1)
       toast.error('Select a primary product image before publishing.')
       return
     }
     if (product.status === 'published' && product.productType === 'saree' &&
       typeof product.details.blousePieceIncluded !== 'boolean') {
+      setStep(2)
       toast.error('Specify whether the blouse piece is included before publishing.')
       return
     }
@@ -497,7 +540,7 @@ const Add = ({ token }) => {
       return
     }
 
-    const skus = product.variants.map(variant => variant.sku.trim().toUpperCase())
+    const skus = product.variants.map(variant => variant.sku.trim().toUpperCase() || makeSku())
     if (skus.some(sku => !/^[A-Z0-9][A-Z0-9._-]{1,39}$/.test(sku))) {
       toast.error('Each variant needs a SKU with 2–40 letters, numbers, dots, underscores, or hyphens.')
       return
@@ -551,8 +594,9 @@ const Add = ({ token }) => {
         specifications: (product.details.specifications || []).filter(specification =>
           specification.label?.trim() && specification.value?.trim())
       },
-      variants: product.variants.map(variant => ({
+      variants: product.variants.map((variant, index) => ({
         ...variant,
+        sku: variant._id ? variant.sku : skus[index],
         stockOnHand: Number(variant.stockOnHand),
         priceOverridePaise: variant.priceOverride === '' || variant.priceOverride === undefined
           ? null
@@ -690,10 +734,12 @@ const Add = ({ token }) => {
   }
 
   return (
-    <form onSubmit={onSubmitHandler} className='admin-page'>
+    <form onSubmit={onSubmitHandler} onInvalidCapture={showInvalid} onKeyDown={keepTyping} className='admin-page product-form'>
       <PageHeader eyebrow='Catalogue' title={editId ? 'Edit product' : 'Add product'}
         intro={copyId ? 'Copied from an earlier product. Add photos, a name, colour, price, SKU and stock for the new piece.' : 'Photos, details, price and stock for one product.'} />
 
+      <ProductSteps step={step} onStep={goToStep} saving={saving} editing={Boolean(editId)}>
+      <Step number={1} current={step}>
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product images</h2>
         <PhotoAutofill key={formKey} token={token} photos={uploads.map(item => item.file)} productType={product.productType}
@@ -728,7 +774,9 @@ const Add = ({ token }) => {
             onRemove={i => setUploads(current => current.filter((_, j) => j !== i))} />
         ))}
       </section>
+      </Step>
 
+      <Step number={2} current={step}>
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Product basics</h2>
         <div className='grid w-full max-w-[800px] gap-3'>
@@ -751,33 +799,6 @@ const Add = ({ token }) => {
             </label>
             <AssistField required label='Category' value={product.category} suggestions={assist.suggestions.category}
               onChange={value => setField('category', value)} />
-          </div>
-        </div>
-        <div className='flex flex-wrap gap-3'>
-          <label className='grid gap-1'>Selling price (₹)
-            <input required min='0' step='0.01' type='number' value={product.price}
-              onChange={event => setField('price', event.target.value)} className='px-3 py-2' />
-          </label>
-          <label className='grid gap-1'>MRP (₹, needed to publish)
-            <input min='0' step='0.01' type='number' value={product.mrp}
-              onChange={event => setField('mrp', event.target.value)} className='px-3 py-2' />
-          </label>
-          <div className='grid gap-1'>Status
-            {isArchived(product.status) ? (
-              <div className='flex flex-wrap items-center gap-2'>
-                <span className='px-3 py-2 border bg-gray-100'>{statusLabel('archived')}</span>
-                <button type='button' onClick={restoreToDraft} disabled={restoring || saving}
-                  className='admin-button admin-button--ghost'>
-                  {restoring ? 'Restoring…' : 'Restore to Draft'}
-                </button>
-                <span className='text-xs text-gray-500'>Restoring keeps the product hidden until you publish it.</span>
-              </div>
-            ) : (
-              <select value={product.status} onChange={event => setField('status', event.target.value)} className='px-3 py-2'>
-                <option value='draft'>Draft</option>
-                <option value='published'>Published</option>
-              </select>
-            )}
           </div>
         </div>
       </section>
@@ -834,7 +855,92 @@ const Add = ({ token }) => {
           )}
         </section>
       )}
+      </Step>
 
+      <Step number={3} current={step}>
+      <section className='admin-card grid gap-3'>
+        <h2 className='font-medium'>Price</h2>
+        <div className='flex flex-wrap gap-3'>
+          <label className='grid gap-1'>Selling price (₹)
+            <input required min='0' step='0.01' type='number' value={product.price}
+              onChange={event => setField('price', event.target.value)} className='px-3 py-2' />
+          </label>
+          <label className='grid gap-1'>MRP (₹, needed to publish)
+            <input min='0' step='0.01' type='number' value={product.mrp}
+              onChange={event => setField('mrp', event.target.value)} className='px-3 py-2' />
+          </label>
+        </div>
+      </section>
+
+      <section className='admin-card grid gap-3'>
+        <h2 className='font-medium'>Stock</h2>
+        {product.variants.map((variant, index) => {
+          const saved = Boolean(variant._id)
+          const inactive = variant.active === false
+          return (
+          <div key={variant._id || index} className={`grid gap-2 rounded-xl border p-3 ${inactive ? 'bg-gray-50' : ''}`}>
+          <div className='flex flex-wrap gap-3 items-end'>
+            <label className='grid gap-1'>Product code (SKU)
+              <input readOnly={saved} placeholder='Leave blank to create one' value={variant.sku} onChange={event => setVariant(index, 'sku', event.target.value)}
+                className={`px-3 py-2 ${saved ? 'bg-gray-100 text-gray-600' : ''}`} />
+            </label>
+            {saved ? (
+              <span className={`px-2 py-1 text-xs border ${inactive ? 'text-gray-600' : 'text-green-800'}`}>
+                {inactive ? 'Inactive' : 'Active'}
+              </span>
+            ) : (
+              <label className='grid gap-1'>Initial stock
+                <input required min='0' step='1' type='number' value={variant.stockOnHand}
+                  onChange={event => setVariant(index, 'stockOnHand', event.target.value)} className='px-3 py-2' />
+              </label>
+            )}
+            {saved ? (
+              inactive ? (
+                <button type='button' onClick={() => setVariant(index, 'active', true)}
+                  className='admin-button admin-button--ghost'>Reactivate SKU</button>
+              ) : (
+                <button type='button' onClick={() => deactivateVariant(index)}
+                  className='admin-button admin-button--ghost'>Deactivate SKU</button>
+              )
+            ) : product.variants.length > 1 && (
+              <button type='button'
+                onClick={() => setProduct(current => ({ ...current, variants: current.variants.filter((_, i) => i !== index) }))}
+                className='admin-button admin-button--ghost'>Remove new SKU</button>
+            )}
+          </div>
+          <details className='small-fold' open={index > 0 || saved}>
+            <summary>Colour, size or a different price (optional)</summary>
+            <div className='flex flex-wrap items-end gap-3'>
+              <label className='grid gap-1'>Price override (₹, optional)
+                <input min='0' step='0.01' type='number' value={variant.priceOverride || ''}
+                  onChange={event => setVariant(index, 'priceOverride', event.target.value)} className='px-3 py-2' />
+              </label>
+              <label className='grid gap-1'>Option (optional)
+                <input value={Object.keys(variant.options || {})[0] || ''}
+                  onChange={event => setVariantOption(index, 'name', event.target.value)}
+                  className='px-3 py-2' placeholder='Colour / size' />
+              </label>
+              <label className='grid gap-1'>Option value
+                <input value={Object.values(variant.options || {})[0] || ''}
+                  onChange={event => setVariantOption(index, 'value', event.target.value)}
+                  className='px-3 py-2' placeholder='Red / Standard' />
+              </label>
+            </div>
+          </details>
+          {saved && editId && (
+            <StockAdjuster token={token} productId={editId} variant={variant} onUpdated={applyStockSummary} />
+          )}
+          </div>
+          )
+        })}
+        <button type='button' onClick={() => setProduct(current => ({
+          ...current,
+          variants: [...current.variants, { sku: '', stockOnHand: '', options: {} }]
+        }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
+      </section>
+      </Step>
+
+      <Step number={4} current={step}>
       <section className='admin-card grid gap-3'>
         <h2 className='font-medium'>Legal details</h2>
         <p className='text-sm text-gray-600'>
@@ -885,69 +991,9 @@ const Add = ({ token }) => {
           </label>
         </div>
       </section>
+      </Step>
 
-      <section className='admin-card grid gap-3'>
-        <h2 className='font-medium'>Inventory and SKU</h2>
-        {product.variants.map((variant, index) => {
-          const saved = Boolean(variant._id)
-          const inactive = variant.active === false
-          return (
-          <div key={variant._id || index} className={`grid gap-2 rounded-xl border p-3 ${inactive ? 'bg-gray-50' : ''}`}>
-          <div className='flex flex-wrap gap-3 items-end'>
-            <label className='grid gap-1'>SKU
-              <input required readOnly={saved} value={variant.sku} onChange={event => setVariant(index, 'sku', event.target.value)}
-                className={`px-3 py-2 ${saved ? 'bg-gray-100 text-gray-600' : ''}`} />
-            </label>
-            {saved ? (
-              <span className={`px-2 py-1 text-xs border ${inactive ? 'text-gray-600' : 'text-green-800'}`}>
-                {inactive ? 'Inactive' : 'Active'}
-              </span>
-            ) : (
-              <label className='grid gap-1'>Initial stock
-                <input required min='0' step='1' type='number' value={variant.stockOnHand}
-                  onChange={event => setVariant(index, 'stockOnHand', event.target.value)} className='px-3 py-2' />
-              </label>
-            )}
-            <label className='grid gap-1'>Price override (₹, optional)
-              <input min='0' step='0.01' type='number' value={variant.priceOverride || ''}
-                onChange={event => setVariant(index, 'priceOverride', event.target.value)} className='px-3 py-2' />
-            </label>
-            <label className='grid gap-1'>Option (optional)
-              <input value={Object.keys(variant.options || {})[0] || ''}
-                onChange={event => setVariantOption(index, 'name', event.target.value)}
-                className='px-3 py-2' placeholder='Colour / size' />
-            </label>
-            <label className='grid gap-1'>Option value
-              <input value={Object.values(variant.options || {})[0] || ''}
-                onChange={event => setVariantOption(index, 'value', event.target.value)}
-                className='px-3 py-2' placeholder='Red / Standard' />
-            </label>
-            {saved ? (
-              inactive ? (
-                <button type='button' onClick={() => setVariant(index, 'active', true)}
-                  className='admin-button admin-button--ghost'>Reactivate SKU</button>
-              ) : (
-                <button type='button' onClick={() => deactivateVariant(index)}
-                  className='admin-button admin-button--ghost'>Deactivate SKU</button>
-              )
-            ) : (
-              <button type='button' disabled={product.variants.length === 1}
-                onClick={() => setProduct(current => ({ ...current, variants: current.variants.filter((_, i) => i !== index) }))}
-                className='admin-button admin-button--ghost'>Remove new SKU</button>
-            )}
-          </div>
-          {saved && editId && (
-            <StockAdjuster token={token} productId={editId} variant={variant} onUpdated={applyStockSummary} />
-          )}
-          </div>
-          )
-        })}
-        <button type='button' onClick={() => setProduct(current => ({
-          ...current,
-          variants: [...current.variants, { sku: '', stockOnHand: 0, options: {} }]
-        }))} className='admin-button admin-button--ghost w-fit'>Add SKU / variant</button>
-      </section>
-
+      <Step number={5} current={step}>
       <LiveNumbers showViewing={product.showViewing === true} boughtWindow={product.boughtWindow || ''}
         onChange={change => setProduct(current => ({ ...current, ...change }))} />
 
@@ -1032,15 +1078,35 @@ const Add = ({ token }) => {
         </section>
       </MoreDetails>
 
+      <section className='admin-card grid gap-3'>
+        <h2 className='font-medium'>Show in the shop</h2>
+        <div className='grid justify-items-start gap-1'>Status
+          {isArchived(product.status) ? (
+            <div className='flex flex-wrap items-center gap-2'>
+              <span className='px-3 py-2 border bg-gray-100'>{statusLabel('archived')}</span>
+              <button type='button' onClick={restoreToDraft} disabled={restoring || saving}
+                className='admin-button admin-button--ghost'>
+                {restoring ? 'Restoring…' : 'Restore to Draft'}
+              </button>
+              <span className='text-xs text-gray-500'>Restoring keeps the product hidden until you publish it.</span>
+            </div>
+          ) : (
+            <select value={product.status} onChange={event => setField('status', event.target.value)} className='px-3 py-2'>
+              <option value='draft'>Draft: only you can see it</option>
+              <option value='published'>Published: on sale in the shop</option>
+            </select>
+          )}
+        </div>
+      </section>
+      </Step>
+
       {uncheckedCount > 0 && (
-        <div className='check-bar' role='status'>
+        <div className={`check-bar ${step < PRODUCT_STEPS.length ? 'check-bar--later' : ''}`} role='status'>
           <span className='text-sm'>{uncheckedCount} highlighted {uncheckedCount === 1 ? 'detail needs' : 'details need'} your check before saving.</span>
           <button type='button' onClick={() => setMarks({})} className='admin-button admin-button--ghost'>I have checked these</button>
         </div>
       )}
-      <button disabled={saving} type='submit' className='admin-button admin-button--primary justify-self-start'>
-        {saving ? 'Saving…' : editId ? 'Save changes' : 'Save product'}
-      </button>
+      </ProductSteps>
     </form>
   )
 }

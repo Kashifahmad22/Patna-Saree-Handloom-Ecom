@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { backendUrl } from '../config'
 import OrderCard from '../components/OrderCard'
 import PageHeader from '../components/PageHeader'
+import FilterFold from '../components/FilterFold'
 import { buildOrderListRequest } from '../utils/orderRequests'
 import { FULFILMENT_STATUSES, PAYMENT_LABEL } from '../utils/orderStatus'
 
@@ -72,6 +73,7 @@ const Orders = ({ token }) => {
           <input type='search' value={searchText} maxLength={80} onChange={event => setSearchText(event.target.value)}
             placeholder='Order number, name, phone, email, SKU or tracking number' />
         </label>
+        <FilterFold>
         <label className='admin-field'>Order status
           <select value={filters.status} onChange={event => update('status', event.target.value)}>
             <option value='all'>All</option>
@@ -91,6 +93,7 @@ const Orders = ({ token }) => {
             <option value='refund'>Refund due</option>
           </select>
         </label>
+        </FilterFold>
         <p className='order-filters__count' role='status'>
           {loading ? 'Loading…' : `${pagination.total} order${pagination.total === 1 ? '' : 's'}`}
           {filtered && <button type='button' className='admin-link' onClick={clear}>Clear filters</button>}

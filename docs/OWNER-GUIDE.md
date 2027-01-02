@@ -11,7 +11,18 @@ For the person who runs PSH Sarees day to day. Everything here is done in the ad
 
 5. **Answer complaints.** Open **Complaints**. By law, reply within 48 hours and solve each one within one month. Overdue ones are marked. Your reply is emailed to the customer.
 
+## The admin app on your phone
+
+The admin panel can be installed like an app. Open the admin address on the phone first.
+
+- **Android:** open it in Chrome and tap **Install this app**. If nothing happens, tap the three dots, then **Add to Home screen**.
+- **iPhone:** open it in Safari, tap the Share button, then **Add to Home Screen**.
+
+Open **PSH Admin** from the home screen and sign in with **Keep me signed in for 7 days** ticked. Without the tick you are signed out after one hour, or when the app is closed. Use the tick only on your own phone, and keep a screen lock on it. **If a phone is lost, change the admin password**: that signs out every phone and computer. The app needs the internet and updates by itself.
+
 ## Adding a product
+
+On a phone the form has five short steps: photos, details, price and stock, legal details, finish. **Take a photo** opens the camera, and large photos are made smaller for you. Leave the product code (SKU) blank to have one created. To put it on sale, choose **Published** on the last step.
 
 A product can be saved as a draft at any time. To publish it, the law also needs, under **Legal details**: MRP; the name and address of the maker, packer or marketer; net quantity; size in cm or metres; country of origin (and the importer, if it is not India); HSN code and GST rate. The supplier's label or bill has most of these; your CA knows the HSN code and rate.
 

@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import userModel from "../models/userModel.js";
 import {
     MAX_PASSWORD_BYTES,
+    adminPasswordMark,
     isAdminAuthConfigured,
     passwordExceedsBcryptLimit,
     verifyAdminCredentials
@@ -111,7 +112,7 @@ const registerUser = async (req, res) => {
 const adminLogin = async (req, res) => {
     try {
         
-        const {email,password} = req.body || {}
+        const {email,password,remember} = req.body || {}
 
         if (!isAdminAuthConfigured()) {
             return res.status(503).json({ success: false, message: "Admin sign-in is not configured." })
@@ -124,7 +125,8 @@ const adminLogin = async (req, res) => {
         }
 
         if (await verifyAdminCredentials(email, password)) {
-            const token = jwt.sign({ role: "admin" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+            // Seven days only when the owner chose to stay signed in on their own phone.
+            const token = jwt.sign({ role: "admin", mark: adminPasswordMark() }, process.env.JWT_SECRET, { expiresIn: remember === true ? "7d" : "1h" });
             res.json({success:true,token})
         } else {
             res.status(401).json({success:false,message:"Invalid credentials."})

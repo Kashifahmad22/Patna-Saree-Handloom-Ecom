@@ -27,6 +27,8 @@ const PATHS = {
   down: <><path d='m6 9 6 6 6-6' /></>,
   download: <><path d='M12 3v12M7 10l5 5 5-5M4 21h16' /></>,
   image: <><rect x='3' y='3' width='18' height='18' rx='2' /><circle cx='9' cy='9' r='2' /><path d='m21 15-5-5L5 21' /></>,
+  camera: <><path d='M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z' /><circle cx='12' cy='13' r='4' /></>,
+  home: <><path d='m3 11 9-8 9 8M5.5 9v12h13V9M10 21v-6h4v6' /></>,
   trash: <><path d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' /></>
 }
 

@@ -3,7 +3,8 @@ import axios from 'axios'
 import PropTypes from 'prop-types'
 import { toast } from 'react-toastify'
 import { backendUrl } from '../config'
-import { shrinkPhoto } from '../utils/shrinkPhoto'
+import AdminIcon from './AdminIcon'
+import { productPhoto, shrinkPhoto } from '../utils/shrinkPhoto'
 
 const MAX_LABELS = 3
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -31,9 +32,10 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
     if (automatic && photos.length > 0) fill(photos, next)
   }
 
-  const addPhotos = event => {
-    const files = Array.from(event.target.files || [])
+  const addPhotos = async event => {
+    const chosen = Array.from(event.target.files || [])
     event.target.value = ''
+    const files = await Promise.all(chosen.map(productPhoto))
     if (files.length === 0 || !onAdd(files)) return
     if (available && automatic && photos.length === 0) fill(files, labels)
   }
@@ -68,9 +70,13 @@ const PhotoAutofill = ({ token, photos, productType, available, startOn, onAdd, 
     <div className='photo-autofill'>
       <div className='photo-drop'>
         <span className='admin-button admin-button--primary' aria-hidden='true'>Add photos</span>
-        <span className='text-sm text-gray-600'>or drop them here. JPG, PNG or WebP, up to 12 photos of 8 MB each.</span>
+        <span className='text-sm text-gray-600'><span className='photo-drop__mouse'>or drop them here. </span>JPG, PNG or WebP, up to 12 photos.</span>
         <input aria-label='Add product photos' type='file' accept={IMAGE_TYPES.join(',')} multiple onChange={addPhotos} />
       </div>
+      <span className='photo-label photo-camera admin-button admin-button--ghost'>
+        <AdminIcon name='camera' size={20} /><span aria-hidden='true'>Take a photo</span>
+        <input aria-label='Take a photo' type='file' accept='image/*' capture='environment' onChange={addPhotos} />
+      </span>
       {available ? (
         <>
           <label className='flex items-start gap-2 text-sm'>

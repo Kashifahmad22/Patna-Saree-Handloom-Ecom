@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import BottomNav from './components/BottomNav'
 import Navbar from './components/Navbar'
 import PageHeader from './components/PageHeader'
 import Sidebar from './components/Sidebar'
@@ -31,12 +32,12 @@ const NotFound = () => (
 
 const App = () => {
 
-  const [token, setToken] = useState(readAdminToken);
+  const [token, setTokenState] = useState(readAdminToken);
+  const setToken = useCallback((next, remember = false) => {
+    writeAdminToken(next, remember)
+    setTokenState(next)
+  }, [])
   const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(()=>{
-    writeAdminToken(token)
-  },[token])
 
   // An expired or rejected admin token on any API call returns the user to the sign-in screen.
   // Layout effects run before child pages' fetch effects, so the very first request is covered.
@@ -49,7 +50,7 @@ const App = () => {
       return Promise.reject(error)
     })
     return () => axios.interceptors.response.eject(id)
-  }, [])
+  }, [setToken])
 
   useEffect(() => {
     if (!menuOpen) return undefined
@@ -89,6 +90,7 @@ const App = () => {
               </Suspense>
             </main>
           </div>
+          <BottomNav onMenu={() => setMenuOpen(true)} />
         </div>
       }
     </div>
